@@ -9,7 +9,19 @@ export const MOCK_MODE: boolean = import.meta.env.VITE_API_MOCK === 'true';
 export const AUTH_EXPIRED_EVENT = 'groupgame:auth-expired';
 
 const REFRESH_TOKEN_KEY = 'groupgame.admin.refreshToken';
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/+$/, '');
+/**
+ * Base URL of the REST API. The default `/api` is proxied by Vite in dev and served by the same
+ * origin in production. An absolute host without the `/api` suffix is completed automatically:
+ * `VITE_API_BASE_URL=http://127.0.0.1:5080` becomes `http://127.0.0.1:5080/api`.
+ */
+function normalizeApiBase(raw: string | undefined): string {
+  const value = (raw ?? '/api').trim().replace(/\/+$/, '');
+  if (value.length === 0) return '/api';
+  if (/^https?:\/\//i.test(value) && !/\/api$/i.test(value)) return `${value}/api`;
+  return value;
+}
+
+const API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL as string | undefined);
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
