@@ -3,6 +3,8 @@ using GroupGame.Application.Abstractions;
 using GroupGame.Application.Common;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
+using GroupGame.Domain.Rules;
+using GroupGame.Application.Features.Venues;
 using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Games;
@@ -90,6 +92,16 @@ internal static class GameWriteSupport
         }
 
         return value;
+    }
+
+    /// <summary>Личный зал чужого организатора выбирать нельзя.</summary>
+    public static void EnsureVenueAllowed(Venue? venue, Guid userId, bool isAdministrator)
+    {
+        if (venue is null) return;
+        if (!VenueRules.CanUse(venue, userId, isAdministrator))
+        {
+            throw AppExceptions.Forbidden("Площадка недоступна: это личный зал другого организатора.");
+        }
     }
 
     public static async Task<Sport> RequireSportAsync(IAppDbContext db, Guid sportId, CancellationToken cancellationToken)
@@ -187,6 +199,13 @@ public sealed class CreateGameHandler
         var level = await GameWriteSupport.RequireLevelAsync(_db, request.LevelId, sport.Id, cancellationToken);
         var (venue, city) = await GameWriteSupport.ResolvePlaceAsync(_db, request.VenueId, request.CityId,
             cancellationToken);
+        if (venue is not null)
+        {
+            GameWriteSupport.EnsureVenueAllowed(venue, userId, _currentUser.IsInRole(SystemRoles.Administrator));
+            // На площадке не должно быть другой игры на пересекающемся интервале.
+            await VenueAvailabilityGuard.EnsureAvailableAsync(_db, venue.Id, request.StartDateTimeUtc,
+                request.StartDateTimeUtc.AddMinutes(request.DurationMinutes), null, cancellationToken);
+        }
 
         var defaultCurrency = await _settings.GetStringAsync(SystemSettingKeys.DefaultCurrency, cancellationToken) ?? "RUB";
         var defaultTimeZone = await _settings.GetStringAsync(SystemSettingKeys.DefaultTimeZone, cancellationToken)
@@ -340,6 +359,17 @@ public sealed class UpdateGameHandler
             game.StartDateTimeUtc = newStart;
             game.EndDateTimeUtc = newStart.AddMinutes(newDuration);
             game.TimeZoneId = newTimeZone;
+        }
+
+        // Перенос игры или смена площадки: зал не должен быть занят другой игрой на новом интервале.
+        if (game.VenueId is { } venueId && (timeChanged || placeChanged))
+        {
+            var venue = await _db.Venues.AsNoTracking()
+                .FirstOrDefaultAsync(entity => entity.Id == venueId, cancellationToken);
+            GameWriteSupport.EnsureVenueAllowed(venue, userId,
+                _currentUser.IsInRole(SystemRoles.Administrator));
+            await VenueAvailabilityGuard.EnsureAvailableAsync(_db, venueId, newStart,
+                newStart.AddMinutes(newDuration), game.Id, cancellationToken);
         }
 
         if (request.PriceAmount is { } price)

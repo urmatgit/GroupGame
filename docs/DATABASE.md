@@ -214,6 +214,9 @@
 
 #### `Venues` — Площадки в городах.
 
+> OwnerUserId (uuid, NULL) — владелец личного зала организатора; NULL — площадка платформы.
+> Личные залы видны только владельцу и администраторам. Индекс IX_Venues_OwnerUserId, FK Venues.OwnerUserId → Users.Id (Restrict).
+
 | Колонка | Тип | Примечание |
 |---|---|---|
 | `Id` | uuid | NOT NULL; PK; DEFAULT gen_random_uuid() |

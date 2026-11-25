@@ -1,6 +1,8 @@
 using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
+using GroupGame.Application.Abstractions;
 using GroupGame.Application.Features.Catalog;
+using GroupGame.Application.Features.Venues;
 
 namespace GroupGame.Api.Endpoints.Catalog;
 
@@ -24,12 +26,47 @@ public sealed class CatalogEndpoints : IEndpointGroup
             Results.Ok(await queries.GetCitiesAsync(search, cancellationToken)));
 
         var venues = app.MapApiGroup("venues", "Справочники");
-        venues.MapGet("", async (Guid? cityId, string? search, CatalogQueries queries,
+        // Анонимный клиент видит только площадки платформы; авторизованный организатор — ещё и свои личные.
+        venues.MapGet("", async (Guid? cityId, string? search, CatalogQueries queries, ICurrentUser currentUser,
                 CancellationToken cancellationToken) =>
-            Results.Ok(await queries.GetVenuesAsync(cityId, search, cancellationToken)));
-        venues.MapGet("/{id:guid}", async (Guid id, CatalogQueries queries,
+            Results.Ok(await queries.GetVenuesAsync(cityId, search, currentUser.UserId, cancellationToken)));
+        venues.MapGet("/{id:guid}", async (Guid id, CatalogQueries queries, ICurrentUser currentUser,
                 CancellationToken cancellationToken) =>
-            Results.Ok(await queries.GetVenueAsync(id, cancellationToken)));
+            Results.Ok(await queries.GetVenueAsync(id, currentUser.UserId,
+                currentUser.IsInRole(SystemRoles.Administrator), cancellationToken)));
+
+        // ---- Личные площадки организатора (ТЗ: залы, доступные только владельцу) ----
+        venues.MapGet("/my", async (VenueService service, CancellationToken cancellationToken) =>
+                Results.Ok(await service.GetMineAsync(cancellationToken)))
+            .RequireAuthorization("RequireUser");
+
+        venues.MapPost("", async (CreateOrganizerVenueRequest request, VenueService service,
+                CancellationToken cancellationToken) =>
+            {
+                var created = await service.CreateAsync(request, cancellationToken);
+                return Results.Created($"/api/venues/{created.Id}", created);
+            })
+            .RequireAuthorization("RequireUser");
+
+        venues.MapPut("/{id:guid}", async (Guid id, UpdateOrganizerVenueRequest request, VenueService service,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await service.UpdateAsync(id, request, cancellationToken)))
+            .RequireAuthorization("RequireUser");
+
+        venues.MapDelete("/{id:guid}", async (Guid id, VenueService service,
+                CancellationToken cancellationToken) =>
+            {
+                await service.DeleteAsync(id, cancellationToken);
+                return Results.NoContent();
+            })
+            .RequireAuthorization("RequireUser");
+
+        // Занятость зала: UI запрещает выбрать площадку, если на этот интервал уже есть игра.
+        venues.MapGet("/{id:guid}/availability", async (Guid id, DateTimeOffset startUtc, int durationMinutes,
+                Guid? excludeGameId, VenueService service, CancellationToken cancellationToken) =>
+            Results.Ok(await service.GetAvailabilityAsync(id, startUtc, durationMinutes, excludeGameId,
+                cancellationToken)))
+            .RequireAuthorization("RequireUser");
 
         var entitlements = app.MapApiGroup("entitlements", "Справочники");
         entitlements.MapGet("", async (CatalogQueries queries, CancellationToken cancellationToken) =>

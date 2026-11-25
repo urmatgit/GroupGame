@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, MapPin, Star, Users } from 'lucide-react';
+import { ArrowLeft, CalendarClock, MapPin, PencilLine, Star, Users } from 'lucide-react';
 import type { ApiError } from '@/api/errors';
 import { playerApi } from '@/api/endpoints';
 import type { AttendanceMarkPayload, GameRatingDto, GameDto } from '@/api/types';
@@ -230,9 +230,18 @@ export function PlayerGamePage() {
               <span className="text-sm muted">{ru.player.game.leaveAfterDeadline}</span>
             ) : null}
             {isOrganizer && game.status !== 'Cancelled' && game.status !== 'Completed' ? (
-              <Button variant="danger-soft" onClick={() => setCancelOpen(true)}>
-                {ru.player.game.cancelGame}
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  onClick={() => navigate(`/play/games/${game.id}/edit`)}
+                  icon={<PencilLine size={16} />}
+                >
+                  {ru.player.game.edit}
+                </Button>
+                <Button variant="danger-soft" onClick={() => setCancelOpen(true)}>
+                  {ru.player.game.cancelGame}
+                </Button>
+              </>
             ) : null}
           </div>
         }

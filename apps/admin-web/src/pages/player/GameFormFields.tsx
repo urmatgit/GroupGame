@@ -1,0 +1,140 @@
+import type { CityDto, SportDto, SportLevelDto, VenueDto } from '@/api/types';
+import { ru } from '@/i18n';
+import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import type { GameFormState } from './gameForm';
+
+interface GameFormFieldsProps {
+  state: GameFormState;
+  onChange: <K extends keyof GameFormState>(key: K, value: GameFormState[K]) => void;
+  sports: SportDto[];
+  levels: SportLevelDto[];
+  cities: CityDto[];
+  venues: VenueDto[];
+  currentUserId?: string | null;
+  /** В редактировании вид спорта не меняется — показываем только чтение. */
+  lockSport?: boolean;
+}
+
+/**
+ * Поля формы игры, общие для создания и редактирования.
+ * Список площадок уже отфильтрован сервером: площадки платформы + личные залы владельца.
+ */
+export function GameFormFields({
+  state,
+  onChange,
+  sports,
+  levels,
+  cities,
+  venues,
+  currentUserId,
+  lockSport = false,
+}: GameFormFieldsProps) {
+  const venueLabel = (venue: VenueDto): string => {
+    const personal = venue.ownerUserId && venue.ownerUserId === currentUserId;
+    const base = `${venue.name} — ${venue.address}`;
+    return personal ? `${base} (${ru.player.game.myVenue})` : base;
+  };
+
+  return (
+    <>
+      <div className="form-grid">
+        <SelectField
+          label={ru.player.create.sport}
+          value={state.sportId}
+          disabled={lockSport}
+          onChange={(event) => {
+            onChange('sportId', event.target.value);
+            onChange('levelId', '');
+          }}
+          options={[
+            { value: '', label: ru.player.common.allSports },
+            ...sports.map((sport) => ({ value: sport.id, label: sport.name })),
+          ]}
+        />
+        <TextField label={ru.player.create.name} value={state.name} onChange={(event) => onChange('name', event.target.value)} required />
+        <SelectField
+          label={ru.player.create.level}
+          value={state.levelId}
+          onChange={(event) => onChange('levelId', event.target.value)}
+          options={[
+            { value: '', label: ru.player.common.allLevels },
+            ...levels.map((level) => ({ value: level.id, label: level.name })),
+          ]}
+        />
+        <SelectField
+          label={ru.player.create.city}
+          value={state.cityId}
+          onChange={(event) => {
+            onChange('cityId', event.target.value);
+            onChange('venueId', '');
+          }}
+          options={[
+            { value: '', label: ru.player.common.allCities },
+            ...cities.map((city) => ({ value: city.id, label: city.name })),
+          ]}
+        />
+        <SelectField
+          label={ru.player.create.venue}
+          value={state.venueId}
+          onChange={(event) => onChange('venueId', event.target.value)}
+          options={[
+            { value: '', label: ru.common.notSpecified },
+            ...venues.map((venue) => ({ value: venue.id, label: venueLabel(venue) })),
+          ]}
+        />
+        <TextField
+          label={ru.player.create.address}
+          value={state.customAddress}
+          onChange={(event) => onChange('customAddress', event.target.value)}
+        />
+        <TextField type="date" label={ru.player.create.date} value={state.date} onChange={(event) => onChange('date', event.target.value)} required />
+        <TextField type="time" label={ru.player.create.time} value={state.time} onChange={(event) => onChange('time', event.target.value)} required />
+        <TextField
+          type="number"
+          min={15}
+          label={ru.player.create.duration}
+          value={state.durationMinutes}
+          onChange={(event) => onChange('durationMinutes', event.target.value)}
+        />
+        <TextField
+          type="number"
+          min={2}
+          max={100}
+          label={ru.player.create.maxPlayers}
+          value={state.maxPlayers}
+          onChange={(event) => onChange('maxPlayers', event.target.value)}
+        />
+        <TextField
+          type="number"
+          min={0}
+          label={ru.player.create.price}
+          value={state.priceAmount}
+          onChange={(event) => onChange('priceAmount', event.target.value)}
+        />
+        <TextField
+          type="number"
+          min={0}
+          max={168}
+          label={ru.player.create.cancellationDeadline}
+          value={state.cancellationDeadlineHours}
+          onChange={(event) => onChange('cancellationDeadlineHours', event.target.value)}
+        />
+      </div>
+
+      <div className="form-grid form-grid--wide">
+        <TextAreaField
+          label={ru.player.create.description}
+          value={state.description}
+          onChange={(event) => onChange('description', event.target.value)}
+          rows={3}
+        />
+        <TextAreaField
+          label={ru.player.create.rules}
+          value={state.rules}
+          onChange={(event) => onChange('rules', event.target.value)}
+          rows={3}
+        />
+      </div>
+    </>
+  );
+}

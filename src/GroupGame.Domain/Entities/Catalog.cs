@@ -40,6 +40,14 @@ public class Venue : AuditableEntity
 {
     public Guid CityId { get; set; }
     public City City { get; set; } = null!;
+
+    /// <summary>
+    /// Владелец личной площадки (организатор). <c>null</c> — площадка платформы, видна всем.
+    /// Личные площадки видны только владельцу и администраторам.
+    /// </summary>
+    public Guid? OwnerUserId { get; set; }
+
+    public User? Owner { get; set; }
     public string Name { get; set; } = null!;
     public string Address { get; set; } = null!;
     public double? Latitude { get; set; }

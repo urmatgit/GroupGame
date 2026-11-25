@@ -1709,6 +1709,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1719,6 +1722,9 @@ namespace GroupGame.Infrastructure.Migrations
 
                     b.HasIndex("Name")
                         .HasDatabaseName("IX_Venues_Name");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("IX_Venues_OwnerUserId");
 
                     b.HasIndex("CityId", "IsActive")
                         .HasDatabaseName("IX_Venues_CityId_IsActive");
@@ -2218,7 +2224,14 @@ namespace GroupGame.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("GroupGame.Domain.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("City");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("GroupGame.Domain.Entities.City", b =>

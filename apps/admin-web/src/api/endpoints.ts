@@ -48,6 +48,9 @@ import type {
   MySubscriptionDto,
   NotificationPreferencesDto,
   ParticipationResultDto,
+  UpdateGamePayload,
+  VenueAvailabilityDto,
+  VenuePayload,
   SubmitRatingsPayload,
 } from './types';
 
@@ -973,7 +976,28 @@ export const playerApi = {
 
   createGame: (payload: CreateGamePayload): Promise<GameDto> =>
     request<GameDto>('/games', { method: 'POST', body: payload }),
+  updateGame: (gameId: string, payload: UpdateGamePayload): Promise<GameDto> =>
+    request<GameDto>(`/games/${gameId}`, { method: 'PUT', body: payload }),
 
+
+  venues: {
+    mine: (): Promise<VenueDto[]> => request<VenueDto[]>('/venues/my'),
+    create: (payload: VenuePayload): Promise<VenueDto> =>
+      request<VenueDto>('/venues', { method: 'POST', body: payload }),
+    update: (venueId: string, payload: Partial<VenuePayload> & { isActive?: boolean }): Promise<VenueDto> =>
+      request<VenueDto>(`/venues/${venueId}`, { method: 'PUT', body: payload }),
+    remove: (venueId: string): Promise<void> =>
+      request<void>(`/venues/${venueId}`, { method: 'DELETE' }),
+    availability: (
+      venueId: string,
+      startUtc: string,
+      durationMinutes: number,
+      excludeGameId?: string,
+    ): Promise<VenueAvailabilityDto> =>
+      request<VenueAvailabilityDto>(`/venues/${venueId}/availability`, {
+        query: { startUtc, durationMinutes, excludeGameId },
+      }),
+  },
   myGames: async (query: MyGamesQuery): Promise<PagedResult<MyGameDto>> =>
     normalizeMyGamesPage(await request<unknown>('/users/me/games', { query })),
   attendanceSummary: (): Promise<AttendanceSummaryDto> =>

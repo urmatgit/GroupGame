@@ -112,6 +112,51 @@ export interface VenueDto {
   longitude: number | null;
   description?: string | null;
   isActive: boolean;
+  /** null — общая площадка платформы; иначе личный зал организатора. */
+  ownerUserId?: string | null;
+}
+
+export interface VenueConflictDto {
+  gameId: string;
+  gameName: string;
+  startUtc: string;
+  endUtc: string;
+}
+
+export interface VenueAvailabilityDto {
+  venueId: string;
+  startUtc: string;
+  endUtc: string;
+  isAvailable: boolean;
+  conflicts: VenueConflictDto[];
+}
+
+export interface VenuePayload {
+  cityId: string;
+  name: string;
+  address: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  description?: string | null;
+  contactInfo?: string | null;
+}
+
+export interface UpdateGamePayload {
+  name?: string;
+  levelId?: string | null;
+  venueId?: string | null;
+  cityId?: string | null;
+  customAddress?: string | null;
+  startDateTimeUtc?: string;
+  durationMinutes?: number;
+  timeZoneId?: string;
+  maxPlayers?: number;
+  priceAmount?: number;
+  currency?: string;
+  description?: string | null;
+  rules?: string | null;
+  visibility?: GameVisibility;
+  cancellationDeadlineHours?: number | null;
 }
 
 // ---------- Игры и шаблоны ----------

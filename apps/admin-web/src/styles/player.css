@@ -810,3 +810,61 @@
   color: var(--primary);
   font-weight: 600;
 }
+/* ---------- Личные площадки организатора ---------- */
+
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1200px) {
+  .venue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .venue-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.venue-card__address {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.venue-card__meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+}
+
+.venue-card__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Проверка занятости зала при создании/редактировании игры */
+.venue-check {
+  margin: 4px 0 14px;
+}
+
+.venue-check__conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.venue-check__conflict strong {
+  color: #b91c1c;
+}

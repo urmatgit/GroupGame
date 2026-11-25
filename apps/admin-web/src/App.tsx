@@ -25,6 +25,8 @@ import { UserDetailPage } from '@/pages/UserDetailPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { CatalogPage } from '@/pages/player/CatalogPage';
 import { PlayerGamePage } from '@/pages/player/PlayerGamePage';
+import { EditGamePage } from '@/pages/player/EditGamePage';
+import { MyVenuesPage } from '@/pages/player/MyVenuesPage';
 import { MyGamesPage } from '@/pages/player/MyGamesPage';
 import { CreateGamePage } from '@/pages/player/CreateGamePage';
 import { PlayerNotificationsPage } from '@/pages/player/PlayerNotificationsPage';
@@ -60,9 +62,9 @@ export function App() {
 
           {/* Кабинет игрока */}
           <Route path="play" element={<CatalogPage />} />
-          <Route path="play/games/:id" element={<PlayerGamePage />} />
+          <Route path="play/games/:id" element={<PlayerGamePage />} />`r`n          <Route path="play/games/:id/edit" element={<EditGamePage />} />
           <Route path="play/my-games" element={<MyGamesPage />} />
-          <Route path="play/create" element={<CreateGamePage />} />
+          <Route path="play/create" element={<CreateGamePage />} />`r`n          <Route path="play/venues" element={<MyVenuesPage />} />
           <Route path="play/notifications" element={<PlayerNotificationsPage />} />
           <Route path="play/profile" element={<ProfilePage />} />
           <Route path="play/subscription" element={<SubscriptionPage />} />

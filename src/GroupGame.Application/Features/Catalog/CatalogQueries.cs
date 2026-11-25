@@ -57,9 +57,11 @@ public sealed class CatalogQueries
     }
 
     public async Task<IReadOnlyList<VenueDto>> GetVenuesAsync(Guid? cityId, string? search,
-        CancellationToken cancellationToken = default)
+        Guid? currentUserId = null, CancellationToken cancellationToken = default)
     {
-        var query = _db.Venues.AsNoTracking().Where(v => v.IsActive);
+        // Личные площадки организатора видны только ему; площадки платформы (OwnerUserId = null) — всем.
+        var query = _db.Venues.AsNoTracking()
+            .Where(v => v.IsActive && (v.OwnerUserId == null || (currentUserId != null && v.OwnerUserId == currentUserId)));
         if (cityId is not null) query = query.Where(v => v.CityId == cityId);
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -72,19 +74,27 @@ public sealed class CatalogQueries
             .OrderBy(v => v.City.Name)
             .ThenBy(v => v.Name)
             .Select(v => new VenueDto(v.Id, v.CityId, v.City.Name, v.Name, v.Address, v.Latitude, v.Longitude,
-                v.Description, v.ContactInfo, v.IsActive))
+                v.Description, v.ContactInfo, v.IsActive, v.OwnerUserId))
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<VenueDto> GetVenueAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<VenueDto> GetVenueAsync(Guid id, Guid? currentUserId = null, bool isAdministrator = false,
+        CancellationToken cancellationToken = default)
     {
         var venue = await _db.Venues.AsNoTracking()
             .Where(v => v.Id == id)
             .Select(v => new VenueDto(v.Id, v.CityId, v.City.Name, v.Name, v.Address, v.Latitude, v.Longitude,
-                v.Description, v.ContactInfo, v.IsActive))
+                v.Description, v.ContactInfo, v.IsActive, v.OwnerUserId))
             .FirstOrDefaultAsync(cancellationToken);
 
-        return venue ?? throw GroupGame.Application.Common.AppExceptions.NotFound("Площадка не найдена.");
+        if (venue is null) throw GroupGame.Application.Common.AppExceptions.NotFound("Площадка не найдена.");
+        // Личная площадка чужого организатора не раскрывается.
+        if (venue.OwnerUserId is not null && venue.OwnerUserId != currentUserId && !isAdministrator)
+        {
+            throw GroupGame.Application.Common.AppExceptions.NotFound("Площадка не найдена.");
+        }
+
+        return venue;
     }
 
     public async Task<IReadOnlyList<EntitlementDto>> GetEntitlementsAsync(
@@ -122,6 +132,7 @@ public sealed record SportLevelDto(Guid Id, Guid SportId, string Name, string? D
 public sealed record CityDto(Guid Id, string Name, string? Region, double? Latitude, double? Longitude);
 
 public sealed record VenueDto(Guid Id, Guid CityId, string CityName, string Name, string Address,
-    double? Latitude, double? Longitude, string? Description, string? ContactInfo, bool IsActive = true);
+    double? Latitude, double? Longitude, string? Description, string? ContactInfo, bool IsActive = true,
+    Guid? OwnerUserId = null);
 
 public sealed record EntitlementDto(Guid Id, string Code, string Name, string? Description);

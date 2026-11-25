@@ -70,6 +70,15 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.Property(venue => venue.Description).OptionalText(1000);
         builder.Property(venue => venue.ContactInfo).OptionalText(300);
 
+        // null — общая площадка платформы; иначе личный зал организатора (виден только владельцу).
+        builder.Property(venue => venue.OwnerUserId);
+        builder.HasOne(venue => venue.Owner)
+            .WithMany()
+            .HasForeignKey(venue => venue.OwnerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(venue => venue.OwnerUserId).HasDatabaseName("IX_Venues_OwnerUserId");
+
         builder.HasOne(venue => venue.City)
             .WithMany(city => city.Venues)
             .HasForeignKey(venue => venue.CityId)

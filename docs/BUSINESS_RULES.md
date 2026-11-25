@@ -86,6 +86,9 @@
 | R42 | Пользователь может отключить push/e-mail по типам, не теряя in-app | `/api/notification-preferences` | `NotificationTests.Preferences` |
 | R51 | Организатор получает in-app уведомление о каждой записи в игру (`ParticipantJoined`, в т.ч. резерв) и об отмене участия (`ParticipantLeft`, с указанием, кто занял место из резерва) | `ParticipationService.JoinAsync/LeaveAsync` | `ParticipationTests.Join_NotifiesOrganizer_*`, `Leave_NotifiesOrganizer_*` |
 | R52 | Уведомление содержит `data.gameId`, по которому клиент открывает карточку соответствующей игры (колокольчик и экран уведомлений) | `Notification.DataJson` → `NotificationDto.Data` | веб/мобильный E2E уведомлений |
+| R53 | Организатор может вести личные залы (`Venue.OwnerUserId`); они видны только владельцу и администраторам и недоступны в чужих играх | `VenueService`, `CatalogQueries`, `VenueRules.CanUse` | `PersonalVenuesTests.PersonalVenue_VisibleOnlyToOwner`, `ForeignPersonalVenue_CannotBeUsed` |
+| R54 | На одной площадке нельзя провести две игры с пересечением интервалов `[start, start+duration)`; проверка выполняется сервером при создании и изменении игры (409 `VENUE_TIME_CONFLICT`), касание границами допустимо | `VenueAvailabilityGuard`, `CreateGameHandler`, `UpdateGameHandler` | `PersonalVenuesTests.CreateGame_OnBusyVenue_*`, `UpdateGame_ToBusyTime_*`, `VenueRulesTests` |
+| R55 | Изменение игры организатором фиксируется в истории и уведомляет всех участников (`GameChanged`, основной состав и резерв), отмена — `GameCancelled`; оба уведомления содержат `data.gameId` | `UpdateGameHandler`, `CancelGameHandler` | `PersonalVenuesTests.UpdateGame_NotifiesAllParticipants` |
 
 ## 9. Безопасность и приватность (сквозные)
 

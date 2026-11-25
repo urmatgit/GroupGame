@@ -76,6 +76,7 @@ node scripts\verify-mobile-web.mjs  # мобильный клиент в бра�
 
 # уведомления: колокольчик/экран уведомлений открывает карточку связанной игры
 node scripts\verify-notification-deeplink.mjs   # веб, :5173
+node scripts\verify-venues.mjs                 # личные залы, запрет двойного бронирования, редактирование игры
 node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 ```
 

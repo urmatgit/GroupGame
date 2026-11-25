@@ -35,6 +35,8 @@ public static class ErrorCodes
     public const string GameNotJoinable = "GAME_NOT_JOINABLE";
     public const string Blacklisted = "BLACKLISTED";
     public const string CancellationDeadlinePassed = "CANCELLATION_DEADLINE_PASSED";
+    public const string VenueTimeConflict = "VENUE_TIME_CONFLICT";
+    public const string VenueInUse = "VENUE_IN_USE";
     public const string EntitlementRequired = "ENTITLEMENT_REQUIRED";
     public const string AccountNotActive = "ACCOUNT_NOT_ACTIVE";
     public const string RateLimited = "RATE_LIMITED";

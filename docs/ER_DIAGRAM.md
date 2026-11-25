@@ -354,6 +354,7 @@ erDiagram
         timestamptz CreatedAt
     }
     Venues {
+        uuid OwnerUserId FK NULL
         uuid Id PK
         uuid CityId FK
         varchar Name
@@ -369,7 +370,7 @@ erDiagram
     Cities |o--o{ Games : "CityId"
     Cities |o--o{ GameTemplates : "CityId"
     Cities |o--o{ Users : "CityId"
-    Cities ||--o{ Venues : "CityId"
+    Cities ||--o{ Venues : "CityId"`r`n    Users |o--o{ Venues : "OwnerUserId"
     Complaints |o--o{ ModerationActions : "ComplaintId"
     Entitlements ||--o{ PlanEntitlements : "EntitlementId"
     Games |o--o{ Complaints : "TargetGameId"

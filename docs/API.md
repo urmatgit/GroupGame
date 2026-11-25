@@ -65,9 +65,19 @@
 | GET | `/api/sports` | активные виды спорта |
 | GET | `/api/sports/{id}/levels` | уровни вида спорта |
 | GET | `/api/cities` | `?search=` активные города |
-| GET | `/api/venues` | `?cityId=&search=` площадки |
-| GET | `/api/venues/{id}` | площадка |
+| GET | `/api/venues` | `?cityId=&search=` площадки: платформенные всем, личные — только владельцу |
+| GET | `/api/venues/{id}` | площадка (личная чужая → 404) |
+| GET | `/api/venues/my` | личные залы текущего организатора (только авторизованным) |
+| POST | `/api/venues` | создать личный зал `{cityId,name,address,latitude?,longitude?,description?,contactInfo?}` |
+| PUT | `/api/venues/{id}` | изменить свой зал (владелец; администратор может любой) |
+| DELETE | `/api/venues/{id}` | мягко удалить свой зал; 409 `VENUE_IN_USE`, если есть будущие игры |
+| GET | `/api/venues/{id}/availability` | `?startUtc=&durationMinutes=&excludeGameId=` → `{isAvailable,conflicts:[{gameId,gameName,startUtc,endUtc}]}` |
 | GET | `/api/entitlements` | каталог прав |
+
+Личные залы (`Venue.OwnerUserId != null`) не видны другим организаторам и не могут быть выбраны
+в чужой игре: `POST/PUT /api/games` вернёт 403. Пересечение игр на одной площадке запрещено:
+создание/изменение игры на занятый интервал → 409 `VENUE_TIME_CONFLICT` (интервалы проверяются
+сервером в транзакции с advisory-lock игры; касание границами конфликтом не считается).
 
 ## Игры
 
@@ -108,6 +118,11 @@
 
 `CreateGameRequest`: `{sportId,name,levelId?,venueId?,customAddress?,startDateTimeUtc,durationMinutes,
 timeZoneId,maxPlayers,priceAmount,currency,description?,rules?,visibility,cancellationDeadlineHours}`.
+
+Правила площадки при создании/изменении: `venueId` — площадка платформы или собственный личный зал
+(чужая личная → 403); если на площадке уже есть игра на пересекающемся интервале
+`[start, start+duration)` — 409 `VENUE_TIME_CONFLICT`. При изменении игры на занятое время —
+тот же код; сама изменяемая игра (и её отменённые/завершённые записи) конфликтом не считается.
 
 ## Шаблоны повторяющихся игр
 

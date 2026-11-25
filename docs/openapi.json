@@ -1678,7 +1678,27 @@
                                                                                 "description":  "OK"
                                                                             }
                                                                 }
-                                              }
+                                              },
+                                      "post":  {
+                                                   "tags":  [
+                                                                "Справочники"
+                                                            ],
+                                                   "requestBody":  {
+                                                                       "content":  {
+                                                                                       "application/json":  {
+                                                                                                                "schema":  {
+                                                                                                                               "$ref":  "#/components/schemas/CreateOrganizerVenueRequest"
+                                                                                                                           }
+                                                                                                            }
+                                                                                   },
+                                                                       "required":  true
+                                                                   },
+                                                   "responses":  {
+                                                                     "200":  {
+                                                                                 "description":  "OK"
+                                                                             }
+                                                                 }
+                                               }
                                   },
                   "/api/venues/{id}":  {
                                            "get":  {
@@ -1701,8 +1721,125 @@
                                                                                      "description":  "OK"
                                                                                  }
                                                                      }
-                                                   }
+                                                   },
+                                           "put":  {
+                                                       "tags":  [
+                                                                    "Справочники"
+                                                                ],
+                                                       "parameters":  [
+                                                                          {
+                                                                              "name":  "id",
+                                                                              "in":  "path",
+                                                                              "required":  true,
+                                                                              "schema":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "uuid"
+                                                                                         }
+                                                                          }
+                                                                      ],
+                                                       "requestBody":  {
+                                                                           "content":  {
+                                                                                           "application/json":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/UpdateOrganizerVenueRequest"
+                                                                                                                               }
+                                                                                                                }
+                                                                                       },
+                                                                           "required":  true
+                                                                       },
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "description":  "OK"
+                                                                                 }
+                                                                     }
+                                                   },
+                                           "delete":  {
+                                                          "tags":  [
+                                                                       "Справочники"
+                                                                   ],
+                                                          "parameters":  [
+                                                                             {
+                                                                                 "name":  "id",
+                                                                                 "in":  "path",
+                                                                                 "required":  true,
+                                                                                 "schema":  {
+                                                                                                "type":  "string",
+                                                                                                "format":  "uuid"
+                                                                                            }
+                                                                             }
+                                                                         ],
+                                                          "responses":  {
+                                                                            "200":  {
+                                                                                        "description":  "OK"
+                                                                                    }
+                                                                        }
+                                                      }
                                        },
+                  "/api/venues/my":  {
+                                         "get":  {
+                                                     "tags":  [
+                                                                  "Справочники"
+                                                              ],
+                                                     "responses":  {
+                                                                       "200":  {
+                                                                                   "description":  "OK"
+                                                                               }
+                                                                   }
+                                                 }
+                                     },
+                  "/api/venues/{id}/availability":  {
+                                                        "get":  {
+                                                                    "tags":  [
+                                                                                 "Справочники"
+                                                                             ],
+                                                                    "parameters":  [
+                                                                                       {
+                                                                                           "name":  "id",
+                                                                                           "in":  "path",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      }
+                                                                                       },
+                                                                                       {
+                                                                                           "name":  "startUtc",
+                                                                                           "in":  "query",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "date-time"
+                                                                                                      }
+                                                                                       },
+                                                                                       {
+                                                                                           "name":  "durationMinutes",
+                                                                                           "in":  "query",
+                                                                                           "required":  true,
+                                                                                           "schema":  {
+                                                                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                                                                          "type":  [
+                                                                                                                       "integer",
+                                                                                                                       "string"
+                                                                                                                   ],
+                                                                                                          "format":  "int32"
+                                                                                                      }
+                                                                                       },
+                                                                                       {
+                                                                                           "name":  "excludeGameId",
+                                                                                           "in":  "query",
+                                                                                           "schema":  {
+                                                                                                          "type":  "string",
+                                                                                                          "format":  "uuid"
+                                                                                                      }
+                                                                                       }
+                                                                                   ],
+                                                                    "responses":  {
+                                                                                      "200":  {
+                                                                                                  "description":  "OK"
+                                                                                              }
+                                                                                  }
+                                                                }
+                                                    },
                   "/api/entitlements":  {
                                             "get":  {
                                                         "tags":  [
@@ -4147,6 +4284,56 @@
                                                                                                                           }
                                                                                         }
                                                                      },
+                                       "CreateOrganizerVenueRequest":  {
+                                                                           "required":  [
+                                                                                            "cityId",
+                                                                                            "name",
+                                                                                            "address"
+                                                                                        ],
+                                                                           "type":  "object",
+                                                                           "properties":  {
+                                                                                              "cityId":  {
+                                                                                                             "type":  "string",
+                                                                                                             "format":  "uuid"
+                                                                                                         },
+                                                                                              "name":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                              "address":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                              "latitude":  {
+                                                                                                               "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                                                                                                               "type":  [
+                                                                                                                            "null",
+                                                                                                                            "number",
+                                                                                                                            "string"
+                                                                                                                        ],
+                                                                                                               "format":  "double"
+                                                                                                           },
+                                                                                              "longitude":  {
+                                                                                                                "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                                                                                                                "type":  [
+                                                                                                                             "null",
+                                                                                                                             "number",
+                                                                                                                             "string"
+                                                                                                                         ],
+                                                                                                                "format":  "double"
+                                                                                                            },
+                                                                                              "description":  {
+                                                                                                                  "type":  [
+                                                                                                                               "null",
+                                                                                                                               "string"
+                                                                                                                           ]
+                                                                                                              },
+                                                                                              "contactInfo":  {
+                                                                                                                  "type":  [
+                                                                                                                               "null",
+                                                                                                                               "string"
+                                                                                                                           ]
+                                                                                                              }
+                                                                                          }
+                                                                       },
                                        "CreatePlanRequest":  {
                                                                  "required":  [
                                                                                   "code",
@@ -5244,6 +5431,66 @@
                                                                                                                    }
                                                                                                    }
                                                                                 },
+                                       "UpdateOrganizerVenueRequest":  {
+                                                                           "type":  "object",
+                                                                           "properties":  {
+                                                                                              "cityId":  {
+                                                                                                             "type":  [
+                                                                                                                          "null",
+                                                                                                                          "string"
+                                                                                                                      ],
+                                                                                                             "format":  "uuid"
+                                                                                                         },
+                                                                                              "name":  {
+                                                                                                           "type":  [
+                                                                                                                        "null",
+                                                                                                                        "string"
+                                                                                                                    ]
+                                                                                                       },
+                                                                                              "address":  {
+                                                                                                              "type":  [
+                                                                                                                           "null",
+                                                                                                                           "string"
+                                                                                                                       ]
+                                                                                                          },
+                                                                                              "latitude":  {
+                                                                                                               "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                                                                                                               "type":  [
+                                                                                                                            "null",
+                                                                                                                            "number",
+                                                                                                                            "string"
+                                                                                                                        ],
+                                                                                                               "format":  "double"
+                                                                                                           },
+                                                                                              "longitude":  {
+                                                                                                                "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+                                                                                                                "type":  [
+                                                                                                                             "null",
+                                                                                                                             "number",
+                                                                                                                             "string"
+                                                                                                                         ],
+                                                                                                                "format":  "double"
+                                                                                                            },
+                                                                                              "description":  {
+                                                                                                                  "type":  [
+                                                                                                                               "null",
+                                                                                                                               "string"
+                                                                                                                           ]
+                                                                                                              },
+                                                                                              "contactInfo":  {
+                                                                                                                  "type":  [
+                                                                                                                               "null",
+                                                                                                                               "string"
+                                                                                                                           ]
+                                                                                                              },
+                                                                                              "isActive":  {
+                                                                                                               "type":  [
+                                                                                                                            "null",
+                                                                                                                            "boolean"
+                                                                                                                        ]
+                                                                                                           }
+                                                                                          }
+                                                                       },
                                        "UpdatePlanEntitlementsRequest":  {
                                                                              "required":  [
                                                                                               "entitlements"
