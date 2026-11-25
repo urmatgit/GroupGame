@@ -344,4 +344,71 @@ public sealed class ParticipationTests : GamesTestBase
         var game = await GameRowAsync(gameId);
         Assert.Equal(GameStatus.Full, game.Status);
     }
+
+    // ---------- Уведомления организатору (ТЗ §16): запись и отмена участия ----------
+
+    [Fact]
+    public async Task Join_NotifiesOrganizer_WithGameLink()
+    {
+        var organizer = await OrganizerAsync();
+        var player2 = await PlayerAsync(2);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 4, name: "Уведомление о записи");
+
+        using var response = await JoinAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.Created);
+
+        var notifications = await NotificationsAsync(organizer.UserId, NotificationType.ParticipantJoined);
+        var notification = Assert.Single(notifications);
+        Assert.Contains("Уведомление о записи", notification.Message);
+        // Данные для перехода в карточку игры из колокольчика.
+        Assert.NotNull(notification.DataJson);
+        Assert.Contains(gameId.ToString(), notification.DataJson!);
+        Assert.Contains(player2.UserId.ToString(), notification.DataJson!);
+    }
+
+    [Fact]
+    public async Task WaitlistJoin_NotifiesOrganizer_AboutReserve()
+    {
+        var organizer = await OrganizerAsync();
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 1, name: "Уведомление о резерве");
+
+        using var main = await JoinAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(main, HttpStatusCode.Created);
+
+        using var waitlist = await JoinAsync(gameId, player3.AccessToken);
+        await AssertSuccessAsync(waitlist, HttpStatusCode.Created);
+
+        var notifications = await NotificationsAsync(organizer.UserId, NotificationType.ParticipantJoined);
+        Assert.Equal(2, notifications.Count);
+        Assert.Contains(notifications, item => item.Message.Contains("резерв"));
+    }
+
+    [Fact]
+    public async Task Leave_NotifiesOrganizer_WithPromotedParticipant()
+    {
+        var organizer = await OrganizerAsync();
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 1, name: "Уведомление об отмене");
+
+        using var main = await JoinAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(main, HttpStatusCode.Created);
+        using var waitlist = await JoinAsync(gameId, player3.AccessToken);
+        await AssertSuccessAsync(waitlist, HttpStatusCode.Created);
+
+        using var leave = await LeaveAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(leave, HttpStatusCode.OK);
+
+        var notifications = await NotificationsAsync(organizer.UserId, NotificationType.ParticipantLeft);
+        var notification = Assert.Single(notifications);
+        Assert.Contains("Уведомление об отмене", notification.Message);
+        Assert.Contains("из резерва", notification.Message);
+        Assert.NotNull(notification.DataJson);
+        Assert.Contains(gameId.ToString(), notification.DataJson!);
+
+        // Участнику, отменившему запись, уведомление об отмене не дублируется.
+        Assert.Empty(await NotificationsAsync(player2.UserId, NotificationType.ParticipantLeft));
+    }
 }

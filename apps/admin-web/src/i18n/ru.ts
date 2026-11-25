@@ -283,6 +283,10 @@ export const ru = {
       ComplaintResolved: 'Жалоба рассмотрена',
       GameFull: 'Игра заполнена',
       Broadcast: 'Рассылка',
+      RemovedFromGame: 'Исключение из игры',
+      AttendanceMarked: 'Отмечена посещаемость',
+      ParticipantJoined: 'Новая запись на игру',
+      ParticipantLeft: 'Отмена участия',
     } satisfies Record<NotificationType, string>,
     weekdays: {
       1: 'Пн',

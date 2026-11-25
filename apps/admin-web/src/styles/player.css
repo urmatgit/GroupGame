@@ -774,3 +774,39 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Клик по уведомлению открывает связанную карточку (например, игру). */
+.notification-list__item {
+  padding: 0;
+}
+
+.notification-list__button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.notification-list__button:disabled {
+  cursor: default;
+}
+
+.notification-list__button:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.notification-list__button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: -3px;
+}
+
+.notification-list__link {
+  color: var(--primary);
+  font-weight: 600;
+}

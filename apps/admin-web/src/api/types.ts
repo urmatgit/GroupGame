@@ -468,6 +468,10 @@ export type NotificationType =
   | 'ModerationAction'
   | 'ComplaintResolved'
   | 'GameFull'
+  | 'RemovedFromGame'
+  | 'AttendanceMarked'
+  | 'ParticipantJoined'
+  | 'ParticipantLeft'
   | 'Broadcast';
 
 export interface NotificationDto {
@@ -477,6 +481,10 @@ export interface NotificationDto {
   message: string;
   createdAt: string;
   isRead: boolean;
+  readAt?: string | null;
+  /** Полезная нагрузка для перехода к связанной сущности, обычно `{ gameId }`. */
+  data?: Record<string, unknown> | null;
+  dataJson?: string | null;
   userId?: string | null;
   userName?: string | null;
 }

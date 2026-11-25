@@ -60,7 +60,11 @@ export type NotificationType =
   | 'SubscriptionChanged'
   | 'ModerationAction'
   | 'ComplaintResolved'
-  | 'GameFull';
+  | 'GameFull'
+  | 'RemovedFromGame'
+  | 'AttendanceMarked'
+  | 'ParticipantJoined'
+  | 'ParticipantLeft';
 
 export type EntitlementCode =
   | 'CREATE_GAME'
@@ -452,6 +456,8 @@ export type AppNotificationDto = {
   isRead: boolean;
   createdAt: IsoDateTime;
   dataJson?: unknown;
+  /** API отдаёт payload в поле `data`; клиент нормализует его в dataJson. */
+  data?: unknown;
 };
 
 export type NotificationPreferences = {

@@ -165,7 +165,13 @@ isActive,entitlements:[{code,name,limitValue,period}]}`.
 
 Типы уведомлений: `JoinConfirmed|WaitlistJoined|PromotedFromWaitlist|GameCancelled|
 GameChanged|Reminder24h|Reminder3h|RatingsOpen|NewRating|SubscriptionChanged|
-ModerationAction|ComplaintResolved|GameFull`.
+ModerationAction|ComplaintResolved|GameFull|RemovedFromGame|AttendanceMarked|
+ParticipantJoined|ParticipantLeft`.
+
+Уведомление содержит `data` (JSON) для перехода к связанной сущности: для игровых событий —
+`{"gameId":"..."}`; для `ParticipantJoined`/`ParticipantLeft` дополнительно
+`participantUserId`, `participantName` (уведомление получает организатор игры). Клиенты
+(веб и мобильный) открывают по нажатию карточку этой игры.
 
 ## Админ-панель (роли Moderator/Administrator)
 

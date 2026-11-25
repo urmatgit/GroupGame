@@ -4547,6 +4547,8 @@
                                                                              "GameFull",
                                                                              "RemovedFromGame",
                                                                              "AttendanceMarked",
+                                                                             "ParticipantJoined",
+                                                                             "ParticipantLeft",
                                                                              null
                                                                          ]
                                                             },

@@ -84,6 +84,8 @@
 | R40 | In-app уведомления обязательны для событий: запись, резерв, продвижение, отмена игры, изменения, напоминания 24/3 ч, открытие оценок, подписка, модерация | `INotificationService` вызывается из handlers/jobs | `NotificationTests.*` |
 | R41 | Push отправляется асинхронно, с ретраями; учитываются пользовательские настройки по типам | `NotificationPreference` + Quartz job | `NotificationTests.RetryAndPreferences` |
 | R42 | Пользователь может отключить push/e-mail по типам, не теряя in-app | `/api/notification-preferences` | `NotificationTests.Preferences` |
+| R51 | Организатор получает in-app уведомление о каждой записи в игру (`ParticipantJoined`, в т.ч. резерв) и об отмене участия (`ParticipantLeft`, с указанием, кто занял место из резерва) | `ParticipationService.JoinAsync/LeaveAsync` | `ParticipationTests.Join_NotifiesOrganizer_*`, `Leave_NotifiesOrganizer_*` |
+| R52 | Уведомление содержит `data.gameId`, по которому клиент открывает карточку соответствующей игры (колокольчик и экран уведомлений) | `Notification.DataJson` → `NotificationDto.Data` | веб/мобильный E2E уведомлений |
 
 ## 9. Безопасность и приватность (сквозные)
 

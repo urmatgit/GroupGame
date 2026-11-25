@@ -44,6 +44,10 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   ModerationAction: strings.notifications.typeModerationAction,
   ComplaintResolved: strings.notifications.typeComplaintResolved,
   GameFull: strings.notifications.typeGameFull,
+  RemovedFromGame: strings.notifications.typeRemovedFromGame,
+  AttendanceMarked: strings.notifications.typeAttendanceMarked,
+  ParticipantJoined: strings.notifications.typeParticipantJoined,
+  ParticipantLeft: strings.notifications.typeParticipantLeft,
 };
 
 export function normalizeNotificationType(type: string | null | undefined): string {
@@ -80,6 +84,13 @@ export function getNotificationVisual(type: string | null | undefined): Notifica
       return { label, tone: 'primary', icon: 'complaint' };
     case 'GameFull':
       return { label, tone: 'neutral', icon: 'full' };
+    case 'ParticipantJoined':
+      return { label, tone: 'primary', icon: 'join' };
+    case 'ParticipantLeft':
+    case 'RemovedFromGame':
+      return { label, tone: 'danger', icon: 'cancel' };
+    case 'AttendanceMarked':
+      return { label, tone: 'neutral', icon: 'rating' };
     default:
       return { label, tone: 'neutral', icon: 'default' };
   }
@@ -103,7 +114,7 @@ export function parseNotificationData(value: unknown): Record<string, unknown> {
 }
 
 export function getNotificationGameId(notification: AppNotificationDto): string | null {
-  const data = parseNotificationData(notification.dataJson);
+  const data = parseNotificationData(notification.dataJson ?? notification.data);
   const candidates = ['gameId', 'GameId', 'game_id'];
   for (const key of candidates) {
     const value = data[key];
@@ -188,6 +199,10 @@ export const NOTIFICATION_PREFERENCE_TYPES: NotificationType[] = [
   'ModerationAction',
   'ComplaintResolved',
   'GameFull',
+  'RemovedFromGame',
+  'AttendanceMarked',
+  'ParticipantJoined',
+  'ParticipantLeft',
 ];
 
 export function getNotificationTypeLabel(type: string): string {

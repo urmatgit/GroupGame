@@ -33,6 +33,13 @@ public sealed class ParticipationService
         _auditLogger = auditLogger;
     }
 
+    /// <summary>Человекочитаемое имя участника для текста уведомления организатору.</summary>
+    private static string DisplayNameOf(User user)
+    {
+        var full = $"{user.FirstName} {user.LastName}".Trim();
+        return string.IsNullOrWhiteSpace(full) ? user.Email : full;
+    }
+
     /// <summary>POST /api/games/{id}/join — Main while there is a free place, otherwise the FIFO waitlist.</summary>
     public async Task<ParticipationDto> JoinAsync(Guid gameId, CancellationToken cancellationToken)
     {
@@ -144,6 +151,24 @@ public sealed class ParticipationService
                 new { gameId }, cancellationToken);
         }
 
+        // Организатор должен узнать о каждой новой записи: уведомление открывает карточку этой игры.
+        if (game.OrganizerId != userId)
+        {
+            var newParticipantName = DisplayNameOf(user);
+            await _notifications.NotifyAsync(game.OrganizerId, NotificationType.ParticipantJoined,
+                "Новая запись на игру",
+                status == ParticipantStatus.Main
+                    ? $"Новая запись: {newParticipantName} — основной список игры «{game.Name}»."
+                    : $"Новая запись: {newParticipantName} — резерв игры «{game.Name}» (позиция {participant.QueuePosition}).",
+                new
+                {
+                    gameId,
+                    participantUserId = userId,
+                    participantName = newParticipantName,
+                    participationStatus = status.ToString()
+                }, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return ToDto(game, participant, participants);
     }
@@ -237,6 +262,36 @@ public sealed class ParticipationService
                 "Вы в основном списке",
                 $"Освободилось место: вы переведены из резерва в основной список игры «{game.Name}».",
                 new { gameId }, cancellationToken);
+        }
+
+        // Организатор получает уведомление об отмене участия (с информацией, кто занял место).
+        if (game.OrganizerId != userId)
+        {
+            var involvedIds = new List<Guid> { userId };
+            if (promoted is not null) involvedIds.Add(promoted.UserId);
+            var involved = await _db.Users.AsNoTracking()
+                .Where(item => involvedIds.Contains(item.Id))
+                .Select(item => new { item.Id, item.FirstName, item.LastName, item.Email })
+                .ToListAsync(cancellationToken);
+
+            string NameOf(Guid id)
+            {
+                var row = involved.FirstOrDefault(item => item.Id == id);
+                if (row is null) return "Участник";
+                var full = $"{row.FirstName} {row.LastName}".Trim();
+                return string.IsNullOrWhiteSpace(full) ? row.Email : full;
+            }
+
+            var leavingName = NameOf(userId);
+            var message = $"Отмена участия: {leavingName} — игра «{game.Name}»."
+                          + (participant.IsLateCancellation ? " (поздняя отмена)" : string.Empty)
+                          + (promoted is not null
+                              ? $" Место занято: {NameOf(promoted.UserId)} (из резерва)."
+                              : string.Empty);
+
+            await _notifications.NotifyAsync(game.OrganizerId, NotificationType.ParticipantLeft,
+                "Отмена участия", message,
+                new { gameId, participantUserId = userId, participantName = leavingName }, cancellationToken);
         }
 
         if (isAdmin)

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { notificationsApi } from '@/api/endpoints';
 import { usePageTitle } from '@/hooks/useUi';
@@ -13,6 +14,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
 import { formatDateTime } from '@/lib/format';
+import { getNotificationGameId, getNotificationRoute } from '@/lib/notifications';
 
 const PAGE_SIZE = 15;
 
@@ -20,6 +22,7 @@ const PAGE_SIZE = 15;
 export function PlayerNotificationsPage() {
   usePageTitle(ru.nav.notifications);
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -96,30 +99,58 @@ export function PlayerNotificationsPage() {
           <Card>
             <CardBody className="card__body--flush">
               <ul className="notification-list">
-                {items.map((item) => (
-                  <li key={item.id} className={`notification-list__item${item.isRead ? '' : ' notification-list__item--unread'}`}>
-                    <span className="notification-list__icon" aria-hidden="true">
-                      <Bell size={16} />
-                    </span>
-                    <div className="notification-list__content">
-                      <div className="notification-list__title-row">
-                        <span className="notification-list__title">{item.title}</span>
-                        <Badge tone="neutral">{item.type}</Badge>
-                        {!item.isRead ? (
-                          <button
-                            type="button"
-                            className="link-button"
-                            onClick={() => readOne.mutate(item.id)}
-                          >
-                            {'Отметить прочитанным'}
-                          </button>
-                        ) : null}
-                      </div>
-                      <div className="notification-list__text">{item.message}</div>
-                      <div className="notification-list__time">{formatDateTime(item.createdAt)}</div>
-                    </div>
-                  </li>
-                ))}
+                {items.map((item) => {
+                  const route = getNotificationRoute(item, { canAdmin: false });
+                  const gameId = getNotificationGameId(item);
+                  return (
+                    <li key={item.id} className={`notification-list__item${item.isRead ? '' : ' notification-list__item--unread'}`}>
+                      <button
+                        type="button"
+                        className="notification-list__button"
+                        onClick={() => {
+                          if (!item.isRead) readOne.mutate(item.id);
+                          if (route) navigate(route);
+                        }}
+                        disabled={!route}
+                        aria-label={gameId ? `${item.title} — открыть игру` : item.title}
+                      >
+                        <span className="notification-list__icon" aria-hidden="true">
+                          <Bell size={16} />
+                        </span>
+                        <span className="notification-list__content">
+                          <span className="notification-list__title-row">
+                            <span className="notification-list__title">{item.title}</span>
+                            <Badge tone="neutral">{item.type}</Badge>
+                            {!item.isRead ? (
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                className="link-button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  readOne.mutate(item.id);
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter' || event.key === ' ') {
+                                    event.stopPropagation();
+                                    readOne.mutate(item.id);
+                                  }
+                                }}
+                              >
+                                Отметить прочитанным
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="notification-list__text">{item.message}</span>
+                          <span className="notification-list__time">
+                            {formatDateTime(item.createdAt)}
+                            {gameId ? <span className="notification-list__link"> · Открыть игру</span> : null}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </CardBody>
           </Card>

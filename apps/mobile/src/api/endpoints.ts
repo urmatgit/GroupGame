@@ -334,11 +334,18 @@ export const subscriptionsApi = {
   },
 };
 
+/** API присылает payload в `data`; приводим его к единому `dataJson` для навигации по уведомлению. */
+function normalizeNotification(raw: AppNotificationDto): AppNotificationDto {
+  if (raw.dataJson !== undefined && raw.dataJson !== null) return raw;
+  return { ...raw, dataJson: raw.data };
+}
+
 export const notificationsApi = {
-  list(page: number, pageSize: number, unreadOnly: boolean): Promise<PagedResult<AppNotificationDto>> {
-    return apiRequest<PagedResult<AppNotificationDto>>('/api/notifications', {
+  async list(page: number, pageSize: number, unreadOnly: boolean): Promise<PagedResult<AppNotificationDto>> {
+    const pageResult = await apiRequest<PagedResult<AppNotificationDto>>('/api/notifications', {
       query: { page, pageSize, unreadOnly: unreadOnly ? 'true' : undefined },
     });
+    return { ...pageResult, items: pageResult.items.map(normalizeNotification) };
   },
   unreadCount(): Promise<UnreadCountDto> {
     return apiRequest<UnreadCountDto>('/api/notifications/unread-count');

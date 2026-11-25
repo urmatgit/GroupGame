@@ -163,7 +163,13 @@ public enum NotificationType
     ComplaintResolved = 11,
     GameFull = 12,
     RemovedFromGame = 13,
-    AttendanceMarked = 14
+    AttendanceMarked = 14,
+
+    /// <summary>Организатору: участник записался в игру или в резерв.</summary>
+    ParticipantJoined = 15,
+
+    /// <summary>Организатору: участник отменил участие (включая позднюю отмену).</summary>
+    ParticipantLeft = 16
 }
 
 public enum NotificationChannel

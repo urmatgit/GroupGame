@@ -16,6 +16,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { ru } from '@/i18n';
 import { formatRelative } from '@/lib/format';
 import { canAccessAdminPanel } from '@/lib/access';
+import { getNotificationRoute } from '@/lib/notifications';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -172,6 +173,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                     onClick={() => {
                       if (!item.isRead) markRead.mutate(item.id);
                       setNotificationsOpen(false);
+                      // Уведомление ведёт в карточку связанной игры (или другую связанную страницу).
+                      const route = getNotificationRoute(item, { canAdmin });
+                      if (route) navigate(route);
                     }}
                   >
                     {!item.isRead ? <span className="notification-item__unread" aria-hidden="true" /> : null}

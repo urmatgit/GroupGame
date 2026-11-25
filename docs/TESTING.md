@@ -73,6 +73,10 @@ npm run build              # production-сборка
 node scripts\verify-admin-ui.mjs    # 14 разделов админки
 node scripts\verify-player-ui.mjs   # кабинет игрока: каталог, запись/отмена, создание игры, профиль
 node scripts\verify-mobile-web.mjs  # мобильный клиент в браузере (Expo web, :8081): онбординг, вход, лента
+
+# уведомления: колокольчик/экран уведомлений открывает карточку связанной игры
+node scripts\verify-notification-deeplink.mjs   # веб, :5173
+node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 ```
 
 E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы; прогон считается
