@@ -133,9 +133,7 @@ export function CreateGamePage() {
                     </span>
                   ))}
                 </div>
-              ) : (
-                <span className="text-sm muted">Площадка свободна на выбранное время</span>
-              )}
+              ) : null}
             </div>
           ) : null}
 

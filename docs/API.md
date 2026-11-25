@@ -9,6 +9,11 @@
 
 ## Общие форматы
 
+**Язык и локализация.** Ошибки (`ProblemDetails.detail`) локализуются по заголовку `Accept-Language`
+(`ru`, `ky`, `en`); `title` — machine-readable код. In-app уведомления создаются на языке получателя
+(`User.PreferredLanguage`) по шаблонам типа события: `data.gameId` используется для названия игры.
+Язык профиля меняется через `PUT /api/users/me {preferredLanguage}`.
+
 Пагинированный ответ:
 ```json
 { "items": [], "page": 1, "pageSize": 20, "totalCount": 42, "totalPages": 3 }

@@ -2868,3 +2868,52 @@ svg {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Переключатель языка ---------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.language-select {
+  display: inline-flex;
+  align-items: center;
+}
+
+.language-select__control {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.language-select__control:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+.auth-language {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  z-index: 5;
+}
+
+@media (max-width: 640px) {
+  .auth-language {
+    top: 12px;
+    right: 12px;
+  }
+}

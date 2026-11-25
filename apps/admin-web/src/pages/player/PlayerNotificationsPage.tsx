@@ -82,8 +82,8 @@ export function PlayerNotificationsPage() {
             setPage(1);
           }}
           items={[
-            { id: 'all', label: 'Все' },
-            { id: 'unread', label: 'Непрочитанные', count: unreadQuery.data?.count },
+            { id: 'all', label: ru.common.all },
+            { id: 'unread', label: ru.pages.notifications.unread, count: unreadQuery.data?.count },
           ]}
         />
       </div>

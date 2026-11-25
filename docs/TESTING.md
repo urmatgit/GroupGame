@@ -77,8 +77,13 @@ node scripts\verify-mobile-web.mjs  # мобильный клиент в бра�
 # уведомления: колокольчик/экран уведомлений открывает карточку связанной игры
 node scripts\verify-notification-deeplink.mjs   # веб, :5173
 node scripts\verify-venues.mjs                 # личные залы, запрет двойного бронирования, редактирование игры
+node scripts\verify-i18n.mjs                   # переключение ru/ky/en в вебе (вход, админка, кабинет)
 node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 ```
+
+Многоязычность: unit-тесты LocalizationTests (Application) + интеграционные LocalizationEndpointsTests;
+веб src/i18n/locales/locales.test.ts и мобайл src/i18n/__tests__/locales.test.ts проверяют паритет
+ключей ru/en/ky и отсутствие пустых переводов.
 
 E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы; прогон считается
 успешным, только если все три списка пусты. Скриншоты сохраняются в `docs/screenshots/`.

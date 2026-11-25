@@ -132,6 +132,12 @@ GroupGame.Api/Infrastructure/         ServiceRegistration (auth policies, rate l
 После входа staff попадает в `/admin/dashboard`, игрок — в `/play`. Роут-гарды показывают 403,
 backend независимо проверяет права на каждом endpoint.
 
+**Языки интерфейса:** русский (`ru`), кыргызский (`ky`), английский (`en`). Веб: строки в
+`src/i18n/ru.ts` (вложенный источник) и `src/i18n/locales/{en,ky}.ts` (плоские каталоги 1:1 по ключам).
+Мобильный: `src/i18n/ru.ts` + `src/i18n/locales/{en,ky}.ts` (+`*Functions` для параметризованных строк).
+Новые строки добавляются во все три языка; тесты `locales.test.ts` проверяют паритет ключей.
+Сервер локализует уведомления по `User.PreferredLanguage`, а ошибки — по `Accept-Language`.
+
 * TypeScript strict, без `any` в публичных API слоя.
 * Данные — только через `src/api/*`: fetch-обёртка с Bearer, авто-refresh на 401, единый разбор
   ProblemDetails.

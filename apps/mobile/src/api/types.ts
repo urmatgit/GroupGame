@@ -130,8 +130,8 @@ export type RefreshRequest = { refreshToken: string };
 export type ForgotPasswordRequest = { email: string };
 export type ResetPasswordRequest = { email: string; token: string; newPassword: string };
 export type UpdateProfileRequest = {
-  firstName: string;
-  lastName: string;
+  firstName?: string;
+  lastName?: string;
   photoUrl?: string | null;
   phoneNumber?: string | null;
   cityId?: string | null;

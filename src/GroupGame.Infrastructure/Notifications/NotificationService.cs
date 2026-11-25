@@ -1,8 +1,10 @@
 using System.Text.Json;
 using GroupGame.Application.Abstractions;
+using GroupGame.Application.Common;
 using GroupGame.Application.Features.Notifications;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace GroupGame.Infrastructure.Notifications;
@@ -56,6 +58,13 @@ public sealed class NotificationService : INotificationService
         var preferences = await NotificationPreferencesStore.LoadManyAsync(_db, userIds, cancellationToken);
         var dataJson = SerializeData(data);
 
+        // Язык получателей и параметры шаблона (название игры из data.gameId) для локализации.
+        var languages = await _db.Users.AsNoTracking()
+            .Where(user => userIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.PreferredLanguage })
+            .ToDictionaryAsync(item => item.Id, item => item.PreferredLanguage, cancellationToken);
+        var parameters = await BuildTemplateParametersAsync(dataJson, cancellationToken);
+
         var queuedForPush = 0;
         foreach (var userId in userIds)
         {
@@ -63,14 +72,24 @@ public sealed class NotificationService : INotificationService
                 ? stored
                 : UserNotificationPreferences.Default;
 
+            var language = languages.TryGetValue(userId, out var preferred) ? preferred : UserLanguages.Default;
+            var notificationTitle = title;
+            var notificationMessage = message;
+            if (NotificationLocalization.TryLocalize(type, language, parameters, out var localizedTitle,
+                    out var localizedMessage))
+            {
+                notificationTitle = localizedTitle;
+                notificationMessage = localizedMessage;
+            }
+
             // In-app is mandatory (ТЗ §16). The inbox hides a type only if the user explicitly opted out
             // of the in-app channel; push/e-mail are independent channels of the same row.
             var notification = new Notification
             {
                 UserId = userId,
                 Type = type,
-                Title = title,
-                Message = message,
+                Title = notificationTitle,
+                Message = notificationMessage,
                 DataJson = dataJson,
                 CreatedAt = now
             };
@@ -87,6 +106,50 @@ public sealed class NotificationService : INotificationService
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogDebug("Создано уведомлений {Count} типа {Type}; в очередь push: {Push}", userIds.Count, type,
             queuedForPush);
+    }
+
+    /// <summary>
+    /// Параметры для локализованных шаблонов: все простые поля data + название игры,
+    /// подгруженное по gameId (чтобы не менять каждый вызов уведомления).
+    /// </summary>
+    private async Task<Dictionary<string, string?>> BuildTemplateParametersAsync(string? dataJson,
+        CancellationToken cancellationToken)
+    {
+        var parameters = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(dataJson)) return parameters;
+
+        string? gameId = null;
+        try
+        {
+            using var document = JsonDocument.Parse(dataJson);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return parameters;
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array) continue;
+                parameters[property.Name] = property.Value.ValueKind == JsonValueKind.Null
+                    ? null
+                    : property.Value.ToString();
+            }
+
+            gameId = parameters.TryGetValue("gameId", out var value) && !string.IsNullOrWhiteSpace(value)
+                ? value
+                : null;
+        }
+        catch (JsonException)
+        {
+            return parameters;
+        }
+
+        if (gameId is not null && Guid.TryParse(gameId, out var parsedGameId))
+        {
+            var gameName = await _db.Games.AsNoTracking()
+                .Where(game => game.Id == parsedGameId)
+                .Select(game => game.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(gameName)) parameters["gameName"] = gameName;
+        }
+
+        return parameters;
     }
 
     private static string? SerializeData(object? data)

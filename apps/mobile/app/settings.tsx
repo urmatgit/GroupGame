@@ -23,15 +23,28 @@ import { ErrorState, Notice } from '@/components/ui/States';
 import { colors, spacing } from '@/design/tokens';
 import { useAuth } from '@/auth/AuthContext';
 import { useDeleteAccount } from '@/hooks/mutations';
-import { strings } from '@/i18n';
+import { LANGUAGES, LANGUAGE_LABELS, setLanguage, strings, useLanguage } from '@/i18n';
+import { usersApi } from '@/api/endpoints';
 import { describeError } from '@/lib/errors';
 
-type SheetMode = 'none' | 'logoutAll' | 'delete';
+type SheetMode = 'none' | 'logoutAll' | 'delete' | 'language';
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { logout, logoutAll } = useAuth();
   const deleteAccount = useDeleteAccount();
+
+  const language = useLanguage();
+
+  const chooseLanguage = async (next: typeof language): Promise<void> => {
+    setLanguage(next);
+    setSheet('none');
+    try {
+      await usersApi.updateMe({ preferredLanguage: next });
+    } catch {
+      // язык уже применён локально; сервер догонит при следующем запросе
+    }
+  };
 
   const [sheet, setSheet] = useState<SheetMode>('none');
   const [busy, setBusy] = useState(false);
@@ -83,8 +96,8 @@ export default function SettingsScreen() {
             <ListRow
               icon={Globe}
               title={strings.settings.language}
-              value={strings.settings.languageValue}
-              subtitle={strings.settings.languageHint}
+              value={LANGUAGE_LABELS[language]}
+              onPress={() => setSheet('language')}
             />
           </View>
         </Card>
@@ -199,6 +212,27 @@ export default function SettingsScreen() {
         }
       >
         <Notice tone="danger" message={strings.settings.deleteAccountText} />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === 'language'}
+        onClose={() => setSheet('none')}
+        title={strings.settings.language}
+        subtitle={strings.settings.languageHint}
+      >
+        <View style={styles.menuContent}>
+          {LANGUAGES.map((item, index) => (
+            <View key={item}>
+              {index > 0 ? <Divider style={styles.divider} /> : null}
+              <ListRow
+                icon={Globe}
+                title={LANGUAGE_LABELS[item]}
+                value={language === item ? '✓' : undefined}
+                onPress={() => void chooseLanguage(item)}
+              />
+            </View>
+          ))}
+        </View>
       </BottomSheet>
     </SafeAreaView>
   );

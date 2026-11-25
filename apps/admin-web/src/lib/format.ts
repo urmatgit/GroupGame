@@ -1,6 +1,9 @@
-/** Форматирование дат, денег, чисел и длительностей. Локаль — ru-RU. */
+import { getLocaleTag } from '@/i18n';
+/** Форматирование дат, денег, чисел и длительностей. Локаль — выбранный язык интерфейса. */
 
-const DATE_LOCALE = 'ru-RU';
+function dateLocale(): string {
+  return getLocaleTag();
+}
 
 function toDate(value: string | number | Date | null | undefined): Date | null {
   if (value === null || value === undefined || value === '') return null;
@@ -11,7 +14,7 @@ function toDate(value: string | number | Date | null | undefined): Date | null {
 export function formatDate(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return '—';
-  return new Intl.DateTimeFormat(DATE_LOCALE, {
+  return new Intl.DateTimeFormat(dateLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -33,18 +36,18 @@ export function formatDateTime(
   };
   if (timeZoneId) {
     try {
-      return new Intl.DateTimeFormat(DATE_LOCALE, { ...options, timeZone: timeZoneId }).format(date);
+      return new Intl.DateTimeFormat(dateLocale(), { ...options, timeZone: timeZoneId }).format(date);
     } catch {
       // некорректный IANA-идентификатор — форматируем в часовом поясе браузера
     }
   }
-  return new Intl.DateTimeFormat(DATE_LOCALE, options).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), options).format(date);
 }
 
 export function formatDateShort(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return '—';
-  return new Intl.DateTimeFormat(DATE_LOCALE, { day: '2-digit', month: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: '2-digit' }).format(date);
 }
 
 export function formatTime(value: string | Date | null | undefined, timeZoneId?: string | null): string {
@@ -53,18 +56,18 @@ export function formatTime(value: string | Date | null | undefined, timeZoneId?:
   const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
   if (timeZoneId) {
     try {
-      return new Intl.DateTimeFormat(DATE_LOCALE, { ...options, timeZone: timeZoneId }).format(date);
+      return new Intl.DateTimeFormat(dateLocale(), { ...options, timeZone: timeZoneId }).format(date);
     } catch {
       // fallback ниже
     }
   }
-  return new Intl.DateTimeFormat(DATE_LOCALE, options).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), options).format(date);
 }
 
 export function formatDayLabel(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return '—';
-  return new Intl.DateTimeFormat(DATE_LOCALE, { day: '2-digit', month: 'short' }).format(date);
+  return new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' }).format(date);
 }
 
 export function formatRelative(value: string | Date | null | undefined, base: Date = new Date()): string {
@@ -100,7 +103,7 @@ export function formatRelative(value: string | Date | null | undefined, base: Da
 
 export function formatNumber(value: number | null | undefined, fractionDigits = 0): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '—';
-  return new Intl.NumberFormat(DATE_LOCALE, {
+  return new Intl.NumberFormat(dateLocale(), {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(value);
@@ -114,7 +117,7 @@ export function formatMoney(
   if (amount === null || amount === undefined || Number.isNaN(amount)) return '—';
   const digits = fractionDigits ?? (Number.isInteger(amount) ? 0 : 2);
   try {
-    return new Intl.NumberFormat(DATE_LOCALE, {
+    return new Intl.NumberFormat(dateLocale(), {
       style: 'currency',
       currency,
       minimumFractionDigits: digits,

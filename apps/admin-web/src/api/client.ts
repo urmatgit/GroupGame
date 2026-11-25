@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n';
 import { ApiError, statusMessage } from './errors';
 import { mockRequest } from './mock';
 import type { AuthResponse, LoginRequest, ProblemDetails } from './types';
@@ -148,7 +149,7 @@ async function transport<T>(options: TransportOptions): Promise<T> {
   }
 
   const url = `${API_BASE}${options.path}${buildQueryString(options.query)}`;
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getLocaleTag() };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
@@ -260,3 +261,4 @@ export const authApi = {
     return refreshSession();
   },
 };
+

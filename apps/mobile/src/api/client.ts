@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { tokenStorage } from '@/api/tokenStorage';
 import type { AuthResponse, ProblemDetails } from '@/api/types';
+import { languageTag } from '@/i18n';
 
 /**
  * Единый слой работы с сетью: fetch + Bearer, авто-refresh на 401,
@@ -177,7 +178,7 @@ async function performRefresh(): Promise<boolean> {
   try {
     const response = await fetchWithTimeout(buildUrl('/api/auth/refresh'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': languageTag() },
       body: JSON.stringify({ refreshToken }),
     });
     if (!response.ok) {
@@ -236,7 +237,7 @@ async function sendRequest(
 }
 
 function authHeaders(token: string | null, hasBody: boolean): Record<string, string> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': languageTag() };
   if (hasBody) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;

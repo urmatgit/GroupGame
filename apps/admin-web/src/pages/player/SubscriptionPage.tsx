@@ -84,7 +84,7 @@ export function SubscriptionPage() {
                   {current.status}
                 </Badge>
                 <Badge tone="neutral">
-                  {ru.player.subscription.autoRenew}: {current.autoRenew ? 'вкл' : 'выкл'}
+                  {ru.player.subscription.autoRenew}: {current.autoRenew ? ru.common.on : ru.common.off}
                 </Badge>
                 <Badge tone="neutral">
                   {ru.player.subscription.provider}: {current.provider}

@@ -22,6 +22,8 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken)
     {
         var (status, code, message, errors) = Map(exception);
+        var language = UserLanguages.FromAcceptLanguage(httpContext.Request.Headers.AcceptLanguage.ToString());
+        message = ErrorLocalization.Detail(code, language, message);
 
         if (status >= 500)
         {

@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { MOCK_MODE } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { BootScreen } from '@/components/layout/BootScreen';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
@@ -83,6 +84,9 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
+      <div className="auth-language">
+        <LanguageSwitcher />
+      </div>
       <aside className="auth-page__aside">
         <div className="auth-page__brand">
           <span className="auth-page__brand-logo" aria-hidden="true">
@@ -93,7 +97,7 @@ export function LoginPage() {
 
         <div className="auth-page__hero">
           <h1 className="auth-page__hero-title">
-            Панель управления
+            {ru.app.panel}
             <br />
             спортивным сообществом
           </h1>

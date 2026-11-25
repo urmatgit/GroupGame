@@ -21,6 +21,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const { user, logout, isAdministrator, isModerator } = useAuth();
@@ -128,6 +129,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="topbar__spacer" />
 
       <div className="topbar__actions">
+        <LanguageSwitcher />
         <div className="dropdown" ref={notificationsRef}>
           <button
             type="button"

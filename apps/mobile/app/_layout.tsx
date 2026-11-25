@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/auth/AuthContext';
 import { colors } from '@/design/tokens';
 import { FilterProvider } from '@/state/FilterContext';
+import { loadStoredLanguage, useLanguage } from '@/i18n';
 
 export default function RootLayout() {
+  const language = useLanguage();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -25,6 +27,10 @@ export default function RootLayout() {
       }),
   );
 
+  useEffect(() => {
+    void loadStoredLanguage();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
@@ -32,6 +38,7 @@ export default function RootLayout() {
           <FilterProvider>
             <StatusBar style="dark" />
             <Stack
+              key={language}
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: colors.bg },
