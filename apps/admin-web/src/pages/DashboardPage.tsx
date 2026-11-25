@@ -100,7 +100,7 @@ export function DashboardPage() {
             >
               {ru.pages.dashboard.refresh}
             </Button>
-            <Link to="/complaints" className={buttonClassName({ variant: 'primary' })}>
+            <Link to="/admin/complaints" className={buttonClassName({ variant: 'primary' })}>
               {ru.pages.dashboard.openQueue}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
@@ -295,7 +295,7 @@ export function DashboardPage() {
             title={ru.pages.dashboard.openComplaints}
             subtitle={ru.pages.dashboard.openComplaintsText}
             actions={
-              <Link to="/complaints" className={buttonClassName({ variant: 'secondary', size: 'sm' })}>
+              <Link to="/admin/complaints" className={buttonClassName({ variant: 'secondary', size: 'sm' })}>
                 {ru.pages.dashboard.openQueue}
               </Link>
             }
@@ -337,13 +337,13 @@ export function DashboardPage() {
               <button
                 type="button"
                 className={cx('dropdown__item')}
-                onClick={() => navigate('/users')}
+                onClick={() => navigate('/admin/users')}
               >
                 <Users size={18} aria-hidden="true" />
                 {ru.pages.dashboard.quickUsers}
                 <ArrowRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
               </button>
-              <button type="button" className="dropdown__item" onClick={() => navigate('/games')}>
+              <button type="button" className="dropdown__item" onClick={() => navigate('/admin/games')}>
                 <Gamepad2 size={18} aria-hidden="true" />
                 {ru.pages.dashboard.quickGames}
                 <ArrowRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
@@ -351,14 +351,14 @@ export function DashboardPage() {
               <button
                 type="button"
                 className="dropdown__item"
-                onClick={() => navigate('/notifications?tab=broadcast')}
+                onClick={() => navigate('/admin/notifications')}
               >
                 <BellRing size={18} aria-hidden="true" />
                 {ru.pages.dashboard.quickBroadcast}
                 <ArrowRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />
               </button>
               {isAdministrator ? (
-                <button type="button" className="dropdown__item" onClick={() => navigate('/stats')}>
+                <button type="button" className="dropdown__item" onClick={() => navigate('/admin/stats')}>
                   <BarChart3 size={18} aria-hidden="true" />
                   {ru.nav.stats}
                   <ArrowRight size={16} aria-hidden="true" style={{ marginLeft: 'auto' }} />

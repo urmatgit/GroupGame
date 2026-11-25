@@ -16,6 +16,7 @@ interface LocationState {
 }
 
 const DEMO_ACCOUNTS = [
+  { role: ru.auth.demoPlayer, email: 'player1@groupgame.local', password: 'Player123!' },
   { role: ru.auth.demoAdmin, email: 'admin@groupgame.local', password: 'Admin123!' },
   { role: ru.auth.demoModerator, email: 'moderator@groupgame.local', password: 'Moderator123!' },
 ];

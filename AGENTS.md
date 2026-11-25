@@ -12,7 +12,7 @@ Group Game — платформа групповых спортивных игр
 | Приложение | Технологии | Папка |
 |---|---|---|
 | Backend REST API | ASP.NET Core / C# / **.NET 10**, EF Core, PostgreSQL | `src/` |
-| Панель администратора | React + TypeScript + Vite | `apps/admin-web/` |
+| Веб-приложение (игрок + админ) | React + TypeScript + Vite | `apps/admin-web/` |
 | Мобильный клиент | React Native + Expo + TypeScript | `apps/mobile/` |
 | Тесты | xUnit (unit + integration против реальной PostgreSQL) | `tests/` |
 
@@ -121,6 +121,16 @@ GroupGame.Api/Infrastructure/         ServiceRegistration (auth policies, rate l
 ```
 
 ## 5. Соглашения frontend
+
+Веб-приложение (`apps/admin-web`) — одно SPA с двумя зонами:
+
+* `/play/**` — кабинет игрока: каталог, запись/отмена, создание игры, профиль, уведомления,
+  подписка. Доступен любой авторизованной роли, включая `User`.
+* `/admin/**` — панель администратора: только `Moderator`/`Administrator`, управление
+  платформой — только `Administrator`.
+
+После входа staff попадает в `/admin/dashboard`, игрок — в `/play`. Роут-гарды показывают 403,
+backend независимо проверяет права на каждом endpoint.
 
 * TypeScript strict, без `any` в публичных API слоя.
 * Данные — только через `src/api/*`: fetch-обёртка с Bearer, авто-refresh на 401, единый разбор

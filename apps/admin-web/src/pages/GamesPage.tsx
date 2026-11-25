@@ -153,7 +153,7 @@ export function GamesPage() {
       align: 'right',
       render: (game) => (
         <Link
-          to={`/games/${game.id}`}
+          to={`/admin/games/${game.id}`}
           className={buttonClassName({ size: 'sm', variant: 'secondary' })}
           aria-label={`${ru.pages.games.openDetails}: ${game.name}`}
         >

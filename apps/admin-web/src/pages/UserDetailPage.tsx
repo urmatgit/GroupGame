@@ -88,7 +88,7 @@ export function UserDetailPage() {
   if (query.error || !query.data) {
     return (
       <div className="stack">
-        <BackLink to="/users">{ru.pages.users.backToList}</BackLink>
+        <BackLink to="/admin/users">{ru.pages.users.backToList}</BackLink>
         <Card>
           <CardBody>
             <ErrorState
@@ -97,7 +97,7 @@ export function UserDetailPage() {
               onRetry={() => query.refetch()}
             />
             <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
-              <Link to="/users" className="btn btn--secondary">
+              <Link to="/admin/users" className="btn btn--secondary">
                 {ru.pages.users.backToList}
               </Link>
             </div>
@@ -180,7 +180,7 @@ export function UserDetailPage() {
 
   return (
     <div className="stack">
-      <BackLink to="/users">{ru.pages.users.backToList}</BackLink>
+      <BackLink to="/admin/users">{ru.pages.users.backToList}</BackLink>
 
       <PageHeader
         eyebrow={
@@ -356,7 +356,7 @@ export function UserDetailPage() {
                   {details.games.slice(0, 6).map((game) => (
                     <Link
                       key={game.id}
-                      to={`/games/${game.id}`}
+                      to={`/admin/games/${game.id}`}
                       className="dropdown__item"
                       style={{ padding: '10px 12px' }}
                     >

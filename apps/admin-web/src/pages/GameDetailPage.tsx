@@ -78,7 +78,7 @@ export function GameDetailPage() {
   if (gameQuery.error || !gameQuery.data) {
     return (
       <div className="stack">
-        <BackLink to="/games">{ru.pages.games.backToList}</BackLink>
+        <BackLink to="/admin/games">{ru.pages.games.backToList}</BackLink>
         <Card>
           <CardBody>
             <ErrorState
@@ -87,7 +87,7 @@ export function GameDetailPage() {
               onRetry={() => gameQuery.refetch()}
             />
             <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
-              <Link to="/games" className={buttonClassName({ variant: 'secondary' })}>
+              <Link to="/admin/games" className={buttonClassName({ variant: 'secondary' })}>
                 {ru.pages.games.backToList}
               </Link>
             </div>
@@ -163,7 +163,7 @@ export function GameDetailPage() {
 
   return (
     <div className="stack">
-      <BackLink to="/games">{ru.pages.games.backToList}</BackLink>
+      <BackLink to="/admin/games">{ru.pages.games.backToList}</BackLink>
 
       <PageHeader
         eyebrow={ru.pages.games.detailTitle}
@@ -326,7 +326,7 @@ export function GameDetailPage() {
           <Card>
             <CardHeader title={ru.pages.games.organizerTitle} />
             <CardBody>
-              <Link to={`/users/${game.organizer.id}`} className="dropdown__item" style={{ padding: 0 }}>
+              <Link to={`/admin/users/${game.organizer.id}`} className="dropdown__item" style={{ padding: 0 }}>
                 <Avatar
                   firstName={game.organizer.displayName.split(' ')[0]}
                   lastName={game.organizer.displayName.split(' ')[1]}

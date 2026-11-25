@@ -61,6 +61,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
 Переменная `GROUPGAME_TEST_CONNECTION` задаёт тестовую БД (по умолчанию
 `Host=127.0.0.1;Port=55432;Database=groupgame_test;Username=postgres;Password=postgres`).
 
+### Frontend (веб-приложение)
+
+```powershell
+cd apps\admin-web
+npm run typecheck          # tsc --noEmit, strict
+npm test -- --run          # vitest: нормализация API, гарды, страницы
+npm run build              # production-сборка
+
+# E2E в реальном браузере (Playwright): API на :5080, dev-сервер на :5173
+node scripts\verify-admin-ui.mjs    # 14 разделов админки
+node scripts\verify-player-ui.mjs   # кабинет игрока: каталог, запись/отмена, создание игры, профиль
+```
+
+E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы; прогон считается
+успешным, только если все три списка пусты. Скриншоты сохраняются в `docs/screenshots/`.
+
 ## Добавление теста
 
 ```csharp

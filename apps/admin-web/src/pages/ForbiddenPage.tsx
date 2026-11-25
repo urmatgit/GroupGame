@@ -26,7 +26,7 @@ export function ForbiddenPage() {
           {ru.nav.backHome}
         </Link>
         {isAdministrator ? (
-          <Link to="/audit" className={buttonClassName({ variant: 'secondary' })}>
+          <Link to="/admin/audit" className={buttonClassName({ variant: 'secondary' })}>
             {ru.nav.audit}
           </Link>
         ) : null}

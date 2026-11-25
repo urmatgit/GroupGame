@@ -39,6 +39,16 @@ import type {
   UpsertVenueRequest,
   UserDto,
   VenueDto,
+  AttendanceMarkPayload,
+  AttendanceSummaryDto,
+  CreateGamePayload,
+  GameRatingDto,
+  MyGameDto,
+  MyProfileDto,
+  MySubscriptionDto,
+  NotificationPreferencesDto,
+  ParticipationResultDto,
+  SubmitRatingsPayload,
 } from './types';
 
 export { authApi };
@@ -802,4 +812,205 @@ export const notificationsApi = {
   unreadCount: () => request<{ count: number }>('/notifications/unread-count'),
   read: (id: string) => request<void>(`/notifications/${id}/read`, { method: 'POST' }),
   readAll: () => request<void>('/notifications/read-all', { method: 'POST' }),
+};
+
+// ---------- Кабинет игрока ----------
+
+export interface PlayerCatalogQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  sportId?: string;
+  cityId?: string;
+  levelId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  timeFrom?: string;
+  timeTo?: string;
+  freeOnly?: boolean;
+  maxPrice?: number;
+  minFreePlaces?: number;
+  status?: GameStatus;
+  sort?: 'startAt' | 'distance' | 'createdAt' | 'popularity';
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+}
+
+export interface MyGamesQuery {
+  scope?: 'upcoming' | 'past';
+  role?: 'organizer' | 'player';
+  page?: number;
+  pageSize?: number;
+}
+
+function normalizeMyGame(raw: unknown): MyGameDto {
+  const item = asRecord(raw);
+  const maxPlayers = toNumber(item.maxPlayers);
+  const occupiedPlaces = toNumber(item.occupiedPlaces);
+  return {
+    id: toText(item.id),
+    name: toText(item.name),
+    sportName: toText(item.sportName),
+    cityName: toNullableText(item.cityName),
+    venueName: toNullableText(item.venueName),
+    startDateTimeUtc: toText(item.startDateTimeUtc),
+    endDateTimeUtc: toText(item.endDateTimeUtc),
+    status: (toText(item.status) || 'Open') as MyGameDto['status'],
+    role: (toText(item.role) === 'organizer' ? 'organizer' : 'player') as MyGameDto['role'],
+    myParticipantStatus: (toNullableText(item.myParticipantStatus) as MyGameDto['myParticipantStatus']) ?? null,
+    maxPlayers,
+    occupiedPlaces,
+    waitlistCount: toNumber(item.waitlistCount),
+    freePlaces: Math.max(0, typeof item.freePlaces === 'number' ? item.freePlaces : maxPlayers - occupiedPlaces),
+    priceAmount: toNumber(item.priceAmount),
+    currency: (toText(item.currency) || 'RUB') as MyGameDto['currency'],
+  };
+}
+
+function normalizeMyGamesPage(data: unknown): PagedResult<MyGameDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeMyGame) };
+}
+
+function normalizeRatings(data: unknown): GameRatingDto[] {
+  return asArray(data).map((entry) => {
+    const item = asRecord(entry);
+    return {
+      id: toText(item.id),
+      gameId: toText(item.gameId),
+      fromUserId: toText(item.fromUserId),
+      fromDisplayName: toText(item.fromDisplayName) || 'Игрок',
+      toUserId: toText(item.toUserId),
+      toDisplayName: toText(item.toDisplayName) || 'Игрок',
+      score: toNumber(item.score),
+      comment: toNullableText(item.comment),
+      createdAt: toText(item.createdAt),
+    };
+  });
+}
+
+function normalizePreferences(data: unknown): NotificationPreferencesDto {
+  const record = asRecord(data);
+  const perTypeRaw = asRecord(record.perType);
+  const perType: NotificationPreferencesDto['perType'] = {};
+  for (const [type, value] of Object.entries(perTypeRaw)) {
+    const channels = asRecord(value);
+    perType[type] = {
+      push: channels.push !== false,
+      email: channels.email !== false,
+      inApp: channels.inApp !== false,
+    };
+  }
+  return {
+    pushEnabled: record.pushEnabled !== false,
+    emailEnabled: record.emailEnabled !== false,
+    perType,
+  };
+}
+
+function normalizeMySubscription(data: unknown): MySubscriptionDto {
+  const record = asRecord(data);
+  const subscription = record.subscription ? asRecord(record.subscription) : null;
+  const entitlements = asArray(record.entitlements).map((entry) => {
+    const item = asRecord(entry);
+    return {
+      code: toText(item.code),
+      name: toText(item.name),
+      usedCount: toNumber(item.usedCount),
+      limitValue: typeof item.limitValue === 'number' ? item.limitValue : null,
+    };
+  });
+  return {
+    subscription: subscription
+      ? {
+          id: toText(subscription.id),
+          planCode: toText(subscription.planCode),
+          planName: toText(subscription.planName),
+          status: toText(subscription.status),
+          startedAt: toText(subscription.startedAt),
+          currentPeriodStart: toText(subscription.currentPeriodStart),
+          currentPeriodEnd: toText(subscription.currentPeriodEnd),
+          autoRenew: subscription.autoRenew !== false,
+          provider: toText(subscription.provider),
+          entitlements,
+        }
+      : null,
+    entitlements,
+  };
+}
+
+export const playerApi = {
+  /** Каталог игр (docs/API.md §Игры): фильтры и сортировка выполняются сервером. */
+  catalog: (query: PlayerCatalogQuery): Promise<PagedResult<GameDto>> =>
+    request<PagedResult<GameDto>>('/games', { query }),
+  game: (id: string): Promise<GameDto> => request<GameDto>(`/games/${id}`),
+  participants: (id: string): Promise<GameParticipantsDto> =>
+    request<GameParticipantsDto>(`/games/${id}/participants`),
+  history: async (id: string): Promise<GameHistoryEntryDto[]> =>
+    normalizeGameHistory(await request<unknown>(`/games/${id}/history`)),
+
+  join: (id: string): Promise<ParticipationResultDto> =>
+    request<ParticipationResultDto>(`/games/${id}/join`, { method: 'POST' }),
+  leave: (id: string, reason?: string | null): Promise<ParticipationResultDto> =>
+    request<ParticipationResultDto>(`/games/${id}/leave`, { method: 'POST', body: { reason } }),
+  cancelGame: (id: string, reason: string): Promise<GameDto> =>
+    request<GameDto>(`/games/${id}/cancel`, { method: 'POST', body: { reason } }),
+  removeParticipant: (gameId: string, userId: string, reason: string): Promise<unknown> =>
+    request<unknown>(`/games/${gameId}/participants/${userId}/remove`, {
+      method: 'POST',
+      body: { reason },
+    }),
+  promoteParticipant: (gameId: string, userId: string): Promise<unknown> =>
+    request<unknown>(`/games/${gameId}/participants/${userId}/promote`, { method: 'POST' }),
+  markAttendance: (gameId: string, marks: AttendanceMarkPayload[]): Promise<unknown> =>
+    request<unknown>(`/games/${gameId}/attendance`, { method: 'POST', body: { marks } }),
+
+  ratings: async (gameId: string): Promise<GameRatingDto[]> =>
+    normalizeRatings(await request<unknown>(`/games/${gameId}/ratings`)),
+  submitRatings: (gameId: string, payload: SubmitRatingsPayload): Promise<unknown> =>
+    request<unknown>(`/games/${gameId}/ratings`, { method: 'POST', body: payload }),
+
+  createGame: (payload: CreateGamePayload): Promise<GameDto> =>
+    request<GameDto>('/games', { method: 'POST', body: payload }),
+
+  myGames: async (query: MyGamesQuery): Promise<PagedResult<MyGameDto>> =>
+    normalizeMyGamesPage(await request<unknown>('/users/me/games', { query })),
+  attendanceSummary: (): Promise<AttendanceSummaryDto> =>
+    request<AttendanceSummaryDto>('/users/me/attendance-summary'),
+  me: (): Promise<MyProfileDto> => request<MyProfileDto>('/users/me'),
+  updateMe: (
+    payload: Partial<UserDto> & { cityId?: string | null; phoneNumber?: string | null },
+  ): Promise<UserDto> => request<UserDto>('/users/me', { method: 'PUT', body: payload }),
+  updateSports: (sports: Array<{ sportId: string; levelId: string | null }>): Promise<UserDto> =>
+    request<UserDto>('/users/me/sports', { method: 'PUT', body: { sports } }),
+  publicProfile: (userId: string): Promise<UserDto> => request<UserDto>(`/users/${userId}`),
+  userRatings: async (userId: string): Promise<GameRatingDto[]> =>
+    normalizeRatings(await request<unknown>(`/users/${userId}/ratings`, { query: { page: 1, pageSize: 50 } })),
+
+  preferences: {
+    get: async (): Promise<NotificationPreferencesDto> =>
+      normalizePreferences(await request<unknown>('/notification-preferences')),
+    update: async (payload: {
+      pushEnabled?: boolean;
+      emailEnabled?: boolean;
+      perType?: Record<string, { push?: boolean; email?: boolean; inApp?: boolean }>;
+    }): Promise<NotificationPreferencesDto> =>
+      normalizePreferences(
+        await request<unknown>('/notification-preferences', { method: 'PUT', body: payload }),
+      ),
+  },
+
+  subscriptions: {
+    plans: async (): Promise<SubscriptionPlanDto[]> =>
+      asArray(await request<unknown>('/subscriptions/plans')).map(normalizePlan),
+    me: async (): Promise<MySubscriptionDto> =>
+      normalizeMySubscription(await request<unknown>('/subscriptions/me')),
+    checkout: (planCode: string): Promise<unknown> =>
+      request<unknown>('/subscriptions/checkout', {
+        method: 'POST',
+        body: { planCode, provider: 'Manual' },
+      }),
+    cancel: (): Promise<unknown> => request<unknown>('/subscriptions/cancel', { method: 'POST', body: {} }),
+  },
 };

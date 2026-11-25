@@ -162,6 +162,150 @@ export interface GameDto {
   cancellationDeadlineHours: number;
   createdAt: string;
   updatedAt: string;
+  // Поля карточки игрока (приходят в публичном каталоге для авторизованного пользователя).
+  isFree?: boolean;
+  cancellationDeadline?: string | null;
+  canJoin?: boolean;
+  canLeave?: boolean;
+  myParticipation?: MyParticipationDto | null;
+}
+
+// ---------- Кабинет игрока ----------
+
+export interface MyParticipationDto {
+  status: ParticipationStatus;
+  joinedAt?: string | null;
+  queuePosition?: number | null;
+}
+
+export interface MySportDto {
+  sportId: string;
+  sportCode: string;
+  sportName: string;
+  levelId: string | null;
+  levelName: string | null;
+}
+
+export interface MyProfileDto extends UserDto {
+  phoneNumber?: string | null;
+  sports?: MySportDto[];
+  attendance?: AttendanceSummaryDto;
+  rating?: number | null;
+  ratingCount?: number;
+  lastLoginAt?: string | null;
+}
+export interface ParticipationResultDto {
+  gameId: string;
+  userId: string;
+  status: ParticipationStatus;
+  joinedAt: string;
+  occupiedPlaces: number;
+  waitlistCount: number;
+  freePlaces: number;
+  gameStatus: GameStatus;
+  promotedFromWaitlist: boolean;
+}
+
+export interface MyGameDto {
+  id: string;
+  name: string;
+  sportName: string;
+  cityName: string | null;
+  venueName: string | null;
+  startDateTimeUtc: string;
+  endDateTimeUtc: string;
+  status: GameStatus;
+  role: 'organizer' | 'player';
+  myParticipantStatus: ParticipationStatus | null;
+  maxPlayers: number;
+  occupiedPlaces: number;
+  waitlistCount: number;
+  freePlaces: number;
+  priceAmount: number;
+  currency: Currency;
+}
+
+export interface AttendanceSummaryDto {
+  played: number;
+  attended: number;
+  noShow: number;
+  excused: number;
+  attendanceRate: number;
+}
+
+export interface GameRatingDto {
+  id: string;
+  gameId: string;
+  fromUserId: string;
+  fromDisplayName: string;
+  toUserId: string;
+  toDisplayName: string;
+  score: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface NotificationChannelPrefsDto {
+  push: boolean;
+  email: boolean;
+  inApp: boolean;
+}
+
+export interface NotificationPreferencesDto {
+  pushEnabled: boolean;
+  emailEnabled: boolean;
+  perType: Record<string, NotificationChannelPrefsDto>;
+}
+
+export interface EntitlementStateDto {
+  code: string;
+  name: string;
+  usedCount: number;
+  limitValue?: number | null;
+}
+
+export interface MySubscriptionDto {
+  subscription: {
+    id: string;
+    planCode: string;
+    planName: string;
+    status: string;
+    startedAt: string;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    autoRenew: boolean;
+    provider: string;
+    entitlements: EntitlementStateDto[];
+  } | null;
+  entitlements: EntitlementStateDto[];
+}
+
+export interface CreateGamePayload {
+  sportId: string;
+  name: string;
+  levelId: string | null;
+  venueId: string | null;
+  cityId?: string | null;
+  customAddress?: string | null;
+  startDateTimeUtc: string;
+  durationMinutes: number;
+  timeZoneId: string;
+  maxPlayers: number;
+  priceAmount: number;
+  currency: string;
+  description?: string | null;
+  rules?: string | null;
+  visibility: GameVisibility;
+  cancellationDeadlineHours?: number | null;
+}
+
+export interface AttendanceMarkPayload {
+  userId: string;
+  status: 'Attended' | 'NoShow' | 'Excused';
+}
+
+export interface SubmitRatingsPayload {
+  ratings: Array<{ toUserId: string; score: number; comment?: string | null }>;
 }
 
 export interface GameParticipantDto {
@@ -174,6 +318,8 @@ export interface GameParticipantDto {
   joinedAt: string;
   attendance?: 'Attended' | 'NoShow' | 'Excused' | 'Unknown';
   rating?: number | null;
+  isOrganizer?: boolean;
+  ratingCount?: number;
 }
 
 export interface GameParticipantsDto {

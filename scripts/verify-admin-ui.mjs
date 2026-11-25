@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = join(here, '..', '..');
+const repoRoot = process.env.GROUPGAME_ROOT ?? join(here, '..', '..');
 const shotDir = join(repoRoot, 'docs', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
 
@@ -24,19 +24,19 @@ const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@groupgame.local';
 const PASSWORD = process.env.ADMIN_PASSWORD ?? 'Admin123!';
 
 const sections = [
-  { path: '/', name: 'dashboard', title: 'Dashboard' },
-  { path: '/users', name: 'users', title: 'Пользователи' },
-  { path: '/games', name: 'games', title: 'Игры' },
-  { path: '/templates', name: 'templates', title: 'Шаблоны' },
-  { path: '/complaints', name: 'complaints', title: 'Жалобы' },
-  { path: '/blacklist', name: 'blacklist', title: 'Блокировки' },
-  { path: '/notifications', name: 'notifications', title: 'Уведомления' },
-  { path: '/stats', name: 'stats', title: 'Статистика' },
-  { path: '/audit', name: 'audit', title: 'AuditLog' },
-  { path: '/subscriptions', name: 'subscriptions', title: 'Подписки' },
-  { path: '/sports', name: 'sports', title: 'Виды спорта' },
-  { path: '/geography', name: 'geography', title: 'География' },
-  { path: '/settings', name: 'settings', title: 'Настройки' },
+  { path: '/admin/dashboard', name: 'dashboard', title: 'Dashboard' },
+  { path: '/admin/users', name: 'users', title: 'Пользователи' },
+  { path: '/admin/games', name: 'games', title: 'Игры' },
+  { path: '/admin/templates', name: 'templates', title: 'Шаблоны' },
+  { path: '/admin/complaints', name: 'complaints', title: 'Жалобы' },
+  { path: '/admin/blacklist', name: 'blacklist', title: 'Блокировки' },
+  { path: '/admin/notifications', name: 'notifications', title: 'Уведомления' },
+  { path: '/admin/stats', name: 'stats', title: 'Статистика' },
+  { path: '/admin/audit', name: 'audit', title: 'AuditLog' },
+  { path: '/admin/subscriptions', name: 'subscriptions', title: 'Подписки' },
+  { path: '/admin/sports', name: 'sports', title: 'Виды спорта' },
+  { path: '/admin/geography', name: 'geography', title: 'География' },
+  { path: '/admin/settings', name: 'settings', title: 'Настройки' },
 ];
 
 const report = { base: BASE, startedAt: new Date().toISOString(), consoleErrors: [], pageErrors: [], failedRequests: [], sections: [] };
@@ -109,7 +109,7 @@ try {
 
   if (usersPage.items?.length) {
     const before = report.pageErrors.length;
-    await page.goto(`${BASE}/users/${usersPage.items[0].id}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/admin/users/${usersPage.items[0].id}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(shotDir, '15-user-detail.png') });
     report.userDetail = { url: page.url(), pageErrors: report.pageErrors.slice(before) };
@@ -117,7 +117,7 @@ try {
 
   if (gamesPage.items?.length) {
     const before = report.pageErrors.length;
-    await page.goto(`${BASE}/games/${gamesPage.items[0].id}`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE}/admin/games/${gamesPage.items[0].id}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(shotDir, '16-game-detail.png') });
     report.gameDetail = { url: page.url(), pageErrors: report.pageErrors.slice(before) };

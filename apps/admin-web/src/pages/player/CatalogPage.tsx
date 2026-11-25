@@ -1,0 +1,185 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { playerApi, referenceApi } from '@/api/endpoints';
+import { useAuth } from '@/auth/AuthContext';
+import { usePageTitle, useDebouncedValue } from '@/hooks/useUi';
+import { ru } from '@/i18n';
+import { Button } from '@/components/ui/Button';
+import { Card, CardBody } from '@/components/ui/Card';
+import { CheckboxField, SelectField, TextField } from '@/components/ui/Field';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Pagination } from '@/components/ui/Pagination';
+import { EmptyState, ErrorState } from '@/components/ui/States';
+import { PageSkeleton } from '@/components/ui/Skeleton';
+import { GameTile } from './GameTile';
+
+const PAGE_SIZE = 9;
+
+/** Каталог игр: поиск и фильтры выполняются на сервере (ТЗ §9). */
+export function CatalogPage() {
+  usePageTitle(ru.player.catalog.title);
+  const { user } = useAuth();
+  const [params, setParams] = useSearchParams();
+
+  const [searchInput, setSearchInput] = useState(params.get('search') ?? '');
+  const search = useDebouncedValue(searchInput, 400);
+
+  const page = Number(params.get('page') ?? 1) || 1;
+  const sportId = params.get('sportId') ?? '';
+  const cityId = params.get('cityId') ?? '';
+  const dateFrom = params.get('dateFrom') ?? '';
+  const dateTo = params.get('dateTo') ?? '';
+  const freeOnly = params.get('freeOnly') === 'true';
+  const sort = (params.get('sort') ?? 'startAt') as 'startAt' | 'createdAt' | 'popularity';
+
+  const updateParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value === null || value === '') next.delete(key);
+    else next.set(key, value);
+    if (key !== 'page') next.delete('page');
+    setParams(next, { replace: true });
+  };
+
+  const query = useMemo(
+    () => ({
+      page,
+      pageSize: PAGE_SIZE,
+      search: search.trim() || undefined,
+      sportId: sportId || undefined,
+      cityId: cityId || undefined,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
+      freeOnly: freeOnly || undefined,
+      sort,
+    }),
+    [page, search, sportId, cityId, dateFrom, dateTo, freeOnly, sort],
+  );
+
+  const gamesQuery = useQuery({
+    queryKey: ['player', 'catalog', query],
+    queryFn: () => playerApi.catalog(query),
+  });
+
+  const sportsQuery = useQuery({ queryKey: ['reference', 'sports'], queryFn: referenceApi.sports });
+  const citiesQuery = useQuery({ queryKey: ['reference', 'cities'], queryFn: referenceApi.cities });
+
+  const sportOptions = [
+    { value: '', label: ru.player.common.allSports },
+    ...(sportsQuery.data ?? []).map((sport) => ({ value: sport.id, label: sport.name })),
+  ];
+  const cityOptions = [
+    { value: '', label: ru.player.common.allCities },
+    ...(citiesQuery.data ?? []).map((city) => ({ value: city.id, label: city.name })),
+  ];
+
+  const resetFilters = () => {
+    setSearchInput('');
+    setParams(new URLSearchParams(), { replace: true });
+  };
+
+  const items = gamesQuery.data?.items ?? [];
+
+  return (
+    <>
+      <PageHeader
+        title={ru.player.catalog.title}
+        subtitle={ru.player.catalog.subtitle}
+        actions={
+          <Button variant="ghost" onClick={resetFilters}>
+            {ru.player.catalog.reset}
+          </Button>
+        }
+      />
+
+      <Card className="player-filters">
+        <CardBody>
+          <div className="player-filters__grid">
+            <TextField
+              label={ru.common.search}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={ru.player.catalog.searchPlaceholder}
+            />
+            <SelectField
+              label={ru.player.catalog.sport}
+              value={sportId}
+              options={sportOptions}
+              onChange={(event) => updateParam('sportId', event.target.value)}
+            />
+            <SelectField
+              label={ru.player.catalog.city}
+              value={cityId}
+              options={cityOptions}
+              onChange={(event) => updateParam('cityId', event.target.value)}
+            />
+            <TextField
+              type="date"
+              label={ru.player.catalog.dateFrom}
+              value={dateFrom}
+              onChange={(event) => updateParam('dateFrom', event.target.value)}
+            />
+            <TextField
+              type="date"
+              label={ru.player.catalog.dateTo}
+              value={dateTo}
+              onChange={(event) => updateParam('dateTo', event.target.value)}
+            />
+            <SelectField
+              label={ru.player.catalog.sort}
+              value={sort}
+              options={[
+                { value: 'startAt', label: ru.player.catalog.sortStartAt },
+                { value: 'createdAt', label: ru.player.catalog.sortCreatedAt },
+                { value: 'popularity', label: ru.player.catalog.sortPopularity },
+              ]}
+              onChange={(event) => updateParam('sort', event.target.value)}
+            />
+            <div className="player-filters__toggle">
+              <CheckboxField
+                label={ru.player.catalog.freeOnly}
+                checked={freeOnly}
+                onChange={(event) => updateParam('freeOnly', event.target.checked ? 'true' : null)}
+              />
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
+      {gamesQuery.isLoading ? (
+        <PageSkeleton />
+      ) : gamesQuery.isError ? (
+        <ErrorState error={gamesQuery.error} onRetry={() => void gamesQuery.refetch()} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          title={ru.player.catalog.empty}
+          text={ru.player.catalog.emptyHint}
+          action={
+            <Button variant="secondary" onClick={resetFilters}>
+              {ru.player.catalog.reset}
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <div className="player-catalog__summary">
+            {ru.player.catalog.found}: <strong>{gamesQuery.data?.totalCount ?? items.length}</strong>
+          </div>
+          <div className="game-grid">
+            {items.map((game) => (
+              <GameTile key={game.id} game={game} currentUserId={user?.id} />
+            ))}
+          </div>
+          <Pagination
+            page={gamesQuery.data?.page ?? page}
+            pageSize={gamesQuery.data?.pageSize ?? PAGE_SIZE}
+            totalCount={gamesQuery.data?.totalCount ?? 0}
+            totalPages={gamesQuery.data?.totalPages ?? 1}
+            onPageChange={(nextPage) => updateParam('page', String(nextPage))}
+            pageSizeOptions={[PAGE_SIZE]}
+          />
+        </>
+      )}
+    </>
+  );
+}

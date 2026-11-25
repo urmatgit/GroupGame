@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   CalendarClock,
+  CalendarDays,
   ChevronsLeft,
   ChevronsRight,
   CreditCard,
@@ -12,9 +13,12 @@ import {
   Gamepad2,
   LayoutDashboard,
   MapPin,
+  PlusCircle,
   ScrollText,
   Settings,
+  ShieldCheck,
   Trophy,
+  UserRound,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -22,6 +26,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '@/api/endpoints';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { canAccessAdminPanel } from '@/lib/access';
 import { ru } from '@/i18n';
 import { cx } from '@/components/ui/Card';
 
@@ -35,52 +40,92 @@ interface NavItem {
 }
 
 interface NavGroup {
+  /** Уникальный ключ группы (заголовки могут повторяться: «Сообщество» есть и у игрока, и у админа). */
+  id: string;
   title: string;
   items: NavItem[];
+  /** Группы админ-панели показываются только модераторам и администраторам. */
+  adminOnly?: boolean;
 }
 
-const NAV_GROUPS: NavGroup[] = [
+/** Кабинет игрока — доступен любому авторизованному пользователю. */
+const PLAYER_GROUPS: NavGroup[] = [
   {
+    id: 'player-main',
     title: ru.nav.overview,
     items: [
-      { to: '/', label: ru.nav.dashboard, icon: LayoutDashboard, end: true },
-      { to: '/stats', label: ru.nav.stats, icon: BarChart3 },
+      { to: '/play', label: ru.nav.catalog, icon: CalendarDays, end: true },
+      { to: '/play/my-games', label: ru.nav.myGames, icon: Gamepad2 },
+      { to: '/play/create', label: ru.nav.createGame, icon: PlusCircle },
     ],
   },
   {
-    title: ru.nav.moderation,
-    items: [
-      { to: '/complaints', label: ru.nav.complaints, icon: Flag, badge: 'newComplaints' },
-      { to: '/blacklist', label: ru.nav.blacklist, icon: Ban },
-      { to: '/audit', label: ru.nav.audit, icon: ScrollText },
-    ],
-  },
-  {
+    id: 'player-account',
     title: ru.nav.community,
     items: [
-      { to: '/users', label: ru.nav.users, icon: Users },
-      { to: '/games', label: ru.nav.games, icon: Gamepad2 },
-      { to: '/templates', label: ru.nav.templates, icon: CalendarClock },
+      { to: '/play/notifications', label: ru.nav.notifications, icon: Bell },
+      { to: '/play/profile', label: ru.nav.playerProfile, icon: UserRound },
+      { to: '/play/subscription', label: ru.nav.mySubscription, icon: CreditCard },
+      { to: '/play/settings', label: ru.nav.playerSettings, icon: Settings },
+    ],
+  },
+];
+
+/** Панель администратора — те же разделы, что и раньше, но под /admin. */
+const ADMIN_GROUPS: NavGroup[] = [
+  {
+    id: 'admin-overview',
+    title: ru.nav.adminArea,
+    adminOnly: true,
+    items: [
+      { to: '/admin/dashboard', label: ru.nav.dashboard, icon: LayoutDashboard },
+      { to: '/admin/stats', label: ru.nav.stats, icon: BarChart3 },
     ],
   },
   {
+    id: 'admin-moderation',
+    title: ru.nav.moderation,
+    adminOnly: true,
+    items: [
+      { to: '/admin/complaints', label: ru.nav.complaints, icon: Flag, badge: 'newComplaints' },
+      { to: '/admin/blacklist', label: ru.nav.blacklist, icon: Ban },
+      { to: '/admin/audit', label: ru.nav.audit, icon: ScrollText },
+    ],
+  },
+  {
+    id: 'admin-community',
+    title: ru.nav.community,
+    adminOnly: true,
+    items: [
+      { to: '/admin/users', label: ru.nav.users, icon: Users },
+      { to: '/admin/games', label: ru.nav.games, icon: Gamepad2 },
+      { to: '/admin/templates', label: ru.nav.templates, icon: CalendarClock },
+    ],
+  },
+  {
+    id: 'admin-billing',
     title: ru.nav.billing,
+    adminOnly: true,
     items: [
-      { to: '/subscriptions', label: ru.nav.subscriptions, icon: CreditCard, roles: ['Administrator'] },
+      { to: '/admin/subscriptions', label: ru.nav.subscriptions, icon: CreditCard, roles: ['Administrator'] },
     ],
   },
   {
+    id: 'admin-reference',
     title: ru.nav.reference,
+    adminOnly: true,
     items: [
-      { to: '/sports', label: ru.nav.sports, icon: Trophy, roles: ['Administrator'] },
-      { to: '/geography', label: ru.nav.geography, icon: MapPin, roles: ['Administrator'] },
+      { to: '/admin/sports', label: ru.nav.sports, icon: Trophy, roles: ['Administrator'] },
+      { to: '/admin/geography', label: ru.nav.geography, icon: MapPin, roles: ['Administrator'] },
     ],
   },
   {
+    id: 'admin-system',
     title: ru.nav.system,
+    adminOnly: true,
     items: [
-      { to: '/notifications', label: ru.nav.notifications, icon: Bell },
-      { to: '/settings', label: ru.nav.settings, icon: Settings, roles: ['Administrator'] },
+      { to: '/admin/notifications', label: ru.nav.notifications, icon: Bell },
+      { to: '/admin/settings', label: ru.nav.settings, icon: Settings, roles: ['Administrator'] },
     ],
   },
 ];
@@ -94,6 +139,7 @@ export interface SidebarProps {
 export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarProps) {
   const { user, isModerator } = useAuth();
   const [newComplaints, setNewComplaints] = useState(0);
+  const canAdmin = canAccessAdminPanel(user);
 
   const { data: complaints } = useQuery({
     queryKey: ['complaints', 'new-count'],
@@ -107,16 +153,17 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
     if (complaints) setNewComplaints(complaints.totalCount);
   }, [complaints]);
 
-  const groups = useMemo(
-    () =>
-      NAV_GROUPS.map((group) => ({
+  const groups = useMemo(() => {
+    const all: NavGroup[] = canAdmin ? [...PLAYER_GROUPS, ...ADMIN_GROUPS] : PLAYER_GROUPS;
+    return all
+      .map((group) => ({
         ...group,
         items: group.items.filter(
           (item) => !item.roles || !user || item.roles.some((role) => user.roles.includes(role)),
         ),
-      })).filter((group) => group.items.length > 0),
-    [user],
-  );
+      }))
+      .filter((group) => group.items.length > 0 && (!group.adminOnly || canAdmin));
+  }, [canAdmin, user]);
 
   return (
     <aside className="sidebar" aria-label={ru.app.panel}>
@@ -126,14 +173,22 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
         </div>
         <div className="sidebar__brand-text">
           <span className="sidebar__brand-name">{ru.app.brand}</span>
-          <span className="sidebar__brand-caption">{ru.app.panel}</span>
+          <span className="sidebar__brand-caption">{canAdmin ? ru.app.panel : ru.nav.playerArea}</span>
         </div>
       </div>
 
       <nav className="sidebar__nav">
         {groups.map((group) => (
-          <div className="nav-group" key={group.title}>
-            <div className="nav-group__title">{group.title}</div>
+          <div className="nav-group" key={group.id}>
+            <div className="nav-group__title">
+              {group.adminOnly ? (
+                <span className="nav-group__title-icon">
+                  <ShieldCheck size={12} aria-hidden="true" /> {group.title}
+                </span>
+              ) : (
+                group.title
+              )}
+            </div>
             <div className="nav-group__items">
               {group.items.map((item) => {
                 const Icon = item.icon;

@@ -1,6 +1,9 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { BootScreen } from '@/components/layout/BootScreen';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { RequireRole } from '@/auth/RequireRole';
+import { useAuth } from '@/auth/AuthContext';
+import { ADMIN_PANEL_ROLES, canAccessAdminPanel } from '@/lib/access';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AuditPage } from '@/pages/AuditPage';
 import { BlacklistPage } from '@/pages/BlacklistPage';
@@ -20,11 +23,31 @@ import { SubscriptionsPage } from '@/pages/SubscriptionsPage';
 import { TemplatesPage } from '@/pages/TemplatesPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
 import { UsersPage } from '@/pages/UsersPage';
+import { CatalogPage } from '@/pages/player/CatalogPage';
+import { PlayerGamePage } from '@/pages/player/PlayerGamePage';
+import { MyGamesPage } from '@/pages/player/MyGamesPage';
+import { CreateGamePage } from '@/pages/player/CreateGamePage';
+import { PlayerNotificationsPage } from '@/pages/player/PlayerNotificationsPage';
+import { ProfilePage } from '@/pages/player/ProfilePage';
+import { SubscriptionPage } from '@/pages/player/SubscriptionPage';
+import { PlayerSettingsPage } from '@/pages/player/PlayerSettingsPage';
 
 /**
- * Маршруты панели администратора.
- * Все разделы доступны ролям Moderator и Administrator; управление платформой
- * (тарифы, справочники, настройки) — только Administrator. Сервер проверяет права независимо.
+ * Куда отправить пользователя после входа:
+ * модераторы и администраторы — в панель, обычные игроки — в каталог игр.
+ */
+function RoleHomeRedirect() {
+  const { status, user } = useAuth();
+  if (status === 'loading') return <BootScreen />;
+  return <Navigate to={canAccessAdminPanel(user) ? '/admin/dashboard' : '/play'} replace />;
+}
+
+/**
+ * Маршруты веб-приложения:
+ *  - `/play/**` — кабинет игрока (доступен любому авторизованному пользователю);
+ *  - `/admin/**` — панель администратора (только Moderator и Administrator);
+ *    управление платформой (тарифы, справочники, настройки) — только Administrator.
+ * Серверная авторизация проверяется независимо от UI на каждом endpoint.
  */
 export function App() {
   return (
@@ -33,23 +56,39 @@ export function App() {
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="users" element={<UsersPage />} />
-          <Route path="users/:id" element={<UserDetailPage />} />
-          <Route path="games" element={<GamesPage />} />
-          <Route path="games/:id" element={<GameDetailPage />} />
-          <Route path="templates" element={<TemplatesPage />} />
-          <Route path="complaints" element={<ComplaintsPage />} />
-          <Route path="blacklist" element={<BlacklistPage />} />
-          <Route path="notifications" element={<NotificationsPage />} />
-          <Route path="stats" element={<StatsPage />} />
-          <Route path="audit" element={<AuditPage />} />
+          <Route index element={<RoleHomeRedirect />} />
 
-          <Route element={<RequireRole roles={['Administrator']} />}>
-            <Route path="subscriptions" element={<SubscriptionsPage />} />
-            <Route path="sports" element={<SportsPage />} />
-            <Route path="geography" element={<GeographyPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+          {/* Кабинет игрока */}
+          <Route path="play" element={<CatalogPage />} />
+          <Route path="play/games/:id" element={<PlayerGamePage />} />
+          <Route path="play/my-games" element={<MyGamesPage />} />
+          <Route path="play/create" element={<CreateGamePage />} />
+          <Route path="play/notifications" element={<PlayerNotificationsPage />} />
+          <Route path="play/profile" element={<ProfilePage />} />
+          <Route path="play/subscription" element={<SubscriptionPage />} />
+          <Route path="play/settings" element={<PlayerSettingsPage />} />
+
+          {/* Панель администратора */}
+          <Route element={<RequireRole roles={ADMIN_PANEL_ROLES} />}>
+            <Route path="admin" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="admin/dashboard" element={<DashboardPage />} />
+            <Route path="admin/users" element={<UsersPage />} />
+            <Route path="admin/users/:id" element={<UserDetailPage />} />
+            <Route path="admin/games" element={<GamesPage />} />
+            <Route path="admin/games/:id" element={<GameDetailPage />} />
+            <Route path="admin/templates" element={<TemplatesPage />} />
+            <Route path="admin/complaints" element={<ComplaintsPage />} />
+            <Route path="admin/blacklist" element={<BlacklistPage />} />
+            <Route path="admin/notifications" element={<NotificationsPage />} />
+            <Route path="admin/stats" element={<StatsPage />} />
+            <Route path="admin/audit" element={<AuditPage />} />
+
+            <Route element={<RequireRole roles={['Administrator']} />}>
+              <Route path="admin/subscriptions" element={<SubscriptionsPage />} />
+              <Route path="admin/sports" element={<SportsPage />} />
+              <Route path="admin/geography" element={<GeographyPage />} />
+              <Route path="admin/settings" element={<SettingsPage />} />
+            </Route>
           </Route>
 
           <Route path="403" element={<ForbiddenPage />} />

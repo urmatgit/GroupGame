@@ -15,6 +15,7 @@ import { notificationsApi } from '@/api/endpoints';
 import { useAuth } from '@/auth/AuthContext';
 import { ru } from '@/i18n';
 import { formatRelative } from '@/lib/format';
+import { canAccessAdminPanel } from '@/lib/access';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -75,11 +76,15 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   }, [notificationsOpen, profileOpen]);
 
   const unreadCount = unread?.count ?? 0;
+  const canAdmin = canAccessAdminPanel(user);
+  const notificationsPath = canAdmin ? '/admin/notifications' : '/play/notifications';
 
   const handleSearch = (event: FormEvent) => {
     event.preventDefault();
     const value = search.trim();
-    navigate(value ? `/users?search=${encodeURIComponent(value)}` : '/users');
+    // В админ-панели ищем по пользователям, в кабинете игрока — по каталогу игр.
+    const target = canAdmin ? '/admin/users' : '/play';
+    navigate(value ? `${target}?search=${encodeURIComponent(value)}` : target);
   };
 
   const handleLogout = async () => {
@@ -114,8 +119,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder={ru.nav.searchPlaceholder}
-          aria-label={ru.nav.searchPlaceholder}
+          placeholder={canAdmin ? ru.nav.searchPlaceholder : ru.player.catalog.searchPlaceholder}
+          aria-label={canAdmin ? ru.nav.searchPlaceholder : ru.player.catalog.searchPlaceholder}
         />
       </form>
 
@@ -192,7 +197,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                 className="dropdown__item"
                 onClick={() => {
                   setNotificationsOpen(false);
-                  navigate('/notifications');
+                  navigate(notificationsPath);
                 }}
               >
                 <Bell size={16} aria-hidden="true" />
@@ -241,24 +246,40 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
                 className="dropdown__item"
                 onClick={() => {
                   setProfileOpen(false);
-                  if (user) navigate(`/users/${user.id}`);
+                  navigate('/play/profile');
                 }}
               >
                 <UserRound size={16} aria-hidden="true" />
-                {ru.nav.profile}
+                {ru.nav.playerProfile}
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="dropdown__item"
-                onClick={() => {
-                  setProfileOpen(false);
-                  navigate('/audit');
-                }}
-              >
-                <ShieldCheck size={16} aria-hidden="true" />
-                {ru.nav.audit}
-              </button>
+              {canAdmin ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dropdown__item"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate('/admin/dashboard');
+                  }}
+                >
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  {ru.nav.adminArea}
+                </button>
+              ) : null}
+              {canAdmin ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dropdown__item"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate('/play');
+                  }}
+                >
+                  <UserRound size={16} aria-hidden="true" />
+                  {ru.nav.playerArea}
+                </button>
+              ) : null}
               <div className="dropdown__divider" />
               <button
                 type="button"

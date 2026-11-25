@@ -1,0 +1,776 @@
+/* Кабинет игрока: каталог, карточки игр, детали, профиль, подписка. */
+
+.row-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.row-gap--end {
+  justify-content: flex-end;
+}
+
+.ml-6 {
+  margin-left: 6px;
+}
+
+.subheading {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 18px 0 8px;
+}
+
+.text-pre {
+  white-space: pre-line;
+}
+
+.link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Фильтры каталога ---------- */
+
+.player-filters {
+  margin-bottom: 20px;
+}
+
+.player-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 16px;
+  align-items: end;
+}
+
+.player-filters__toggle {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
+.player-catalog__summary {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .player-filters__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .player-filters__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Сетка карточек игр ---------- */
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1200px) {
+  .game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.game-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.game-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(37, 99, 235, 0.4);
+  box-shadow: var(--shadow-md);
+}
+
+.game-tile:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+
+.game-tile__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-tile__sport {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.game-tile__title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.game-tile__level {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.game-tile__meta {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-soft, #334155);
+}
+
+.game-tile__meta-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.game-tile__meta-row svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.game-tile__meta-muted {
+  color: var(--muted);
+}
+
+.game-tile__progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.game-tile__progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+}
+
+.game-tile__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.game-tile__price {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.game-tile__flags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ---------- Страница игры ---------- */
+
+.player-game {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.player-game__main,
+.player-game__side {
+  display: grid;
+  gap: 16px;
+}
+
+.player-game__back {
+  margin-top: 16px;
+}
+
+@media (max-width: 980px) {
+  .player-game {
+    grid-template-columns: 1fr;
+  }
+}
+
+.info-grid {
+  display: grid;
+  gap: 2px;
+}
+
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  flex: none;
+}
+
+.info-row__value {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.participant-list,
+.rating-list,
+.attendance-list,
+.rating-form {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.participant-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 14px;
+}
+
+.participant-list__name {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.participant-list__queue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rating-list__item {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.rating-list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.rating-list__score {
+  color: #f59e0b;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rating-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+  font-weight: 600;
+}
+
+.rating-form__stars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.star-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.star-button--active {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.5);
+  background: #fffbeb;
+}
+
+.attendance-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.attendance-list__item > span {
+  font-weight: 600;
+}
+
+.attendance-list__item .field {
+  min-width: 190px;
+}
+
+/* ---------- Мои игры ---------- */
+
+.player-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.my-games {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.my-game__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.my-game__main {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 8px;
+}
+
+.my-game__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.my-game__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.my-game__title:hover {
+  color: var(--primary);
+}
+
+.my-game__meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.my-game__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-game__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.my-game__price {
+  font-weight: 700;
+}
+
+/* ---------- Формы игрока ---------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.form-grid--wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1000px) {
+  .form-grid,
+  .form-grid--wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid,
+  .form-grid--wide {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Профиль ---------- */
+
+.player-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.player-profile__main,
+.player-profile__side {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 980px) {
+  .player-profile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.profile-identity__name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stat-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stat-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+}
+
+.stat-list__row:last-child {
+  border-bottom: none;
+}
+
+.stat-list__row > span {
+  color: var(--muted);
+}
+
+.sports-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.sports-editor__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(160px, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.sports-editor__name {
+  font-weight: 600;
+  padding-bottom: 10px;
+}
+
+/* ---------- Подписка ---------- */
+
+.subscription-current {
+  margin-bottom: 20px;
+}
+
+.subscription-current__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.subscription-current__plan {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 860px) {
+  .plan-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.plan-card--current {
+  border-color: rgba(37, 99, 235, 0.5);
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
+}
+
+.plan-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.plan-card__code {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.plan-card__name {
+  margin: 2px 0 10px;
+  font-size: 22px;
+}
+
+.plan-card__price {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.plan-card__rights {
+  margin: 12px 0 16px;
+}
+
+.plan-card__rights ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.plan-card__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.plan-card__right svg {
+  color: var(--success, #16a34a);
+  flex: none;
+}
+
+/* ---------- Настройки уведомлений ---------- */
+
+.settings-toggles {
+  display: grid;
+  gap: 14px;
+}
+
+.preferences-table {
+  display: grid;
+}
+
+.preferences-table__head,
+.preferences-table__row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 110px 110px 110px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 18px;
+}
+
+.preferences-table__head {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: #f8fafc;
+}
+
+.preferences-table__row {
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.preferences-table__row:last-child {
+  border-bottom: none;
+}
+
+.preferences-table__type {
+  font-weight: 600;
+}
+
+.preferences-table__row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+@media (max-width: 720px) {
+  .preferences-table__head,
+  .preferences-table__row {
+    grid-template-columns: minmax(140px, 1fr) 64px 64px 64px;
+    padding: 8px 12px;
+  }
+}
+
+/* ---------- Уведомления игрока ---------- */
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-list__item {
+  display: flex;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.notification-list__item:last-child {
+  border-bottom: none;
+}
+
+.notification-list__item--unread {
+  background: #f5f9ff;
+}
+
+.notification-list__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--primary-50, #eff6ff);
+  color: var(--primary);
+}
+
+.notification-list__content {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+
+.notification-list__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-list__title {
+  font-weight: 700;
+}
+
+.notification-list__text {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.notification-list__time {
+  font-size: 12px;
+  color: var(--muted);
+}

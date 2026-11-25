@@ -148,7 +148,7 @@ export function UsersPage() {
       align: 'right',
       render: (user) => (
         <Link
-          to={`/users/${user.id}`}
+          to={`/admin/users/${user.id}`}
           className={buttonClassName({ size: 'sm', variant: 'secondary' })}
           aria-label={`${ru.pages.users.openCard}: ${user.firstName} ${user.lastName}`}
         >
