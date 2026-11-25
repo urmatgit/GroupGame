@@ -103,7 +103,11 @@ export function GamesPage() {
       render: (game) => (
         <div>
           <div>{game.organizer.displayName}</div>
-          <div className="table__cell-sub">★ {formatNumber(game.organizer.rating, 1)}</div>
+          <div className="table__cell-sub">
+            {game.organizer.ratingCount > 0
+              ? `★ ${formatNumber(game.organizer.rating, 1)} (${game.organizer.ratingCount})`
+              : ru.common.noRatingYet}
+          </div>
         </div>
       ),
     },

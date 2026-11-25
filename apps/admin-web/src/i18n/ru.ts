@@ -28,6 +28,7 @@ export const ru = {
     version: 'v1.0',
   },
   common: {
+    noRatingYet: 'Нет оценок',
     search: 'Поиск',
     searchPlaceholder: 'Поиск…',
     filter: 'Фильтр',

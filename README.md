@@ -254,6 +254,27 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 карточка игры, запись `Main`, повторная запись → `409 ALREADY_JOINED`, отмена участия,
 список участников, уведомления, админ-дашборд и пользователи, создание игры без entitlement → `403`,
 отмена игры организатором, запись в отменённую игру → `422 GAME_NOT_JOINABLE`, выход (`logout`).
+## Скриншоты интерфейса
+
+Панель администратора проверена в headless-браузере (Playwright) на живом API — **0 ошибок
+страницы, 0 ошибок консоли, 0 неуспешных запросов** на всех 14 разделах и карточках.
+Полный набор — в [`docs/screenshots/`](docs/screenshots), воспроизведение —
+`node scripts/verify-admin-ui.mjs`.
+
+### Dashboard
+![Dashboard](docs/screenshots/01-dashboard.png)
+
+### Пользователи
+![Пользователи](docs/screenshots/02-users.png)
+
+### Игры
+![Игры](docs/screenshots/03-games.png)
+
+### Жалобы и модерация
+![Жалобы](docs/screenshots/05-complaints.png)
+
+### Карточка игры
+![Карточка игры](docs/screenshots/16-game-detail.png)
 ## Ограничения и следующий этап
 
 - Реальные платежи (Google Play Billing, Apple IAP, web) не подключены: в MVP тарифы и подписки

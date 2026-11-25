@@ -14,7 +14,10 @@ public sealed record AdminUserListItemDto(
     bool EmailConfirmed,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
-    string? PlanCode);
+    string? PlanCode,
+    string? CityName,
+    int GamesPlayed,
+    double AttendanceRate);
 
 public sealed record AdminSubscriptionInfoDto(
     Guid Id,

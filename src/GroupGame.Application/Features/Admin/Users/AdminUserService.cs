@@ -90,7 +90,8 @@ public sealed class AdminUserService
                 u.Status,
                 u.EmailConfirmedAt,
                 u.CreatedAt,
-                u.LastLoginAt
+                u.LastLoginAt,
+                CityName = u.City != null ? u.City.Name : null
             })
             .ToListAsync(cancellationToken);
 
@@ -107,6 +108,25 @@ public sealed class AdminUserService
             .Select(s => new { s.UserId, s.Plan.Code })
             .ToListAsync(cancellationToken);
 
+        // Aggregates for the list columns: played games and attendance rate.
+        var played = await _db.GameParticipants.AsNoTracking()
+            .Where(participant => ids.Contains(participant.UserId)
+                                  && participant.Status == ParticipantStatus.Main)
+            .GroupBy(participant => participant.UserId)
+            .Select(group => new { UserId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        var attendance = await _db.GameAttendances.AsNoTracking()
+            .Where(record => ids.Contains(record.UserId))
+            .GroupBy(record => record.UserId)
+            .Select(group => new
+            {
+                UserId = group.Key,
+                Attended = group.Count(record => record.Status == AttendanceStatus.Attended),
+                NoShow = group.Count(record => record.Status == AttendanceStatus.NoShow)
+            })
+            .ToListAsync(cancellationToken);
+
         var items = rows.Select(row => new AdminUserListItemDto(
                 row.Id,
                 row.Email,
@@ -118,12 +138,21 @@ public sealed class AdminUserService
                 row.EmailConfirmedAt is not null,
                 row.CreatedAt,
                 row.LastLoginAt,
-                plans.FirstOrDefault(p => p.UserId == row.Id)?.Code))
+                plans.FirstOrDefault(p => p.UserId == row.Id)?.Code,
+                row.CityName,
+                played.FirstOrDefault(p => p.UserId == row.Id)?.Count ?? 0,
+                BuildAttendanceRate(attendance.FirstOrDefault(a => a.UserId == row.Id)?.Attended ?? 0,
+                    attendance.FirstOrDefault(a => a.UserId == row.Id)?.NoShow ?? 0)))
             .ToList();
 
         return PagedResult<AdminUserListItemDto>.Create(items, total, paging);
     }
 
+    private static double BuildAttendanceRate(int attended, int noShow)
+    {
+        var total = attended + noShow;
+        return total == 0 ? 0 : Math.Round((double)attended / total, 2);
+    }
     // ---------------------------------------------------------------------- details
 
     public async Task<AdminUserDetailsDto> GetDetailsAsync(Guid userId, CancellationToken cancellationToken = default)

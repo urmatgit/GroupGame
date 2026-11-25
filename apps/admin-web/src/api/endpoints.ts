@@ -345,15 +345,20 @@ function normalizeAdminGamesPage(data: unknown): PagedResult<GameDto> {
 }
 
 function normalizeComplaint(raw: unknown): ComplaintDto {
-  const item = asRecord(raw);
+  // Детали жалобы приходят обёрткой {complaint, targetUser, targetStats, targetModerationActions},
+  // список — «плоским» элементом; поддерживаем оба варианта.
+  const wrapper = asRecord(raw);
+  const item = wrapper.complaint ? asRecord(wrapper.complaint) : wrapper;
+  const targetUser = asRecord(wrapper.targetUser);
+  const targetGame = asRecord(wrapper.targetGame ?? wrapper.game);
   const resolution = toText(item.resolution);
   return {
     id: toText(item.id),
     targetType: (toText(item.targetType) || 'User') as ComplaintDto['targetType'],
     targetUserId: toNullableText(item.targetUserId),
-    targetUserName: toNullableText(item.targetUserDisplayName ?? item.targetUserName),
+    targetUserName: toNullableText(item.targetUserDisplayName ?? item.targetUserName ?? targetUser.displayName),
     targetGameId: toNullableText(item.targetGameId),
-    targetGameName: toNullableText(item.targetGameDisplayName ?? item.targetGameName),
+    targetGameName: toNullableText(item.targetGameDisplayName ?? item.targetGameName ?? targetGame.name),
     category: (toText(item.category) || 'Other') as ComplaintDto['category'],
     status: (toText(item.status) || 'New') as ComplaintDto['status'],
     description: toText(item.description),
@@ -368,7 +373,6 @@ function normalizeComplaint(raw: unknown): ComplaintDto {
     resolvedAt: toNullableText(item.resolvedAt),
   };
 }
-
 function normalizeComplaintsPage(data: unknown): PagedResult<ComplaintDto> {
   const paged = normalizePaged<unknown>(data);
   return { ...paged, items: paged.items.map(normalizeComplaint) };
