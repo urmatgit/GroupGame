@@ -61,10 +61,10 @@ $env:npm_config_cache = "C:\Git\My\GroupGame\.local\npm-cache"
 
 cd apps\admin-web
 npm install
-npm run dev          # http://127.0.0.1:5173
+npm run dev          # https://127.0.0.1:5173 (HTTPS)
 ```
 
-Vite в dev-режиме проксирует `/api` на `http://127.0.0.1:5080`, поэтому CORS не мешает.
+Vite в dev-режиме работает по HTTPS (сертификат из `.local\certs`, см. `scripts/certs.ps1`) и проксирует`r`n`/api` на `https://127.0.0.1:5443` (`secure: false` для локального самоподписанного сертификата).
 Сначала поднимите backend:
 
 ```powershell

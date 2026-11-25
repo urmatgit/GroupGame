@@ -2,11 +2,11 @@
   "profiles": {
     "GroupGame.Api": {
       "commandName": "Project",
-      "launchBrowser": true,
+      "launchBrowser": false,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "https://localhost:63392;http://localhost:63393"
+      "applicationUrl": "https://localhost:5443"
     }
   }
 }

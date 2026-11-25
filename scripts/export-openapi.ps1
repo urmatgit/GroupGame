@@ -1,7 +1,7 @@
-# Exports the live OpenAPI contract to docs/openapi.json (for TypeScript client generation).
+﻿# Exports the live OpenAPI contract to docs/openapi.json (for TypeScript client generation).
 # Starts the API if it is not running yet, downloads /openapi/v1.json and stops what it started.
 param(
-    [int]$Port = 5080,
+    [int]$Port = 5443,
     [int]$TimeoutSeconds = 120
 )
 $ErrorActionPreference = 'Stop'
@@ -9,11 +9,13 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $root 'docs\openapi.json'
-$baseUrl = "http://127.0.0.1:$Port"
+$baseUrl = "https://127.0.0.1:$Port"
 $startedHere = $false
 
 function Test-Api([string]$url) {
-    try { $r = Invoke-WebRequest -Uri "$url/health" -UseBasicParsing -TimeoutSec 3; return $r.StatusCode -eq 200 } catch { return $false }
+    # PowerShell 5.1 не умеет TLS к локальному self-signed Kestrel — используем curl -k.
+    $statusText = & curl.exe -k -s -o NUL -w '%{http_code}' --max-time 3 "$url/health"
+    return ($statusText -eq '200')
 }
 
 if (-not (Test-Api $baseUrl)) {
@@ -34,8 +36,10 @@ if (-not (Test-Api $baseUrl)) {
 try {
     if (-not (Test-Api $baseUrl)) { throw "API did not become ready at $baseUrl" }
     Write-Output 'Downloading OpenAPI contract ...'
-    $response = Invoke-WebRequest -Uri "$baseUrl/openapi/v1.json" -UseBasicParsing -TimeoutSec 60
-    $json = $response.Content
+    $tempContract = [System.IO.Path]::GetTempFileName()
+    & curl.exe -k -s -S -o $tempContract "$baseUrl/openapi/v1.json"
+    $json = Get-Content -Path $tempContract -Raw -Encoding UTF8
+    Remove-Item -Path $tempContract -Force -ErrorAction SilentlyContinue
     if (-not $json.TrimStart().StartsWith('{')) { throw 'Unexpected OpenAPI response' }
 
     # Pretty-print for readable diffs.

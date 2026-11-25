@@ -1,14 +1,15 @@
 ﻿# Group Game end-to-end smoke test.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
-#   powershell ... -File scripts\smoke.ps1 -BaseUrl http://127.0.0.1:5080
+#   powershell ... -File scripts\smoke.ps1 -BaseUrl https://127.0.0.1:5443
+# (сервер работает только по HTTPS; сертификат — самоподписанный dev)
 #   powershell ... -File scripts\smoke.ps1 -NoBuild -KeepApiRunning
 #
 # If the API is not running it is started through scripts\run-api.ps1 (in the background),
 # waited for readiness, exercised over real HTTP, and stopped again at the end.
 # Exit code: 0 = all steps PASS, 1 = at least one FAIL (or the API never became ready).
 param(
-    [string]$BaseUrl = 'http://127.0.0.1:5080',
+    [string]$BaseUrl = 'https://127.0.0.1:5443',
     [switch]$NoBuild,
     [switch]$KeepApiRunning,
     [int]$StartupTimeoutSeconds = 240
@@ -66,41 +67,31 @@ function Invoke-Api {
         [string]$Token = $null
     )
 
-    $headers = @{}
-    if ($Token) { $headers['Authorization'] = "Bearer $Token" }
-
-    $params = @{
-        Uri         = $BaseUrl + $Path
-        Method      = $Method
-        Headers     = $headers
-        UseBasicParsing = $true
-        TimeoutSec  = 30
-    }
+    # PowerShell 5.1 не устанавливает TLS к self-signed Kestrel, поэтому используем curl.exe -k.
+    # Тело запроса передаём файлом: так кавычки JSON не ломаются при вызове нативного curl.
+    $tmpOut = [System.IO.Path]::GetTempFileName()
+    $arguments = @('-k', '-s', '-S', '-o', $tmpOut, '-w', '%{http_code}', '-X', $Method)
+    if ($Token) { $arguments += @('-H', "Authorization: Bearer $Token") }
     if ($null -ne $Body) {
-        $params['Body'] = ($Body | ConvertTo-Json -Depth 10 -Compress)
-        $params['ContentType'] = 'application/json; charset=utf-8'
+        $tmpBody = [System.IO.Path]::GetTempFileName()
+        $jsonBody = ($Body | ConvertTo-Json -Depth 10 -Compress)
+        [System.IO.File]::WriteAllText($tmpBody, $jsonBody, (New-Object System.Text.UTF8Encoding($false)))
+        $arguments += @('-H', 'Content-Type: application/json; charset=utf-8', '--data-binary', "@$tmpBody")
     }
+    $arguments += ($BaseUrl + $Path)
 
+    $statusText = & curl.exe @arguments
+    if ($tmpBody) { Remove-Item -Path $tmpBody -Force -ErrorAction SilentlyContinue }
     $status = 0
-    $content = ''
-    try {
-        $response = Invoke-WebRequest @params
-        $status = [int]$response.StatusCode
-        $content = [string]$response.Content
-    } catch {
-        $webResponse = $_.Exception.Response
-        if ($null -eq $webResponse) { throw }
-        $status = [int]$webResponse.StatusCode
-        $stream = $webResponse.GetResponseStream()
-        $reader = New-Object System.IO.StreamReader($stream)
-        $content = $reader.ReadToEnd()
-        $reader.Dispose()
+    if ($statusText -match '^\d{3}$') { $status = [int]$statusText }
+    $content = ""
+    if (Test-Path $tmpOut) {
+        $content = Get-Content -Path $tmpOut -Raw -Encoding UTF8
+        Remove-Item -Path $tmpOut -Force -ErrorAction SilentlyContinue
     }
 
     $json = $null
-    if ($content) {
-        try { $json = $content | ConvertFrom-Json } catch { }
-    }
+    if ($content) { try { $json = $content | ConvertFrom-Json } catch { } }
 
     return [pscustomobject]@{ Status = $status; Content = $content; Json = $json }
 }
@@ -119,21 +110,13 @@ function Shorten([string]$Text) {
 }
 
 function Test-ApiReady {
-    try {
-        $response = Invoke-WebRequest -Uri "$BaseUrl/health" -UseBasicParsing -TimeoutSec 3
-        return ([int]$response.StatusCode -eq 200)
-    } catch {
-        return $false
-    }
+    $statusText = & curl.exe -k -s -o NUL -w '%{http_code}' --max-time 3 "$BaseUrl/health"
+    return ($statusText -eq '200')
 }
 
 function Test-ApiEndpointsReady {
-    try {
-        $response = Invoke-WebRequest -Uri "$BaseUrl/api/sports" -UseBasicParsing -TimeoutSec 5
-        return ([int]$response.StatusCode -eq 200)
-    } catch {
-        return $false
-    }
+    $statusText = & curl.exe -k -s -o NUL -w '%{http_code}' --max-time 5 "$BaseUrl/api/sports"
+    return ($statusText -eq '200')
 }
 
 function Stop-ProcessTree([int]$ProcessId) {

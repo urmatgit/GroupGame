@@ -1,19 +1,20 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* E2E: смена языка в мобильном клиенте (Expo web, :8081): настройки → English → лента.
 
-   Требуется запущенный Expo web на http://127.0.0.1:8081.
+   Требуется запущенный Expo web на https://127.0.0.1:8082.
    node scripts/verify-mobile-i18n.mjs
 */
 import { chromium } from 'playwright';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
 
-const BASE = 'http://127.0.0.1:8081';
+const BASE = 'https://127.0.0.1:8082';
 const root = process.env.GROUPGAME_ROOT ?? '.';
 const shotDir = join(root, 'docs', 'screenshots');
 const report = { steps: [], pageErrors: [], consoleErrors: [] };
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-const context = await browser.newContext({ viewport: { width: 420, height: 900 }, locale: 'ru-RU' });
+const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 420, height: 900 }, locale: 'ru-RU' });
 const page = await context.newPage();
 page.on('pageerror', (e) => report.pageErrors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') report.consoleErrors.push(m.text()); });

@@ -9,7 +9,7 @@
 
 ## Общие форматы
 
-**Язык и локализация.** Ошибки (`ProblemDetails.detail`) локализуются по заголовку `Accept-Language`
+**Транспорт:** только HTTPS. HTTP-листенеры не запускаются; Kestrel отдаёт HSTS и перенаправление`r`nна HTTPS (`Https:Port`, по умолчанию 5443). Клиенты используют только https-адреса API.`r`n`r`n**Язык и локализация.** Ошибки (`ProblemDetails.detail`) локализуются по заголовку `Accept-Language`
 (`ru`, `ky`, `en`); `title` — machine-readable код. In-app уведомления создаются на языке получателя
 (`User.PreferredLanguage`) по шаблонам типа события: `data.gameId` используется для названия игры.
 Язык профиля меняется через `PUT /api/users/me {preferredLanguage}`.

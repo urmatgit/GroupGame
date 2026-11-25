@@ -22,6 +22,30 @@ backend на ASP.NET Core (.NET 10) + PostgreSQL, веб-панель админ
 - [Структура репозитория](#структура-репозитория)
 - [Ограничения и следующий этап](#ограничения-и-следующий-этап)
 
+## HTTPS-only
+
+Платформа работает **только по HTTPS**: HTTP-листенеры не запускаются, а если запрос всё же приходит
+по http (например, из-за reverse-proxy), сервер перенаправляет его на HTTPS и отдаёт HSTS.
+
+| Сервис | Адрес | Транспорт |
+|---|---|---|
+| Backend API | `https://127.0.0.1:5443` | HTTPS-only (Kestrel), сертификат `CN=localhost` из `CurrentUser\My` |
+| Веб-приложение (Vite dev) | `https://127.0.0.1:5173` | HTTPS, `/api` проксируется на HTTPS-API |
+| Мобильный клиент (Expo web) | `https://127.0.0.1:8082` | HTTPS-прокси → внутренний Metro `http://127.0.0.1:8081` |
+| Мобильный клиент (Expo Go) | `EXPO_PUBLIC_API_URL=https://<lan-ip>:5443` | HTTPS; сертификат нужно доверить на устройстве |
+
+Сертификат для локальной разработки создаётся автоматически:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\certs.ps1   # создать и доверить
+```
+
+Скрипт кладёт PFX в `.local\certs` (git-ignored), регистрирует его в Windows Cert Store и пытается
+добавить в доверенные (`dotnet dev-certs https --trust`). Если браузер предупреждает — импортируйте
+PFX из `.local\certs` в «Доверенные корневые центры сертификации».
+
+В production используйте сертификаты публичного CA (Kestrel `Certificates:Default:Path/Password`
+или reverse-proxy с TLS); HSTS включается автоматически, порт задаётся `Https:Port` (по умолчанию 5443).
 ## Быстрый старт
 
 ### 0. Требования
@@ -80,11 +104,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api
 
 # запуск API
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\certs.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
 ```
 
-API: <http://127.0.0.1:5080>, интерактивная документация — <http://127.0.0.1:5080/scalar>,
-OpenAPI — <http://127.0.0.1:5080/openapi/v1.json>, health — `/health` и `/health/ready`.
+API: <https://127.0.0.1:5443>, интерактивная документация — <https://127.0.0.1:5443/scalar>,
+OpenAPI — <https://127.0.0.1:5443/openapi/v1.json>, health — `/health` и `/health/ready`.
 В Development база автоматически мигрируется и наполняется демо-данными.
 
 ### 3. Веб-панель администратора
@@ -92,12 +117,12 @@ OpenAPI — <http://127.0.0.1:5080/openapi/v1.json>, health — `/health` и `/h
 ```powershell
 cd apps\admin-web
 npm install
-npm run dev        # http://localhost:5173
+npm run dev              # https://localhost:5173 (HTTPS, сертификат из .local\certs)
 npm run build      # production-сборка
 npm test           # vitest
 ```
 
-Адрес API задаётся переменной `VITE_API_BASE_URL` (по умолчанию `http://127.0.0.1:5080`).
+В dev-режиме Vite проксирует `/api` на HTTPS-backend (см. `vite.config.ts`); в production `VITE_API_BASE_URL` должен быть абсолютным **https**-адресом.
 
 ### 4. Мобильное приложение (Expo)
 
@@ -105,13 +130,14 @@ npm test           # vitest
 cd apps\mobile
 npm install
 npx expo start          # QR-код для Expo Go / эмулятора
-npx expo start --web    # запуск в браузере: http://localhost:8081 (web-зависимости уже в package.json)
+npx expo start --web --port 8081        # Metro (только 127.0.0.1, без TLS)
+node scripts\https-proxy.mjs             # HTTPS-прокси: https://localhost:8082 (из корня репозитория)
 npm test                # jest
 npx tsc --noEmit        # проверка типов
 ```
 
-Адрес API — `EXPO_PUBLIC_API_BASE_URL` (по умолчанию `http://127.0.0.1:5080`;
-для эмулятора Android используйте `http://10.0.2.2:5080`).
+Адрес API — `EXPO_PUBLIC_API_URL` (по умолчанию `https://127.0.0.1:5443`;
+для эмулятора Android используйте `https://10.0.2.2:5443`; для физического устройства — LAN-адрес с доверенным сертификатом или reverse-proxy).
 
 ### 5. Тесты
 
@@ -248,6 +274,7 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 | Проверка | Результат |
 |---|---|
 | Сборка решения (`dotnet build`, .NET 10) | 0 ошибок, 0 предупреждений |
+| HTTPS-only (`scripts/verify-https.mjs`) | HTTP-листенеры закрыты, API/веб/Expo-web только по HTTPS |
 | Unit-тесты backend (`tests/GroupGame.UnitTests`) | **353 / 353** зелёные |
 | Integration-тесты (`tests/GroupGame.IntegrationTests`, реальная PostgreSQL) | **225 / 225** зелёные |
 | Сквозной smoke по живому API (`scripts/smoke.ps1`) | **19 / 19** шагов PASS |
@@ -340,6 +367,10 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 ![Конфликт времени на площадке](docs/screenshots/38-web-venue-conflict.png)
 
 ![Редактирование игры](docs/screenshots/39-web-edit-game.png)
+### HTTPS
+
+![HTTPS-дашборд](docs/screenshots/46-web-https-dashboard.png)
+
 ### Многоязычность
 
 ![Английский интерфейс](docs/screenshots/40-web-en-dashboard.png)

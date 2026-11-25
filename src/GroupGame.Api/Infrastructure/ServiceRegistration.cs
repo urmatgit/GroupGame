@@ -54,6 +54,12 @@ public static class ServiceRegistration
 
         RegisterModules(services, configuration);
         AddAuthenticationAndAuthorization(services, configuration);
+        // HTTPS-only: порт задаётся конфигурацией (Https:Port), по умолчанию 5443.
+        services.AddHttpsRedirection(options =>
+        {
+            options.HttpsPort = configuration.GetValue("Https:Port", 5443);
+        });
+
         AddRateLimiting(services, configuration);
         AddCors(services, configuration, environment);
         AddOpenApi(services);

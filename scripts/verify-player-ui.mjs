@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* Headless проверка веб-кабинета игрока против живого API.
  *
  * Установка браузера (один раз):
@@ -19,8 +20,8 @@ const repoRoot = process.env.GROUPGAME_ROOT ?? join(here, '..', '..');
 const shotDir = join(repoRoot, 'docs', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
 
-const BASE = process.env.PLAYER_WEB_URL ?? 'http://127.0.0.1:5173';
-const API = process.env.API_URL ?? 'http://127.0.0.1:5080';
+const BASE = process.env.PLAYER_WEB_URL ?? 'https://127.0.0.1:5173';
+const API = process.env.API_URL ?? 'https://127.0.0.1:5443';
 const EMAIL = process.env.PLAYER_EMAIL ?? 'player2@groupgame.local';
 const PASSWORD = process.env.PLAYER_PASSWORD ?? 'Player123!';
 
@@ -34,7 +35,7 @@ const report = {
 };
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
 const page = await context.newPage();
 
 page.on('pageerror', (error) => report.pageErrors.push({ text: String(error), url: page.url() }));
@@ -195,7 +196,7 @@ try {
 
   // Премиум-организатор: создание игры через веб и последующая отмена организатором.
   await step('organizer: создание игры через веб', async () => {
-    const premiumContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+    const premiumContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
     const premiumPage = await premiumContext.newPage();
     premiumPage.on('pageerror', (error) => report.pageErrors.push({ text: String(error), url: premiumPage.url() }));
     premiumPage.on('response', (response) => {
@@ -241,10 +242,10 @@ try {
         return;
       }
       await nameField.fill(`Веб-игра ${Date.now() % 100000}`);
-      const date = new Date(Date.now() + 5 * 24 * 3600 * 1000);
+      const date = new Date(Date.now() + 45 * 24 * 3600 * 1000);
       const dateKey = date.toISOString().slice(0, 10);
       await premiumPage.locator('input[type="date"]').first().fill(dateKey);
-      await premiumPage.locator('input[type="time"]').first().fill('19:00');
+      await premiumPage.locator('input[type="time"]').first().fill('05:15');
       const citySelect = premiumPage.locator('main').getByLabel(/^Город/);
       if (await citySelect.count()) await citySelect.selectOption({ index: 1 });
       await premiumPage.waitForTimeout(900);

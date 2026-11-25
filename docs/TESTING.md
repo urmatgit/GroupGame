@@ -77,7 +77,7 @@ node scripts\verify-mobile-web.mjs  # мобильный клиент в бра�
 # уведомления: колокольчик/экран уведомлений открывает карточку связанной игры
 node scripts\verify-notification-deeplink.mjs   # веб, :5173
 node scripts\verify-venues.mjs                 # личные залы, запрет двойного бронирования, редактирование игры
-node scripts\verify-i18n.mjs                   # переключение ru/ky/en в вебе (вход, админка, кабинет)
+node scripts\verify-i18n.mjs                   # переключение ru/ky/en в вебе (вход, админка, кабинет)`r`nnode scripts\verify-https.mjs                  # HTTPS-only: http-листенеры закрыты, вход по https, CORS для https-origin
 node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 ```
 
@@ -85,7 +85,7 @@ node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 веб src/i18n/locales/locales.test.ts и мобайл src/i18n/__tests__/locales.test.ts проверяют паритет
 ключей ru/en/ky и отсутствие пустых переводов.
 
-E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы; прогон считается
+E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы. Локальный dev-сертификат`r`nсамоподписанный: скрипты запускают браузер с `ignoreHTTPSErrors` и выставляют`r`n`NODE_TLS_REJECT_UNAUTHORIZED=0` только внутри проверки. прогон считается
 успешным, только если все три списка пусты. Скриншоты сохраняются в `docs/screenshots/`.
 
 ## Добавление теста

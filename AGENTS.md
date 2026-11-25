@@ -55,6 +55,12 @@ apps/mobile/       Expo React Native приложение
   строка подключения задана в `appsettings*.json` и `scripts/_env.ps1`). Проверить:
   `Test-NetConnection 127.0.0.1 -Port 5432`. Альтернатива без службы — `scripts\db.ps1` (свой кластер
   на порту 55432) или `docker-compose.yml` для других окружений.
+* **HTTPS-only.** Все сервисы работают только по TLS: API — `https://127.0.0.1:5443`,
+  веб-приложение — `https://127.0.0.1:5173`, мобильный клиент в браузере — `https://127.0.0.1:8082`
+  (Metro держится на локальном `http://127.0.0.1:8081` и проксируется `scripts/https-proxy.mjs`).
+  Dev-сертификат: `powershell -File scripts\certs.ps1` (PFX в `.local\certs`, добавляется в доверенные).
+  HTTP-листенеры не запускаются; Kestrel отдаёт HSTS и редирект на HTTPS.
+  CORS разрешает только https-origin клиентов.
 * Сессия работает в режиме **danger-full-access**: сборки, тесты, npm и PostgreSQL доступны напрямую,
   подтверждения не запрашиваются. Всё равно не выходи за пределы папки проекта.
 * **Параллельная работа:** сборки и тесты запускать только через `scripts/build.ps1` и
@@ -79,7 +85,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Integratio
 dotnet ef migrations add <Name> -p src/GroupGame.Infrastructure -s src/GroupGame.Api
 dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api
 
-# API: http://127.0.0.1:5080, Scalar UI /scalar, OpenAPI /openapi/v1.json, health /health/ready
+# API: https://127.0.0.1:5443 (HTTPS-only), Scalar UI /scalar, OpenAPI /openapi/v1.json, health /health/ready
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\certs.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
 ```
 
@@ -106,7 +113,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
   уникальные индексы в БД. Никогда «проверил-потом-записал» без блокировки.
 * Идемпотентность — уникальными ключами (`(GameId,UserId)`, `(TemplateId,StartDateTimeUtc)` и т.п.).
 * Регистрация: каждый модуль реализует `IDependencyModule`, endpoint-класс — `IEndpointGroup`;
-  оба сканируются автоматически. **Program.cs не редактируется.**
+  оба сканируются автоматически. **Модули в Program.cs не регистрируются**; в Program.cs допустимы
+  только изменения middleware-конвейера (HTTPS/HSTS, exception handler, CORS, auth).
 
 ### Точки расширения (созданы Lead'ом)
 
@@ -149,7 +157,7 @@ backend независимо проверяет права на каждом end
   шрифт Inter/system, заголовки 600–700.
 * Обязательные состояния каждого экрана: skeleton, пусто, ошибка (+retry), успех.
 * Доступность: контраст ≥ 4.5:1, focus-visible, aria-label у иконочных кнопок, тап ≥ 44 px.
-* Локализация: русский по умолчанию, строки — в словаре `src/i18n`, а не в компонентах.
+* Локализация: русский/кыргызский/английский (по умолчанию русский), строки — только в словарях `src/i18n`, не в компонентах.
 * Мобильные токены — только `expo-secure-store`; пользовательские настройки — AsyncStorage.
 
 ## 6. Тестирование

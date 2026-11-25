@@ -56,7 +56,7 @@
 | `42-web-ky-player.png` | Кыргызча: каталог игрока |
 | `43-mobile-ru-settings.png` | Мобильный клиент: настройки (ru) |
 | `44-mobile-en-settings.png` | Мобильный клиент: настройки (en) |
-| `45-mobile-en-feed.png` | Мобильный клиент: лента игр (en) |
+| `45-mobile-en-feed.png` | Мобильный клиент: лента игр (en) |`r`n| `46-web-https-dashboard.png` | HTTPS-only: дашборд открыт по https://127.0.0.1:5173 |
 
 ## Мобильный клиент в браузере (Expo web)
 

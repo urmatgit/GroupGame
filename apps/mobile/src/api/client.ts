@@ -50,8 +50,8 @@ export function resolveApiBaseUrl(): string {
   if (typeof configured === 'string' && configured.length > 0) {
     return stripTrailingSlash(configured);
   }
-  if (Platform.OS === 'android') return 'http://10.0.2.2:5080';
-  return 'http://127.0.0.1:5080';
+  if (Platform.OS === 'android') return 'https://10.0.2.2:5443';
+  return 'https://127.0.0.1:5443';
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();

@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* E2E: многоязычный интерфейс веб-приложения (ru / ky / en), включая переключатель языка.
 
    Требуется: API :5080, веб-приложение :5173.
@@ -7,7 +8,7 @@ import { chromium } from 'playwright';
 import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
 
-const BASE = 'http://127.0.0.1:5173';
+const BASE = 'https://127.0.0.1:5173';
 const root = process.env.GROUPGAME_ROOT ?? '.';
 const shotDir = join(root, 'docs', 'screenshots');
 const report = { pageErrors: [], consoleErrors: [], steps: [] };
@@ -15,7 +16,7 @@ const report = { pageErrors: [], consoleErrors: [], steps: [] };
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 
 async function makePage(locale) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
   await context.addInitScript(([value]) => {
     window.localStorage.setItem('groupgame.web.locale', value);
   }, [locale]);

@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* Headless проверка веб-панели администратора против живого API.
  *
  * Установка браузера (один раз):
@@ -19,7 +20,7 @@ const repoRoot = process.env.GROUPGAME_ROOT ?? join(here, '..', '..');
 const shotDir = join(repoRoot, 'docs', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
 
-const BASE = process.env.ADMIN_URL ?? 'http://127.0.0.1:5173';
+const BASE = process.env.ADMIN_URL ?? 'https://127.0.0.1:5173';
 const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@groupgame.local';
 const PASSWORD = process.env.ADMIN_PASSWORD ?? 'Admin123!';
 
@@ -42,7 +43,7 @@ const sections = [
 const report = { base: BASE, startedAt: new Date().toISOString(), consoleErrors: [], pageErrors: [], failedRequests: [], sections: [] };
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
 const page = await context.newPage();
 
 page.on('console', (message) => {
@@ -96,7 +97,7 @@ try {
   }
 
   // карточки пользователя и игры — по прямым URL с реальными id из API
-  const api = 'http://127.0.0.1:5080';
+  const api = 'https://127.0.0.1:5443';
   const loginResponse = await fetch(`${api}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -157,7 +158,7 @@ try {
       failed: s.failedRequests.map((r) => `${r.status} ${r.method} ${r.url.replace(BASE, '')}`),
     })),
     pageErrorsList: report.pageErrors.map((e) => e.text),
-    failedList: report.failedRequests.map((r) => `${r.status} ${r.method} ${r.url.replace('http://127.0.0.1:5080', '')}`),
+    failedList: report.failedRequests.map((r) => `${r.status} ${r.method} ${r.url.replace('https://127.0.0.1:5443', '')}`),
   }, null, 2));
   process.exit(report.ok && report.pageErrors.length === 0 ? 0 : 1);
 }

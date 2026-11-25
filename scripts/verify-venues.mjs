@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* E2E: личные залы организатора, запрет двойного бронирования зала, изменение игры.
 
    Требуется: API :5080, веб-приложение :5173, пользователь player1 (Premium-организатор).
@@ -13,14 +14,14 @@ const repoRoot = process.env.GROUPGAME_ROOT ?? join(here, '..');
 const shotDir = join(repoRoot, 'docs', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
 
-const BASE = 'http://127.0.0.1:5173';
-const API = 'http://127.0.0.1:5080';
+const BASE = 'https://127.0.0.1:5173';
+const API = 'https://127.0.0.1:5443';
 const EMAIL = 'player1@groupgame.local';
 const PASSWORD = 'Player123!';
 
 const report = { steps: [], pageErrors: [], consoleErrors: [], failedRequests: [], expectedFailures: [] };
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
 page.on('pageerror', (e) => report.pageErrors.push(String(e)));
 // 409 — ожидаемая часть сценариев (занятый зал, удаление используемой площадки).
 const expectedStatuses = new Set([409]);

@@ -1,4 +1,4 @@
-﻿using GroupGame.Api.Endpoints;
+using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
 using GroupGame.Api.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +27,14 @@ app.UseSerilogRequestLogging(options =>
 });
 
 app.UseStatusCodePages();
+
+// Платформа работает только по HTTPS: небезопасные запросы перенаправляются, браузерам отдаётся HSTS.
+// В интеграционных тестах (TestServer, plain http) принудительный HTTPS отключается через Https:Enforce=false.
+if (app.Configuration.GetValue("Https:Enforce", true))
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
 app.UseCors(ServiceRegistration.CorsPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();

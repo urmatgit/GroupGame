@@ -1,9 +1,27 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// В dev-режиме запросы /api проксируются на локальный backend, поэтому CORS не мешает.
-// В production VITE_API_BASE_URL задаёт абсолютный адрес API.
+// Платформа работает только по HTTPS. Dev-сервер Vite использует тот же локальный сертификат,
+// что и API (.local/certs, создать: powershell -File scripts\certs.ps1).
+// Запросы /api проксируются на HTTPS-backend, поэтому mixed content невозможен.
+const pfxPath = fileURLToPath(new URL('../../.local/certs/groupgame-dev.pfx', import.meta.url));
+const passwordPath = fileURLToPath(new URL('../../.local/certs/password.txt', import.meta.url));
+const isTest = Boolean(process.env.VITEST);
+
+function readDevCertificate() {
+  if (!existsSync(pfxPath) || !existsSync(passwordPath)) {
+    throw new Error(
+      'Не найден dev-сертификат для HTTPS. Выполните: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\certs.ps1',
+    );
+  }
+  return {
+    pfx: readFileSync(pfxPath),
+    passphrase: readFileSync(passwordPath, 'utf8').trim(),
+  };
+}
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -12,12 +30,16 @@ export default defineConfig({
     },
   },
   server: {
+    // В тестах HTTP-сервер не нужен, а сертификат в CI может отсутствовать.
+    ...(isTest ? {} : { https: readDevCertificate() }),
     port: 5173,
+    strictPort: true,
     host: '127.0.0.1',
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:5080',
+        target: 'https://127.0.0.1:5443',
         changeOrigin: true,
+        secure: false,
       },
     },
   },
@@ -32,7 +54,6 @@ export default defineConfig({
     css: false,
     restoreMocks: true,
     unstubGlobals: true,
-    // Песочница DSH блокирует spawn дочерних процессов, поэтому используем worker_threads.
     pool: 'threads',
   },
 });

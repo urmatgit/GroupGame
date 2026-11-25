@@ -44,6 +44,7 @@ public sealed class GroupGameApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:AutoMigrate", "false");
         builder.UseSetting("BackgroundJobs:Enabled", "false");
         builder.UseSetting("RateLimiting:Enabled", "false");
+        builder.UseSetting("Https:Enforce", "false");
 
         builder.ConfigureAppConfiguration((_, configuration) =>
         {

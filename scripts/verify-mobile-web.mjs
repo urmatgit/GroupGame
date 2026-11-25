@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* Headless проверка мобильного клиента в браузере (Expo web).
  *
  * Требуется запущенный dev-сервер Expo web (порт 8081) и backend на :5080:
@@ -24,7 +25,7 @@ const repoRoot = process.env.GROUPGAME_ROOT ?? join(here, '..');
 const shotDir = join(repoRoot, 'docs', 'screenshots');
 mkdirSync(shotDir, { recursive: true });
 
-const BASE = process.env.MOBILE_WEB_URL ?? 'http://127.0.0.1:8081';
+const BASE = process.env.MOBILE_WEB_URL ?? 'https://127.0.0.1:8082';
 const EMAIL = process.env.MOBILE_EMAIL ?? 'player2@groupgame.local';
 const PASSWORD = process.env.MOBILE_PASSWORD ?? 'Player123!';
 
@@ -32,7 +33,7 @@ const report = { base: BASE, steps: [], pageErrors: [], consoleErrors: [], faile
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 // Мобильный вьюпорт: приложение — портретное.
-const page = await browser.newPage({ viewport: { width: 420, height: 900 }, locale: 'ru-RU' });
+const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 420, height: 900 }, locale: 'ru-RU' });
 page.on('pageerror', (error) => report.pageErrors.push(String(error)));
 page.on('console', (message) => {
   if (message.type() === 'error') report.consoleErrors.push(message.text());

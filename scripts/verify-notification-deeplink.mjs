@@ -1,3 +1,4 @@
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сертификат
 /* Headless проверка: колокольчик веб-приложения открывает карточку игры из уведомления.
  *
  * Требования: API :5080, веб-приложение :5173, пользователь-организатор с уведомлениями
@@ -10,12 +11,12 @@ import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BASE = 'http://127.0.0.1:5173';
+const BASE = 'https://127.0.0.1:5173';
 const root = process.env.GROUPGAME_ROOT ?? '.';
 const report = { steps: [], pageErrors: [], consoleErrors: [], failedRequests: [] };
 
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
 page.on('pageerror', (e) => report.pageErrors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') report.consoleErrors.push(m.text()); });
 page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) report.failedRequests.push(`${r.status()} ${r.url()}`); });
