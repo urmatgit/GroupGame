@@ -72,6 +72,7 @@ npm run build              # production-сборка
 # E2E в реальном браузере (Playwright): API на :5080, dev-сервер на :5173
 node scripts\verify-admin-ui.mjs    # 14 разделов админки
 node scripts\verify-player-ui.mjs   # кабинет игрока: каталог, запись/отмена, создание игры, профиль
+node scripts\verify-mobile-web.mjs  # мобильный клиент в браузере (Expo web, :8081): онбординг, вход, лента
 ```
 
 E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы; прогон считается

@@ -18,6 +18,13 @@ export type SearchBarProps = {
   autoFocus?: boolean;
 };
 
+/**
+ * Строка поиска.
+ *
+ * Интерактивная часть (иконка + подсказка/ввод) и кнопки-иконки — соседние элементы
+ * внутри `View`: вложенные Pressable превращаются в `<button>` внутри `<button>` на web,
+ * что вызывает предупреждение React о вложенных интерактивных элементах.
+ */
 export function SearchBar({
   value,
   onChangeText,
@@ -29,8 +36,11 @@ export function SearchBar({
   style,
   autoFocus = false,
 }: SearchBarProps) {
-  const content = (
-    <View style={[styles.field, style]}>
+  const pressable = Boolean(onPress) && !editable;
+  const hasValue = Boolean(value && value.length > 0);
+
+  const label = (
+    <>
       <Search size={20} color={colors.mutedLight} strokeWidth={2} />
       {editable ? (
         <TextInput
@@ -45,11 +55,34 @@ export function SearchBar({
           editable
         />
       ) : (
-        <AppText variant="bodySm" color={value ? colors.ink : colors.mutedLight} numberOfLines={1} style={styles.pressableText}>
-          {value && value.length > 0 ? value : placeholder}
+        <AppText
+          variant="bodySm"
+          color={hasValue ? colors.ink : colors.mutedLight}
+          numberOfLines={1}
+          style={styles.pressableText}
+        >
+          {hasValue ? value : placeholder}
         </AppText>
       )}
-      {editable && value && value.length > 0 ? (
+    </>
+  );
+
+  return (
+    <View style={[styles.field, style]}>
+      {pressable ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={placeholder}
+          style={({ pressed }) => [styles.fieldPressable, pressed ? styles.pressed : null]}
+        >
+          {label}
+        </Pressable>
+      ) : (
+        <View style={styles.fieldPressable}>{label}</View>
+      )}
+
+      {editable && hasValue ? (
         <IconButton
           icon={X}
           accessibilityLabel={strings.common.reset}
@@ -60,6 +93,7 @@ export function SearchBar({
           background={colors.transparent}
         />
       ) : null}
+
       {onFilterPress ? (
         <Pressable
           onPress={onFilterPress}
@@ -80,20 +114,6 @@ export function SearchBar({
       ) : null}
     </View>
   );
-
-  if (onPress && !editable) {
-    return (
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={placeholder}
-        style={({ pressed }) => [pressed ? styles.pressed : null]}
-      >
-        {content}
-      </Pressable>
-    );
-  }
-  return content;
 }
 
 const styles = StyleSheet.create({
@@ -107,6 +127,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     paddingHorizontal: spacing.md,
+  },
+  fieldPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 24,
   },
   input: {
     flex: 1,

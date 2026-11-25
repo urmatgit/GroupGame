@@ -104,9 +104,10 @@ npm test           # vitest
 ```powershell
 cd apps\mobile
 npm install
-npx expo start     # QR-код для Expo Go / эмулятора
-npm test           # jest
-npx tsc --noEmit   # проверка типов
+npx expo start          # QR-код для Expo Go / эмулятора
+npx expo start --web    # запуск в браузере: http://localhost:8081 (web-зависимости уже в package.json)
+npm test                # jest
+npx tsc --noEmit        # проверка типов
 ```
 
 Адрес API — `EXPO_PUBLIC_API_BASE_URL` (по умолчанию `http://127.0.0.1:5080`;
