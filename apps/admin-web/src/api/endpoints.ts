@@ -198,7 +198,18 @@ function normalizeUserDetails(data: unknown): AdminUserDetailsDto {
     sports: asArray(rawUser.sports),
   } as unknown as UserDto;
   const stats = asRecord(record.stats ?? record.statistics);
-  const sessions = asArray(record.sessions ?? record.activeSessions) as AdminUserDetailsDto['sessions'];
+  const sessions = asArray(record.sessions ?? record.activeSessions).map((raw) => {
+    const session = asRecord(raw);
+    return {
+      id: toText(session.id),
+      deviceName: toNullableText(session.deviceName),
+      ipAddress: toNullableText(session.ipAddress),
+      createdAt: toText(session.createdAt),
+      lastSeenAt: toNullableText(session.lastUsedAt ?? session.lastSeenAt),
+      expiresAt: toText(session.expiresAt),
+      isCurrent: session.isCurrent === true,
+    };
+  }) as AdminUserDetailsDto['sessions'];
   return {
     user,
     sessions,
@@ -236,12 +247,6 @@ function normalizeSettings(data: unknown): SystemSettingDto[] {
     .map(([key, value]) => ({ key, value: String(value), description: null, updatedAt: null }));
 }
 
-function normalizePlans(data: unknown): SubscriptionPlanDto[] {
-  return normalizeArray<SubscriptionPlanDto>(data, 'plans').map((plan) => ({
-    ...plan,
-    entitlements: Array.isArray(plan.entitlements) ? plan.entitlements : [],
-  }));
-}
 
 function normalizeSports(data: unknown): SportDto[] {
   return normalizeArray<SportDto>(data, 'sports').map((sport) => ({
@@ -250,13 +255,7 @@ function normalizeSports(data: unknown): SportDto[] {
   }));
 }
 
-function normalizeCities(data: unknown): CityDto[] {
-  return normalizeArray<CityDto>(data, 'cities');
-}
 
-function normalizeVenues(data: unknown): VenueDto[] {
-  return normalizeArray<VenueDto>(data, 'venues');
-}
 
 function normalizeBlacklist(data: unknown): PagedResult<BlacklistEntryDto> {
   const paged = normalizePaged<Record<string, unknown>>(data);
@@ -277,17 +276,327 @@ function normalizeBlacklist(data: unknown): PagedResult<BlacklistEntryDto> {
   };
 }
 
-function normalizeSubscriptions(data: unknown): PagedResult<SubscriptionDto> {
-  return normalizePaged<SubscriptionDto>(data);
+// ---------- приведение admin-DTO backend к моделям UI ----------
+// Админские списки отдают «плоские» DTO (organizerDisplayName, reporterDisplayName, actorRole…),
+// а страницы работают с вложенными моделями. Нормализация выполняется в одном месте — здесь.
+
+const RU_DEFAULT_TIMEZONE = 'Europe/Moscow';
+
+function minutesBetween(startUtc: string, endUtc: string): number {
+  const start = Date.parse(startUtc);
+  const end = Date.parse(endUtc);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 0;
+  return Math.max(0, Math.round((end - start) / 60000));
 }
 
-function normalizeAudit(data: unknown): PagedResult<AuditLogDto> {
-  return normalizePaged<AuditLogDto>(data);
+
+function normalizeAdminGame(raw: unknown): GameDto {
+  const item = asRecord(raw);
+  const maxPlayers = toNumber(item.maxPlayers);
+  const occupiedPlaces = toNumber(item.occupiedPlaces);
+  const startDateTimeUtc = toText(item.startDateTimeUtc);
+  const endDateTimeUtc = toText(item.endDateTimeUtc);
+  return {
+    id: toText(item.id),
+    name: toText(item.name),
+    sportId: toText(item.sportId),
+    sportName: toText(item.sportName),
+    levelId: toNullableText(item.levelId),
+    levelName: toNullableText(item.levelName),
+    venueId: toNullableText(item.venueId),
+    venueName: toNullableText(item.venueName),
+    address: toNullableText(item.customAddress ?? item.address),
+    cityId: toNullableText(item.cityId),
+    cityName: toNullableText(item.cityName),
+    latitude: typeof item.latitude === 'number' ? item.latitude : null,
+    longitude: typeof item.longitude === 'number' ? item.longitude : null,
+    startDateTimeUtc,
+    endDateTimeUtc,
+    // В списке админки часовой пояс не отдаётся — показываем в общем поясе платформы.
+    timeZoneId: toText(item.timeZoneId) || RU_DEFAULT_TIMEZONE,
+    startLocal: toText(item.startLocal) || startDateTimeUtc,
+    durationMinutes: toNumber(item.durationMinutes) || minutesBetween(startDateTimeUtc, endDateTimeUtc),
+    maxPlayers,
+    occupiedPlaces,
+    waitlistCount: toNumber(item.waitlistCount),
+    freePlaces: Math.max(0, typeof item.freePlaces === 'number' ? item.freePlaces : maxPlayers - occupiedPlaces),
+    priceAmount: toNumber(item.priceAmount),
+    currency: (toText(item.currency) || 'RUB') as GameDto['currency'],
+    description: toNullableText(item.description),
+    rules: toNullableText(item.rules),
+    visibility: (toText(item.visibility) || 'Public') as GameDto['visibility'],
+    status: (toText(item.status) || 'Draft') as GameDto['status'],
+    organizer: {
+      id: toText(item.organizerId),
+      displayName: toText(item.organizerDisplayName) || '—',
+      photoUrl: toNullableText(item.organizerPhotoUrl),
+      rating: toNumber(asRecord(item.organizer).rating),
+      ratingCount: toNumber(asRecord(item.organizer).ratingCount),
+    },
+    cancellationDeadlineHours: toNumber(item.cancellationDeadlineHours, 3),
+    createdAt: toText(item.createdAt),
+    updatedAt: toText(item.updatedAt) || toText(item.createdAt),
+  };
 }
 
-function normalizeNotifications(data: unknown): PagedResult<NotificationDto> {
-  return normalizePaged<NotificationDto>(data);
+function normalizeAdminGamesPage(data: unknown): PagedResult<GameDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAdminGame) };
 }
+
+function normalizeComplaint(raw: unknown): ComplaintDto {
+  const item = asRecord(raw);
+  const resolution = toText(item.resolution);
+  return {
+    id: toText(item.id),
+    targetType: (toText(item.targetType) || 'User') as ComplaintDto['targetType'],
+    targetUserId: toNullableText(item.targetUserId),
+    targetUserName: toNullableText(item.targetUserDisplayName ?? item.targetUserName),
+    targetGameId: toNullableText(item.targetGameId),
+    targetGameName: toNullableText(item.targetGameDisplayName ?? item.targetGameName),
+    category: (toText(item.category) || 'Other') as ComplaintDto['category'],
+    status: (toText(item.status) || 'New') as ComplaintDto['status'],
+    description: toText(item.description),
+    reporterUserId: toText(item.reporterUserId),
+    reporterUserName: toNullableText(item.reporterDisplayName ?? item.reporterUserName),
+    resolution: resolution && resolution !== 'None' ? (resolution as ComplaintDto['resolution']) : null,
+    resolutionNote: toNullableText(item.resolutionNote),
+    moderatorId: toNullableText(item.resolvedByUserId ?? item.moderatorId),
+    moderatorName: toNullableText(item.resolvedByDisplayName ?? item.moderatorName),
+    createdAt: toText(item.createdAt),
+    updatedAt: toText(item.updatedAt) || toText(item.createdAt),
+    resolvedAt: toNullableText(item.resolvedAt),
+  };
+}
+
+function normalizeComplaintsPage(data: unknown): PagedResult<ComplaintDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeComplaint) };
+}
+
+function normalizeAuditEntry(raw: unknown): AuditLogDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    actorUserId: toNullableText(item.actorUserId),
+    actorEmail: toNullableText(item.actorDisplayName ?? item.actorEmail),
+    action: toText(item.action),
+    entityType: toText(item.entityType),
+    entityId: toNullableText(item.entityId),
+    details: toNullableText(item.detailsJson ?? item.details),
+    ipAddress: toNullableText(item.ipAddress),
+    createdAt: toText(item.createdAt),
+  };
+}
+
+function normalizeAuditPage(data: unknown): PagedResult<AuditLogDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAuditEntry) };
+}
+
+function normalizeAdminSubscription(raw: unknown): SubscriptionDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    userId: toText(item.userId),
+    userName: toText(item.userDisplayName ?? item.userName) || '—',
+    userEmail: toText(item.userEmail),
+    planCode: toText(item.planCode) || toText(item.planName).toLowerCase(),
+    planName: toText(item.planName),
+    status: (toText(item.status) || 'Active') as SubscriptionDto['status'],
+    startedAt: toText(item.startedAt),
+    endsAt: toNullableText(item.currentPeriodEnd ?? item.endsAt),
+    autoRenew: item.autoRenew !== false,
+    priceAmount: toNumber(item.priceAmount),
+    currency: (toText(item.currency) || 'RUB') as SubscriptionDto['currency'],
+  };
+}
+
+function normalizeSubscriptions2(data: unknown): PagedResult<SubscriptionDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAdminSubscription) };
+}
+
+function normalizePlanEntitlement(raw: unknown): EntitlementDto {
+  const item = asRecord(raw);
+  return {
+    code: toText(item.code),
+    name: toText(item.name),
+    description: toNullableText(item.description),
+    limitValue: typeof item.limitValue === 'number' ? item.limitValue : null,
+    period: null,
+  };
+}
+
+function normalizePlan(raw: unknown): SubscriptionPlanDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    code: toText(item.code),
+    name: toText(item.name),
+    description: toNullableText(item.description),
+    priceAmount: toNumber(item.priceAmount),
+    currency: (toText(item.currency) || 'RUB') as SubscriptionPlanDto['currency'],
+    billingPeriod: (toText(item.billingPeriod) || 'Month') as SubscriptionPlanDto['billingPeriod'],
+    isActive: item.isActive !== false,
+    entitlements: asArray(item.entitlements).map(normalizePlanEntitlement),
+  };
+}
+
+function normalizeAdminTemplate(raw: unknown): GameTemplateDto {
+  const item = asRecord(raw);
+  const mask = toNumber(item.daysOfWeek);
+  const days: number[] = [];
+  for (let day = 1; day <= 7; day += 1) {
+    if ((mask & (1 << (day - 1))) !== 0) days.push(day);
+  }
+  return {
+    id: toText(item.id),
+    name: toText(item.name),
+    sportId: toText(item.sportId),
+    sportName: toNullableText(item.sportName),
+    venueId: toNullableText(item.venueId),
+    venueName: toNullableText(item.venueName),
+    levelId: toNullableText(item.levelId),
+    levelName: toNullableText(item.levelName),
+    durationMinutes: toNumber(item.durationMinutes),
+    startTimeLocal: toText(item.startTimeLocal),
+    recurrence: (toText(item.recurrence) || 'Weekly') as GameTemplateDto['recurrence'],
+    daysOfWeek: days,
+    startDate: toText(item.startDate),
+    endDate: toNullableText(item.endDate),
+    occurrences: null,
+    maxPlayers: toNumber(item.maxPlayers),
+    priceAmount: toNumber(item.priceAmount),
+    currency: (toText(item.currency) || 'RUB') as GameTemplateDto['currency'],
+    timeZoneId: toText(item.timeZoneId) || RU_DEFAULT_TIMEZONE,
+    status: (toText(item.status) || 'Active') as GameTemplateDto['status'],
+    generatedCount: toNumber(item.generatedGamesCount ?? item.generatedCount),
+    nextOccurrenceUtc: toNullableText(item.nextOccurrenceUtc),
+    organizerId: toNullableText(item.organizerId),
+    organizerName: toNullableText(item.organizerDisplayName ?? item.organizerName),
+  };
+}
+
+function normalizeTemplatesPage(data: unknown): PagedResult<GameTemplateDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAdminTemplate) };
+}
+
+function normalizeAdminUser(raw: unknown): UserDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    email: toText(item.email),
+    firstName: toText(item.firstName),
+    lastName: toText(item.lastName),
+    photoUrl: toNullableText(item.photoUrl),
+    cityId: toNullableText(item.cityId),
+    cityName: toNullableText(item.cityName),
+    accountStatus: (toText(item.accountStatus ?? item.status) || 'Active') as UserDto['accountStatus'],
+    roles: asArray(item.roles) as UserDto['roles'],
+    preferredLanguage: toText(item.preferredLanguage) || 'ru',
+    emailConfirmed: item.emailConfirmed === true,
+    createdAt: toText(item.createdAt),
+    attendanceRate: toNumber(item.attendanceRate),
+    noShowCount: toNumber(item.noShowCount),
+    gamesPlayed: toNumber(item.gamesPlayed),
+  } as UserDto;
+}
+
+function normalizeUsersPage(data: unknown): PagedResult<UserDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAdminUser) };
+}
+
+function normalizeAdminNotification(raw: unknown): NotificationDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    type: toText(item.type) as NotificationDto['type'],
+    title: toText(item.title),
+    message: toText(item.message),
+    createdAt: toText(item.createdAt),
+    isRead: item.isRead === true,
+    userId: toNullableText(item.userId),
+    userName: toNullableText(item.userDisplayName ?? item.userName),
+  };
+}
+
+function normalizeAdminNotificationsPage(data: unknown): PagedResult<NotificationDto> {
+  const paged = normalizePaged<unknown>(data);
+  return { ...paged, items: paged.items.map(normalizeAdminNotification) };
+}
+
+function normalizeCity(raw: unknown): CityDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    name: toText(item.name),
+    countryCode: toText(item.countryCode) || 'RU',
+    timeZoneId: toText(item.timeZoneId) || RU_DEFAULT_TIMEZONE,
+    isActive: item.isActive !== false,
+    venuesCount: toNumber(item.venuesCount),
+  };
+}
+
+function normalizeVenue(raw: unknown): VenueDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    cityId: toText(item.cityId),
+    cityName: toNullableText(item.cityName),
+    name: toText(item.name),
+    address: toText(item.address),
+    latitude: typeof item.latitude === 'number' ? item.latitude : null,
+    longitude: typeof item.longitude === 'number' ? item.longitude : null,
+    description: toNullableText(item.description),
+    isActive: item.isActive !== false,
+  };
+}
+
+function slugCode(value: string, fallback: string): string {
+  const slug = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9а-яё]+/gi, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || fallback;
+}
+
+function normalizeSportLevel(raw: unknown, sportId: string): SportLevelDto {
+  const item = asRecord(raw);
+  const name = toText(item.name);
+  return {
+    id: toText(item.id),
+    sportId: toText(item.sportId) || sportId,
+    code: toText(item.code) || slugCode(name, 'level'),
+    name,
+    sortOrder: toNumber(item.sortOrder),
+    isActive: item.isActive !== false,
+  } as SportLevelDto;
+}
+
+function normalizeSportLevels(data: unknown, sportId: string): SportLevelDto[] {
+  return asArray(data).map((item) => normalizeSportLevel(item, sportId));
+}
+
+function normalizeGameHistory(raw: unknown): GameHistoryEntryDto[] {
+  return asArray(raw).map((entry) => {
+    const item = asRecord(entry);
+    return {
+      id: toText(item.id),
+      action: toText(item.description ?? item.action ?? item.changeType),
+      field: null,
+      oldValue: null,
+      newValue: null,
+      changedByName: toNullableText(item.changedByDisplayName),
+      createdAt: toText(item.createdAt),
+    };
+  });
+}
+
+
 
 // ---------- Query-типы ----------
 
@@ -358,7 +667,8 @@ export const adminApi = {
     normalizeStats(await request<unknown>('/admin/stats', { query })),
 
   users: {
-    list: (query: AdminUsersQuery) => request<PagedResult<UserDto>>('/admin/users', { query }),
+    list: async (query: AdminUsersQuery): Promise<PagedResult<UserDto>> =>
+      normalizeUsersPage(await request<unknown>('/admin/users', { query })),
     get: async (id: string): Promise<AdminUserDetailsDto> =>
       normalizeUserDetails(await request<unknown>(`/admin/users/${id}`)),
     updateStatus: (id: string, payload: UpdateUserStatusRequest) =>
@@ -368,28 +678,32 @@ export const adminApi = {
   },
 
   games: {
-    list: (query: AdminGamesQuery) => request<PagedResult<GameDto>>('/admin/games', { query }),
-    get: (id: string) => request<GameDto>(`/admin/games/${id}`),
-    cancel: (id: string, payload: CancelGameRequest) =>
-      request<GameDto>(`/admin/games/${id}/cancel`, { method: 'POST', body: payload }),
+    list: async (query: AdminGamesQuery): Promise<PagedResult<GameDto>> =>
+      normalizeAdminGamesPage(await request<unknown>('/admin/games', { query })),
+    get: async (id: string): Promise<GameDto> =>
+      normalizeAdminGame(await request<unknown>(`/admin/games/${id}`)),
+    cancel: async (id: string, payload: CancelGameRequest): Promise<GameDto> =>
+      normalizeAdminGame(await request<unknown>(`/admin/games/${id}/cancel`, { method: 'POST', body: payload })),
     participants: (id: string) => request<GameParticipantsDto>(`/games/${id}/participants`),
-    history: (id: string) => request<GameHistoryEntryDto[]>(`/games/${id}/history`),
+    history: async (id: string): Promise<GameHistoryEntryDto[]> =>
+      normalizeGameHistory(await request<unknown>(`/games/${id}/history`)),
   },
 
   templates: {
-    list: (query: AdminTemplatesQuery) =>
-      request<unknown>('/admin/game-templates', { query }).then((data) => normalizePaged<GameTemplateDto>(data)),
+    list: async (query: AdminTemplatesQuery): Promise<PagedResult<GameTemplateDto>> =>
+      normalizeTemplatesPage(await request<unknown>('/admin/game-templates', { query })),
     pause: (id: string, paused: boolean) =>
       request<GameTemplateDto>(`/game-templates/${id}/pause`, { method: 'POST', body: { paused } }),
     remove: (id: string) => request<void>(`/game-templates/${id}`, { method: 'DELETE' }),
   },
 
   complaints: {
-    list: (query: AdminComplaintsQuery) =>
-      request<PagedResult<ComplaintDto>>('/admin/complaints', { query }),
-    get: (id: string) => request<ComplaintDto>(`/admin/complaints/${id}`),
-    resolve: (id: string, payload: ResolveComplaintRequest) =>
-      request<ComplaintDto>(`/admin/complaints/${id}`, { method: 'PUT', body: payload }),
+    list: async (query: AdminComplaintsQuery): Promise<PagedResult<ComplaintDto>> =>
+      normalizeComplaintsPage(await request<unknown>('/admin/complaints', { query })),
+    get: async (id: string): Promise<ComplaintDto> =>
+      normalizeComplaint(await request<unknown>(`/admin/complaints/${id}`)),
+    resolve: async (id: string, payload: ResolveComplaintRequest): Promise<ComplaintDto> =>
+      normalizeComplaint(await request<unknown>(`/admin/complaints/${id}`, { method: 'PUT', body: payload })),
   },
 
   blacklist: {
@@ -400,9 +714,9 @@ export const adminApi = {
 
   subscriptions: {
     list: async (query: AdminSubscriptionsQuery): Promise<PagedResult<SubscriptionDto>> =>
-      normalizeSubscriptions(await request<unknown>('/admin/subscriptions', { query })),
+      normalizeSubscriptions2(await request<unknown>('/admin/subscriptions', { query })),
     plans: async (): Promise<SubscriptionPlanDto[]> =>
-      normalizePlans(await request<unknown>('/admin/plans')),
+      asArray(await request<unknown>('/admin/plans')).map(normalizePlan),
     createPlan: (payload: CreatePlanRequest) =>
       request<SubscriptionPlanDto>('/admin/plans', { method: 'POST', body: payload }),
     updatePlan: (id: string, payload: CreatePlanRequest) =>
@@ -419,38 +733,42 @@ export const adminApi = {
     update: (id: string, payload: UpsertSportRequest) =>
       request<SportDto>(`/admin/sports/${id}`, { method: 'PUT', body: payload }),
     remove: (id: string) => request<void>(`/admin/sports/${id}`, { method: 'DELETE' }),
-    levels: (sportId: string) =>
-      request<SportLevelDto[]>(`/admin/sports/${sportId}/levels`),
-    createLevel: (sportId: string, payload: UpsertSportLevelRequest) =>
-      request<SportLevelDto>(`/admin/sports/${sportId}/levels`, { method: 'POST', body: payload }),
-    updateLevel: (sportId: string, levelId: string, payload: UpsertSportLevelRequest) =>
-      request<SportLevelDto>(`/admin/sports/${sportId}/levels/${levelId}`, { method: 'PUT', body: payload }),
+    levels: async (sportId: string): Promise<SportLevelDto[]> =>
+      normalizeSportLevels(await request<unknown>(`/admin/sports/${sportId}/levels`), sportId),
+    createLevel: async (sportId: string, payload: UpsertSportLevelRequest): Promise<SportLevelDto> =>
+      normalizeSportLevel(await request<unknown>(`/admin/sports/${sportId}/levels`, { method: 'POST', body: payload }), sportId),
+    updateLevel: async (sportId: string, levelId: string, payload: UpsertSportLevelRequest): Promise<SportLevelDto> =>
+      normalizeSportLevel(await request<unknown>(`/admin/sports/${sportId}/levels/${levelId}`, { method: 'PUT', body: payload }), sportId),
     removeLevel: (sportId: string, levelId: string) =>
       request<void>(`/admin/sports/${sportId}/levels/${levelId}`, { method: 'DELETE' }),
   },
 
   cities: {
-    list: async (): Promise<CityDto[]> => normalizeCities(await request<unknown>('/admin/cities')),
-    create: (payload: UpsertCityRequest) => request<CityDto>('/admin/cities', { method: 'POST', body: payload }),
-    update: (id: string, payload: UpsertCityRequest) =>
-      request<CityDto>(`/admin/cities/${id}`, { method: 'PUT', body: payload }),
+    list: async (): Promise<CityDto[]> => asArray(await request<unknown>('/admin/cities')).map(normalizeCity),
+    create: async (payload: UpsertCityRequest): Promise<CityDto> =>
+      normalizeCity(await request<unknown>('/admin/cities', { method: 'POST', body: payload })),
+    update: async (id: string, payload: UpsertCityRequest): Promise<CityDto> =>
+      normalizeCity(await request<unknown>(`/admin/cities/${id}`, { method: 'PUT', body: payload })),
     remove: (id: string) => request<void>(`/admin/cities/${id}`, { method: 'DELETE' }),
   },
 
   venues: {
     list: async (query?: { cityId?: string; search?: string }): Promise<VenueDto[]> =>
-      normalizeVenues(await request<unknown>('/admin/venues', { query })),
-    create: (payload: UpsertVenueRequest) => request<VenueDto>('/admin/venues', { method: 'POST', body: payload }),
-    update: (id: string, payload: UpsertVenueRequest) =>
-      request<VenueDto>(`/admin/venues/${id}`, { method: 'PUT', body: payload }),
+      asArray(await request<unknown>('/admin/venues', { query })).map(normalizeVenue),
+    create: async (payload: UpsertVenueRequest): Promise<VenueDto> =>
+      normalizeVenue(await request<unknown>('/admin/venues', { method: 'POST', body: payload })),
+    update: async (id: string, payload: UpsertVenueRequest): Promise<VenueDto> =>
+      normalizeVenue(await request<unknown>(`/admin/venues/${id}`, { method: 'PUT', body: payload })),
     remove: (id: string) => request<void>(`/admin/venues/${id}`, { method: 'DELETE' }),
   },
 
   notifications: {
     list: async (query: AdminNotificationsQuery): Promise<PagedResult<NotificationDto>> =>
-      normalizeNotifications(await request<unknown>('/admin/notifications', { query })),
-    broadcast: (payload: BroadcastRequest) =>
-      request<{ sentCount: number }>('/admin/notifications/broadcast', { method: 'POST', body: payload }),
+      normalizeAdminNotificationsPage(await request<unknown>('/admin/notifications', { query })),
+    broadcast: async (payload: BroadcastRequest): Promise<{ sentCount: number }> => {
+      const result = asRecord(await request<unknown>('/admin/notifications/broadcast', { method: 'POST', body: payload }));
+      return { sentCount: toNumber(result.recipients ?? result.created ?? result.sentCount) };
+    },
   },
 
   settings: {
@@ -461,7 +779,7 @@ export const adminApi = {
 
   audit: {
     list: async (query: AdminAuditQuery): Promise<PagedResult<AuditLogDto>> =>
-      normalizeAudit(await request<unknown>('/admin/audit', { query })),
+      normalizeAuditPage(await request<unknown>('/admin/audit', { query })),
   },
 };
 

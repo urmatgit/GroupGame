@@ -504,5 +504,6 @@ export interface UpsertVenueRequest {
 }
 
 export interface UpdateSettingsRequest {
-  settings: Record<string, string>;
+  /** Backend contract: массив пар key/value (PUT /api/admin/settings). */
+  settings: Array<{ key: string; value: string }>;
 }

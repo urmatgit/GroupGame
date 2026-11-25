@@ -38,7 +38,11 @@ export function SettingsPage() {
   );
 
   const saveMutation = useMutation({
-    mutationFn: () => adminApi.settings.update({ settings: draft }),
+    // Backend ожидает массив {key,value}; в драфте хранится карта key -> value.
+    mutationFn: () =>
+      adminApi.settings.update({
+        settings: Object.entries(draft).map(([key, value]) => ({ key, value })),
+      }),
     onSuccess: async () => {
       toast.success(ru.pages.settings.saved);
       await queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
