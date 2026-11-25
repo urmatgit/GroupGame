@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  backend:
+    name: Backend (build + tests + migrations)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: groupgame_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore GroupGame.sln
+      - name: Build
+        run: dotnet build GroupGame.sln --no-restore -c Release -p:UseSharedCompilation=false
+      - name: Lint (formatting)
+        run: dotnet format GroupGame.sln --verify-no-changes --no-restore --verbosity minimal
+        continue-on-error: true
+      - name: Unit tests
+        run: dotnet test tests/GroupGame.UnitTests --no-build -c Release --logger "console;verbosity=normal"
+      - name: Integration tests (real PostgreSQL)
+        env:
+          GROUPGAME_TEST_CONNECTION: Host=127.0.0.1;Port=5432;Database=groupgame_test;Username=postgres;Password=postgres
+          ConnectionStrings__Default: Host=127.0.0.1;Port=5432;Database=groupgame_test;Username=postgres;Password=postgres
+          Jwt__SigningKey: ci-only-signing-key-with-enough-length-0123456789
+        run: dotnet test tests/GroupGame.IntegrationTests --no-build -c Release --logger "console;verbosity=normal"
+      - name: Migrations check (no pending model changes)
+        env:
+          ConnectionStrings__Default: Host=127.0.0.1;Port=5432;Database=groupgame_test;Username=postgres;Password=postgres
+        run: dotnet ef migrations has-pending-model-changes -p src/GroupGame.Infrastructure -s src/GroupGame.Api --no-build -c Release
+
+  sqlite-guard:
+    name: Guard — SQLite is forbidden
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if SQLite is referenced anywhere
+        run: |
+          set -e
+          if grep -RIn --include='*.csproj' --include='*.props' --include='*.json' --include='*.cs' \
+               -E 'Sqlite|SQLite|Data Source=' src tests apps docs Directory.Packages.props; then
+            echo 'SQLite is forbidden by the specification'; exit 1
+          fi
+          echo 'OK: no SQLite references'
+
+  admin-web:
+    name: Admin Web (build + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/admin-web/package-lock.json
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm test -- --run
+      - run: npm run build
+
+  mobile:
+    name: Mobile (typecheck + jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci --watchAll=false

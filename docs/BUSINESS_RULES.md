@@ -1,0 +1,99 @@
+# Бизнес-правила Group Game и точки их принудительного применения
+
+Каждое правило реализовано **на сервере**. Наличие/скрытие элемента в UI защитой не считается.
+Формат: правило → где применяется → как проверяется тестом.
+
+## 1. Аккаунт и доступ
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R1 | Регистрация: email уникален (нормализованный), пароль ≥ 8 символов, содержит буквы и цифры | `RegisterHandler` + unique index `Users.NormalizedEmail` | `AuthTests.Register_DuplicateEmail_Returns409` |
+| R2 | Статусы аккаунта `Active/Suspended/Blocked/Deleted`; вход и запись разрешены только `Active` | `LoginHandler`, `JoinGameHandler` (`IAccountGuard`) | `AuthTests.Login_BlockedAccount_Returns403` |
+| R3 | Access token ≤ 15 мин, refresh ≤ 30 дней; refresh хранится только хешем, при обновлении ротируется | `JwtTokenService`, `RefreshTokenHandler` | `AuthTests.Refresh_RotatesAndRevokesOldSession` |
+| R4 | Пароль/refresh-токен никогда не логируются и не возвращаются в списках сессий | DTO не содержат полей, логи без PII | `ArchitectureTests`/ревью |
+| R5 | Список и отзыв активных сессий доступны пользователю; `logout-all` отзывает все | `UserSession` + endpoints `/api/auth/sessions` | `AuthTests.LogoutAll_RevokesEverySession` |
+| R6 | Удаление аккаунта — анонимизация с сохранением минимально необходимых записей | `DeleteMyAccountHandler` | `AuthTests.DeleteAccount_Anonymizes` |
+| R7 | Роли системы: `User`, `Moderator`, `Administrator`; менять роли может только `Administrator` | policy `RequireAdministrator` + `UpdateUserRolesHandler` | `AdminUsersTests.NonAdmin_CannotChangeRoles_403` |
+
+## 2. Игры: создание и жизненный цикл
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R8 | Создание игры требует entitlement `CREATE_GAME` (Premium) — прямой API-вызов без права возвращает 403 | `CreateGameHandler` → `IEntitlementService.EnsureEntitlementAsync` | `GamesTests.CreateGame_WithoutEntitlement_403`, `..._WithPremium_201` |
+| R9 | `OrganizerId` берётся только из JWT, из тела запроса игнорируется | `CreateGameHandler` | `GamesTests.CreateGame_IgnoresOrganizerIdFromBody` |
+| R10 | Статус набора (`Open/Full`) и число свободных мест рассчитывает сервер | `Game.CalculateStatus`, агрегаты в DTO | `GameRulesTests.CalculateStatus_*` |
+| R11 | Существенные изменения (время/место/цена) пишут `GameHistory` и уведомляют участников | `UpdateGameHandler` | `GamesTests.UpdateGame_WritesHistoryAndNotifies` |
+| R12 | Отмена игры: статус `Cancelled`, набор закрыт, история сохранена, уведомлены main + waitlist | `CancelGameHandler` | `GamesTests.CancelGame_NotifiesAllParticipants` |
+| R13 | Статусы `InProgress/Completed` выставляются сервером по времени (фоновая задача), клиент их не задаёт | `GameStatusJob` | `JobsTests.GameStatusTransitions` |
+
+## 3. Участие и резервная очередь (критично)
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R14 | Первые `MaxPlayers` допустимых участников → `Main`; следующие → `Waitlist` с FIFO `QueuePosition` | `JoinGameHandler` + `ParticipationRules` | `JoinTests.FirstN_AreMain_RestAreWaitlist` |
+| R15 | Один пользователь — одно участие на игру (повторный join → 409) | unique `(GameId, UserId)` + handler | `JoinTests.DuplicateJoin_409` |
+| R16 | Нельзя одновременно быть в `Main` и `Waitlist` | единственная строка участия на пару | `JoinTests.NoDuplicateRows` |
+| R17 | Запись в `Cancelled/Completed/InProgress` игру или после начала → 422 | `Game.AcceptsParticipants` | `JoinTests.JoinCancelled_422` |
+| R18 | Участник личного blacklist организатора не может записаться и попасть в резерв → 403 | `JoinGameHandler` | `JoinTests.Blacklisted_403` |
+| R19 | При освобождении места первый по очереди переводится в `Main` **ровно один раз**, даже при конкурентных запросах | транзакция + `pg_advisory_xact_lock` + `SelectNextForPromotion` | `LeaveTests.ConcurrentLeave_SinglePromotion` |
+| R20 | Одновременные запросы за последнее место: ровно один `Main`, остальные `Waitlist` | advisory lock + unique index | `ConcurrencyTests.LastSlot_OnlyOneMain` |
+| R21 | После продвижения/отмены позиции очереди пересчитываются (1..N без дыр) | `NormalizeQueuePositions` | `ParticipationRulesTests.NormalizeQueue` |
+| R22 | Каждое изменение участия пишется в `GameParticipantHistory` с временем | handlers Join/Leave/Promote/Remove | `JoinTests.WritesHistory` |
+| R23 | Пользователь из blacklist пропускается при автопродвижении | `SelectNextForPromotion(blockedIds)` | `ParticipationRulesTests.SkipBlocked` |
+
+## 4. Отмена участия
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R24 | Самостоятельная отмена не позднее чем за `CancellationDeadlineHours` (по умолчанию 3 ч, значение из настроек/игры) | `LeaveGameHandler` | `LeaveTests.AfterDeadline_422` |
+| R25 | После дедлайна отменить может организатор/администратор с указанием причины (`force`), факт поздней отмены фиксируется (`IsLateCancellation`) | `LeaveGameHandler` | `LeaveTests.OrganizerForceCancel_Allowed` |
+| R26 | Правило продвижения после поздней отмены параметризуемо; по умолчанию место передаётся первому из резерва до начала игры | настройка + `PromoteFromWaitlistHandler` | `LeaveTests.LateCancel_PromotesByDefault` |
+
+## 5. Посещаемость и рейтинги
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R27 | Отметки `Attended/NoShow/Excused` ставит только организатор (или админ), только после `Completed` | `MarkAttendanceHandler` | `AttendanceTests.*` |
+| R28 | Хранится `GameId, UserId, MarkedByUserId, Status, MarkedAt` | сущность `GameAttendance` + unique `(GameId,UserId)` | `AttendanceTests.Upsert` |
+| R29 | Показатели посещаемости/неявок в профиле; порог ограничений настраивается, а не зашит | `AttendanceSummaryHandler` + `SystemSettingKeys.NoShowLimitPerMonth` | `AttendanceTests.Summary` |
+| R30 | Оценивать может только подтверждённый участник игры (по посещаемости), не себя, не повторно | `CreateRatingsHandler` + unique `(GameId,FromUserId,ToUserId)` | `RatingsTests.*` |
+| R31 | Оценки 1–5, отзыв необязателен; оценки скрыты до раскрытия (по умолчанию 48 ч, настройка) | `Rating.IsVisible/VisibleAt`, `Game.RatingsAreOpen` | `RatingRulesTests.Window` |
+
+## 6. Blacklist, жалобы, модерация
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R32 | Организатор ведёт личный blacklist (дата + необязательная причина), может снять блокировку | endpoints `/api/blacklist` | `BlacklistTests.*` |
+| R33 | Глобальную блокировку выполняют `Moderator/Administrator`; решение фиксируется в `ModerationAction` | `ResolveComplaintHandler` | `ModerationTests.*` |
+| R34 | Жалобы: категории `NoShow/Insult/AggressiveBehavior/Fraud/InappropriateContent/Other`, статусы `New/InReview/Resolved/Rejected` | `Complaint` + endpoints | `ComplaintTests.*` |
+| R35 | Все действия модерации/администрирования пишутся в `AuditLog` | `IAuditLogger` во всех админ-хендлерах | `AuditTests.AdminAction_IsAudited` |
+
+## 7. Подписки и права
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R36 | Права не сводятся к флагу `IsPremium`: `SubscriptionPlan`, `Subscription`, `Entitlement`, `PlanEntitlement`, `SubscriptionUsage` | модель БД + `IEntitlementService` | `EntitlementTests.*` |
+| R37 | На каждом защищённом действии право проверяется на сервере | `EnsureEntitlementAsync` в handler'ах | `GamesTests.CreateGame_WithoutEntitlement_403` |
+| R38 | Free: просмотр/поиск/запись/отмена в рамках правил. Premium: создание игр и доп. функции | сиды планов + handler'ы | `EntitlementTests.Free_CannotCreateGame` |
+| R39 | Платёжные callback идемпотентны, привязка к провайдеру (`Manual/GooglePlay/Apple/Web`) | `BillingWebhookHandler` | `BillingTests.Webhook_Idempotent` |
+
+## 8. Уведомления
+
+| # | Правило | Где применяется | Тест |
+|---|---|---|---|
+| R40 | In-app уведомления обязательны для событий: запись, резерв, продвижение, отмена игры, изменения, напоминания 24/3 ч, открытие оценок, подписка, модерация | `INotificationService` вызывается из handlers/jobs | `NotificationTests.*` |
+| R41 | Push отправляется асинхронно, с ретраями; учитываются пользовательские настройки по типам | `NotificationPreference` + Quartz job | `NotificationTests.RetryAndPreferences` |
+| R42 | Пользователь может отключить push/e-mail по типам, не теряя in-app | `/api/notification-preferences` | `NotificationTests.Preferences` |
+
+## 9. Безопасность и приватность (сквозные)
+
+| # | Правило | Где применяется |
+|---|---|---|
+| R43 | Клиент не может прислать роль, цену, статус подписки, любое расчётное поле как истину | DTO не содержат этих полей для записи |
+| R44 | Валидация всех входных данных (FluentValidation), ограничение размера/типа файлов | `ApiExceptionHandler` → 400 |
+| R45 | HTTPS, CORS по списку доменов, rate limiting, защита от brute force | `ServiceRegistration` |
+| R46 | Секреты только из окружения; `.env.example` без значений; `.local/` в `.gitignore` | репозиторий |
+| R47 | Запрет SQLite на любом уровне | `ArchitectureTests.NoSqlite` |
+| R48 | Часовые пояса: хранение UTC, расчёт локального времени и DST-safe генерация | `RecurrenceRules`, DTO `startLocal` |
+| R49 | Пагинация, фильтрация и сортировка выполняются на сервере (в SQL) | handlers каталога |
+| R50 | Миграции EF Core в репозитории, схема разворачивается с нуля | `dotnet ef database update` |

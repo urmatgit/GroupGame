@@ -1,0 +1,93 @@
+# Тестирование Group Game
+
+## Принципы
+
+1. **Реальная PostgreSQL.** Интеграционные тесты работают с настоящим PostgreSQL (`groupgame_test`),
+   а не с in-memory провайдером. SQLite запрещён ТЗ и проверяется отдельным тестом.
+2. **Изоляция.** Каждый тест получает чистую схему/данные: фабрика применяет миграции и очищает
+   таблицы (`TRUNCATE ... RESTART IDENTITY CASCADE`) перед тестом.
+3. **Бизнес-правила проверяются через API**, а не через внутренние методы: тест не может «обойти»
+   проверку прав, если она реализована на сервере.
+4. **Конкурентность — обязательный класс тестов.** Критичные сценарии (последнее место в основном
+   списке, одновременные отмены, генерация шаблонов) проверяются параллельными запросами.
+
+## Уровни
+
+| Уровень | Проект | Что проверяет | Скорость |
+|---|---|---|---|
+| Unit | `tests/GroupGame.UnitTests` | доменные правила, валидаторы, форматтеры, мапперы | миллисекунды |
+| Integration | `tests/GroupGame.IntegrationTests` | endpoint'ы, авторизация, транзакции, БД | секунды |
+| Smoke | `scripts/smoke.ps1` | сквозные сценарии по живому API | секунды |
+| Frontend unit | `apps/admin-web` (vitest), `apps/mobile` (jest) | логика API-слоя, роут-гарды, мапперы, форматтеры | миллисекунды |
+| Architecture | `tests/GroupGame.IntegrationTests/ArchitectureTests.cs` | запрет SQLite, чистота Domain, отсутствие БД в клиентах | миллисекунды |
+
+## Обязательные сценарии (критерии приёмки ТЗ §25)
+
+| # | Сценарий | Где |
+|---|---|---|
+| A1 | Регистрация → вход → refresh (ротация) → выход | `IntegrationTests/Auth` |
+| A2 | Создание игры без entitlement → 403; с Premium → 201 | `IntegrationTests/Games` |
+| A3 | Заполнение основного списка → следующий участник в резерв с корректной позицией | `IntegrationTests/Games` |
+| A4 | 10 параллельных join за последнее место → ровно один `Main` | `IntegrationTests/Games/ConcurrencyTests` |
+| A5 | Отмена участника → ровно одно продвижение из резерва | `IntegrationTests/Games` |
+| A6 | Конкурентные отмены не создают дублей в основном списке | `IntegrationTests/Games/ConcurrencyTests` |
+| A7 | Запись в отменённую/завершённую игру, дубль участия, blacklist → запрещены | `IntegrationTests/Games` |
+| A8 | Изменения игры и продвижение очереди отражаются в истории и уведомлениях | `IntegrationTests/Games` |
+| A9 | Шаблон: повторная генерация не создаёт дублей | `IntegrationTests/Games/Templates` |
+| A10 | Миграции разворачивают схему с нуля; SQLite отсутствует | CI + `ArchitectureTests` |
+| A11 | Роли админ-панели: модератор не может менять роли, администратор может | `IntegrationTests/Auth`/`Admin` |
+| A12 | Посещаемость и рейтинги: только организатор после завершения, только участники | `IntegrationTests/Games` |
+
+## Запуск
+
+```powershell
+# подготовка БД (один раз)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
+
+# все тесты
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
+
+# только unit / только integration
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Unit
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Integration
+
+# фильтр по имени
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Integration -Filter "FullyQualifiedName~JoinGame"
+
+# сквозной smoke по живому API (сам поднимает API при необходимости)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1
+```
+
+Переменная `GROUPGAME_TEST_CONNECTION` задаёт тестовую БД (по умолчанию
+`Host=127.0.0.1;Port=55432;Database=groupgame_test;Username=postgres;Password=postgres`).
+
+## Добавление теста
+
+```csharp
+public sealed class JoinGameTests : ApiTestBase
+{
+    [Fact]
+    public async Task Join_WhenFull_PutsUserInWaitlist()
+    {
+        var organizer = await RegisterOrganizerWithPremiumAsync();
+        var game = await CreateGameAsync(organizer, maxPlayers: 1);
+        var player = await RegisterPlayerAsync();
+
+        var response = await Client.PostAsync($"/api/games/{game.Id}/join", null, player.Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var participation = await response.ReadAsAsync<ParticipationDto>();
+        participation.Status.Should().Be("Waitlist");
+        participation.QueuePosition.Should().Be(1);
+    }
+}
+```
+
+Инфраструктура (`GroupGameApiFactory`, `ApiTestBase`) находится в
+`tests/GroupGame.IntegrationTests/Harness`.
+
+## CI
+
+`.github/workflows/ci.yml` поднимает PostgreSQL-сервис и выполняет:
+restore → build → unit-тесты → integration-тесты → проверку отсутствия pending-миграций →
+`npm ci/build/test` для admin-web → `tsc`/`jest` для mobile → guard «SQLite запрещён».

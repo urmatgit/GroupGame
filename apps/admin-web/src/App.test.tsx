@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { App } from '@/App';
+import { AuthProvider } from '@/auth/AuthContext';
+import { ToastProvider } from '@/components/ui/Toast';
+import { ru } from '@/i18n';
+
+function renderApp(path: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('App: маршрутизация и экран входа', () => {
+  it('без сессии открывает экран входа вместо дашборда', async () => {
+    renderApp('/');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: ru.auth.title })).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText(ru.auth.email)).toBeInTheDocument();
+  });
+
+  it('показывает демо-доступы на экране входа', async () => {
+    renderApp('/login');
+    await waitFor(() => {
+      expect(screen.getByText(ru.auth.demoTitle)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/admin@groupgame\.local/)).toBeInTheDocument();
+  });
+});

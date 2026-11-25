@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+.expo-home/
+dist/
+web-build/
+coverage/
+*.log
+npm-debug.*
+.env
+.env.local
+.DS_Store

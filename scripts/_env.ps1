@@ -1,0 +1,31 @@
+# Shared environment for local (DSH sandbox) development of Group Game.
+# Dot-source this file from other scripts:  . (Join-Path $PSScriptRoot '_env.ps1')
+
+$script:RepoRoot = Split-Path -Parent $PSScriptRoot
+if (-not $script:RepoRoot) { $script:RepoRoot = 'C:\Git\My\GroupGame' }
+
+$env:DOTNET_CLI_HOME = Join-Path $script:RepoRoot '.dotnet-home'
+$env:NUGET_PACKAGES  = Join-Path $script:RepoRoot '.nuget-packages'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_NOLOGO = '1'
+$env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
+$env:MSBUILDDISABLENODEREUSE = '1'
+$env:DOTNET_CLI_USE_MSBUILD_SERVER = '0'
+
+# Corporate proxy: keep credentials out of the repository. The file is git-ignored.
+$proxyFile = Join-Path $script:RepoRoot '.local\proxy.env'
+if (Test-Path $proxyFile) {
+    Get-Content $proxyFile | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*#' } | ForEach-Object {
+        $name, $value = $_ -split '=', 2
+        if (-not [Environment]::GetEnvironmentVariable($name.Trim())) {
+            [Environment]::SetEnvironmentVariable($name.Trim(), $value.Trim())
+        }
+    }
+}
+
+if (-not $env:NO_PROXY) { $env:NO_PROXY = 'localhost,127.0.0.1,::1,[::1]' }
+
+# Local development PostgreSQL instance (started by scripts/db.ps1).
+$env:GROUPGAME_DEV_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGameBase;Username=postgres;Password=IamAdmin1'
+$env:GROUPGAME_TEST_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGame_test;Username=postgres;Password=IamAdmin1'
+$env:ASPNETCORE_ENVIRONMENT = 'Development'

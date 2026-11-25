@@ -1,0 +1,20 @@
+using FluentValidation;
+
+namespace GroupGame.Application.Features.Subscriptions;
+
+public sealed class CheckoutRequestValidator : AbstractValidator<CheckoutRequest>
+{
+    public CheckoutRequestValidator()
+    {
+        RuleFor(x => x.PlanCode)
+            .NotEmpty().WithMessage("Код тарифа обязателен.")
+            .MaximumLength(64).WithMessage("Код тарифа не должен превышать 64 символа.")
+            .Matches("^[a-z0-9][a-z0-9_-]*$").WithMessage("Код тарифа содержит недопустимые символы.");
+    }
+}
+
+public sealed class CancelSubscriptionRequestValidator : AbstractValidator<CancelSubscriptionRequest>
+{
+    public CancelSubscriptionRequestValidator() =>
+        RuleFor(x => x.Reason).MaximumLength(500).WithMessage("Причина не должна превышать 500 символов.");
+}

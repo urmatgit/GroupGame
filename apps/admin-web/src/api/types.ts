@@ -1,0 +1,508 @@
+/**
+ * DTO-типы REST-контракта Group Game (docs/API.md).
+ * Единственное место, где описаны серверные структуры. Все запросы идут через src/api/client.ts.
+ */
+
+// ---------- Общие ----------
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  errors?: Record<string, string[]>;
+  traceId?: string;
+}
+
+export type Role = 'User' | 'Moderator' | 'Administrator';
+export type AccountStatus = 'Active' | 'Suspended' | 'Blocked';
+
+export interface UserDto {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  photoUrl: string | null;
+  cityId: string | null;
+  cityName: string | null;
+  accountStatus: AccountStatus;
+  roles: Role[];
+  preferredLanguage: string;
+  emailConfirmed: boolean;
+  createdAt: string;
+  attendanceRate: number;
+  noShowCount: number;
+  gamesPlayed: number;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: UserDto;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UserSessionDto {
+  id: string;
+  deviceName: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastSeenAt: string | null;
+  expiresAt: string;
+  isCurrent: boolean;
+}
+
+// ---------- Справочники ----------
+
+export interface EntitlementDto {
+  code: string;
+  name: string;
+  description?: string | null;
+  limitValue?: number | null;
+  period?: 'Day' | 'Week' | 'Month' | 'Year' | 'Lifetime' | null;
+}
+
+export interface SportLevelDto {
+  id: string;
+  sportId: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface SportDto {
+  id: string;
+  code: string;
+  name: string;
+  isActive: boolean;
+  levels?: SportLevelDto[];
+  levelsCount?: number;
+}
+
+export interface CityDto {
+  id: string;
+  name: string;
+  countryCode: string;
+  timeZoneId: string;
+  isActive: boolean;
+  venuesCount?: number;
+}
+
+export interface VenueDto {
+  id: string;
+  cityId: string;
+  cityName?: string | null;
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  description?: string | null;
+  isActive: boolean;
+}
+
+// ---------- Игры и шаблоны ----------
+
+export type GameStatus = 'Draft' | 'Open' | 'Full' | 'InProgress' | 'Completed' | 'Cancelled';
+export type GameVisibility = 'Public' | 'Unlisted' | 'Private';
+export type ParticipationStatus = 'Main' | 'Waitlist' | 'Cancelled' | 'Removed';
+export type Currency = 'RUB' | 'USD' | 'EUR';
+
+export interface GameOrganizerDto {
+  id: string;
+  displayName: string;
+  photoUrl: string | null;
+  rating: number;
+  ratingCount: number;
+}
+
+export interface GameDto {
+  id: string;
+  name: string;
+  sportId: string;
+  sportName: string;
+  levelId: string | null;
+  levelName: string | null;
+  venueId: string | null;
+  venueName: string | null;
+  address: string | null;
+  cityId: string | null;
+  cityName: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  startDateTimeUtc: string;
+  endDateTimeUtc: string;
+  timeZoneId: string;
+  startLocal: string;
+  durationMinutes: number;
+  maxPlayers: number;
+  occupiedPlaces: number;
+  waitlistCount: number;
+  freePlaces: number;
+  priceAmount: number;
+  currency: Currency;
+  description: string | null;
+  rules: string | null;
+  visibility: GameVisibility;
+  status: GameStatus;
+  organizer: GameOrganizerDto;
+  cancellationDeadlineHours: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GameParticipantDto {
+  userId: string;
+  displayName: string;
+  email?: string | null;
+  photoUrl: string | null;
+  status: ParticipationStatus;
+  queuePosition: number | null;
+  joinedAt: string;
+  attendance?: 'Attended' | 'NoShow' | 'Excused' | 'Unknown';
+  rating?: number | null;
+}
+
+export interface GameParticipantsDto {
+  main: GameParticipantDto[];
+  waitlist: GameParticipantDto[];
+}
+
+export interface GameHistoryEntryDto {
+  id: string;
+  action: string;
+  field?: string | null;
+  oldValue?: string | null;
+  newValue?: string | null;
+  changedByName?: string | null;
+  createdAt: string;
+}
+
+export type TemplateStatus = 'Active' | 'Paused' | 'Archived';
+export type RecurrenceType = 'Daily' | 'Weekly' | 'SelectedDays';
+
+export interface GameTemplateDto {
+  id: string;
+  name: string;
+  sportId: string;
+  sportName?: string | null;
+  venueId: string | null;
+  venueName?: string | null;
+  levelId: string | null;
+  levelName?: string | null;
+  durationMinutes: number;
+  startTimeLocal: string;
+  recurrence: RecurrenceType;
+  daysOfWeek: number[];
+  startDate: string;
+  endDate: string | null;
+  occurrences: number | null;
+  maxPlayers: number;
+  priceAmount: number;
+  currency: Currency;
+  timeZoneId: string;
+  status: TemplateStatus;
+  generatedCount: number;
+  nextOccurrenceUtc: string | null;
+  organizerId?: string | null;
+  organizerName?: string | null;
+}
+
+// ---------- Жалобы и блокировки ----------
+
+export type ComplaintTargetType = 'User' | 'Game';
+export type ComplaintCategory =
+  | 'NoShow'
+  | 'Insult'
+  | 'AggressiveBehavior'
+  | 'Fraud'
+  | 'InappropriateContent'
+  | 'Other';
+export type ComplaintStatus = 'New' | 'InReview' | 'Resolved' | 'Rejected';
+export type ComplaintResolution =
+  | 'Warning'
+  | 'Restriction'
+  | 'TemporaryBlock'
+  | 'PermanentBlock'
+  | 'GameCancelled'
+  | 'None';
+
+export interface ComplaintDto {
+  id: string;
+  targetType: ComplaintTargetType;
+  targetUserId: string | null;
+  targetUserName: string | null;
+  targetGameId: string | null;
+  targetGameName: string | null;
+  category: ComplaintCategory;
+  status: ComplaintStatus;
+  description: string;
+  reporterUserId: string;
+  reporterUserName: string | null;
+  resolution: ComplaintResolution | null;
+  resolutionNote: string | null;
+  moderatorId?: string | null;
+  moderatorName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface BlacklistEntryDto {
+  id: string;
+  blockedUserId: string;
+  blockedUserName: string;
+  blockedUserEmail: string;
+  reason: string | null;
+  organizerId?: string | null;
+  organizerName?: string | null;
+  createdAt: string;
+  endsAt: string | null;
+  isActive: boolean;
+}
+
+// ---------- Подписки ----------
+
+export type BillingPeriod = 'Month' | 'Year';
+export type SubscriptionStatus = 'Active' | 'Cancelled' | 'Expired' | 'Trial';
+
+export interface SubscriptionPlanDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  priceAmount: number;
+  currency: Currency;
+  billingPeriod: BillingPeriod;
+  isActive: boolean;
+  entitlements: EntitlementDto[];
+}
+
+export interface SubscriptionDto {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  planCode: string;
+  planName: string;
+  status: SubscriptionStatus;
+  startedAt: string;
+  endsAt: string | null;
+  autoRenew: boolean;
+  priceAmount: number;
+  currency: Currency;
+}
+
+// ---------- Уведомления ----------
+
+export type NotificationType =
+  | 'JoinConfirmed'
+  | 'WaitlistJoined'
+  | 'PromotedFromWaitlist'
+  | 'GameCancelled'
+  | 'GameChanged'
+  | 'Reminder24h'
+  | 'Reminder3h'
+  | 'RatingsOpen'
+  | 'NewRating'
+  | 'SubscriptionChanged'
+  | 'ModerationAction'
+  | 'ComplaintResolved'
+  | 'GameFull'
+  | 'Broadcast';
+
+export interface NotificationDto {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  createdAt: string;
+  isRead: boolean;
+  userId?: string | null;
+  userName?: string | null;
+}
+
+export interface BroadcastRequest {
+  userIds?: string[] | null;
+  role?: Role | null;
+  type: NotificationType;
+  title: string;
+  message: string;
+}
+
+// ---------- Настройки, аудит, статистика ----------
+
+export interface SystemSettingDto {
+  key: string;
+  value: string;
+  description: string | null;
+  updatedAt: string | null;
+}
+
+export interface AuditLogDto {
+  id: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  details: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface DashboardTrendPointDto {
+  date: string;
+  users: number;
+  games: number;
+  complaints: number;
+}
+
+export interface DashboardDto {
+  users: {
+    total: number;
+    active: number;
+    blocked: number;
+    newLast30Days: number;
+  };
+  games: {
+    total: number;
+    open: number;
+    completed: number;
+    cancelled: number;
+    createdLast30Days: number;
+  };
+  complaints: {
+    total: number;
+    new: number;
+    inReview: number;
+    resolved: number;
+  };
+  subscriptions: {
+    active: number;
+    total: number;
+    mrr: number;
+  };
+  trends: DashboardTrendPointDto[];
+}
+
+export interface StatsSeriesPointDto {
+  period: string;
+  users: number;
+  games: number;
+  complaints: number;
+  revenue: number;
+}
+
+export interface StatsDto {
+  from: string;
+  to: string;
+  groupBy: 'day' | 'week';
+  totals: {
+    newUsers: number;
+    gamesCreated: number;
+    gamesCompleted: number;
+    complaints: number;
+    revenue: number;
+  };
+  series: StatsSeriesPointDto[];
+}
+
+// ---------- Админ-карточка пользователя ----------
+
+export interface AdminUserDetailsDto {
+  user: UserDto;
+  sessions: UserSessionDto[];
+  subscription: SubscriptionDto | null;
+  games: GameDto[];
+  complaints: ComplaintDto[];
+  blacklist: BlacklistEntryDto[];
+  stats: {
+    gamesPlayed: number;
+    gamesOrganized: number;
+    attendanceRate: number;
+    noShowCount: number;
+  };
+}
+
+// ---------- Полу-инвентарные payload'ы ----------
+
+export interface CancelGameRequest {
+  reason: string;
+}
+
+export interface UpdateUserStatusRequest {
+  status: AccountStatus;
+  reason: string;
+}
+
+export interface UpdateUserRolesRequest {
+  roles: Role[];
+}
+
+export interface ResolveComplaintRequest {
+  status: Exclude<ComplaintStatus, 'New'>;
+  resolution: ComplaintResolution;
+  resolutionNote: string;
+}
+
+export interface CreatePlanRequest {
+  code: string;
+  name: string;
+  description: string | null;
+  priceAmount: number;
+  currency: Currency;
+  billingPeriod: BillingPeriod;
+  isActive: boolean;
+}
+
+export interface UpdatePlanEntitlementsRequest {
+  entitlements: Array<{ code: string; limitValue: number | null }>;
+}
+
+export interface UpsertSportRequest {
+  code: string;
+  name: string;
+  isActive: boolean;
+}
+
+export interface UpsertSportLevelRequest {
+  code: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface UpsertCityRequest {
+  name: string;
+  countryCode: string;
+  timeZoneId: string;
+  isActive: boolean;
+}
+
+export interface UpsertVenueRequest {
+  cityId: string;
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  description: string | null;
+  isActive: boolean;
+}
+
+export interface UpdateSettingsRequest {
+  settings: Record<string, string>;
+}

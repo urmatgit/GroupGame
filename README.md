@@ -1,0 +1,267 @@
+# Group Game
+
+Платформа для поиска, создания и организации групповых спортивных игр (первый спорт — волейбол).
+Реализация технического задания `Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v3.md` (ТЗ v3.0):
+backend на ASP.NET Core (.NET 10) + PostgreSQL, веб-панель администратора на React + TypeScript,
+мобильное приложение React Native + Expo, автотесты на xUnit.
+
+| Компонент | Технологии | Папка |
+|---|---|---|
+| Backend REST API | ASP.NET Core 10, EF Core, PostgreSQL 16, Quartz.NET, JWT | [`src/`](src) |
+| Панель администратора | React 19, TypeScript, Vite, React Query, Recharts | [`apps/admin-web/`](apps/admin-web) |
+| Мобильное приложение | React Native, Expo, TypeScript, React Query | [`apps/mobile/`](apps/mobile) |
+| Тесты | xUnit (unit + integration с реальной PostgreSQL) | [`tests/`](tests) |
+
+## Содержание
+
+- [Быстрый старт](#быстрый-старт)
+- [Демо-доступы](#демо-доступы)
+- [Что реализовано](#что-реализовано)
+- [Архитектура и документация](#архитектура-и-документация)
+- [Тесты и качество](#тесты-и-качество)
+- [Структура репозитория](#структура-репозитория)
+- [Ограничения и следующий этап](#ограничения-и-следующий-этап)
+
+## Быстрый старт
+
+### 0. Требования
+
+- .NET SDK 10 (закреплён `global.json`, версия 10.0.401)
+- Node.js 20+ (проверено на 24), npm
+- PostgreSQL 14+ (в репозитории есть `docker-compose.yml`; для этой машины — локальный кластер)
+- Windows PowerShell 5.1 или PowerShell 7 (команды ниже — для Windows; на Linux/macOS замените
+  `powershell -File scripts\x.ps1` на `pwsh scripts/x.ps1`)
+
+### 1. База данных
+
+Рабочее окружение этой машины — локальная служба PostgreSQL 14 на `localhost:5432`:
+база приложения `GroupeGameBase`, база интеграционных тестов `GroupeGame_test`
+(параметры уже прописаны в `src/GroupGame.Api/appsettings*.json`, `scripts/_env.ps1`
+и в `tests/GroupGame.IntegrationTests/Harness/TestDatabase.cs`).
+
+**Вариант A — уже установленный PostgreSQL (текущая конфигурация):**
+
+```powershell
+# базы создаются автоматически при первом старте API / первом прогоне тестов;
+# вручную можно так:
+#   CREATE DATABASE "GroupeGameBase"; CREATE DATABASE "GroupeGame_test";
+# строка подключения: Host=127.0.0.1;Port=5432;Database=GroupeGameBase;Username=postgres;Password=...
+```
+
+**Вариант B — Docker (для другой машины/CI):**
+
+```powershell
+copy .env.example .env      # укажите POSTGRES_* и ConnectionStrings__Default
+docker compose up -d
+```
+
+**Вариант C — свой кластер без службы PostgreSQL:**
+
+```powershell
+# инициализирует кластер в .local/pgdata на порту 55432 и создаёт groupgame_dev/groupgame_test
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
+```
+
+Строка подключения читается из `ConnectionStrings__Default` (переменная окружения имеет приоритет
+над `appsettings*.json`); шаблон — `.env.example`. Миграции применяются автоматически при старте
+в Development (`Database:AutoMigrate=true`).
+
+> Локальные dev-параметры БД лежат в `appsettings.Development.json` (только для этой машины).
+> Для staging/production строка подключения и `Jwt__SigningKey` задаются переменными окружения
+> или secret manager — в репозиторий они не попадают.
+
+### 2. Backend
+
+```powershell
+# сборка
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
+
+# миграции (обычно применяются автоматически при старте в Development)
+dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api
+
+# запуск API
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
+```
+
+API: <http://127.0.0.1:5080>, интерактивная документация — <http://127.0.0.1:5080/scalar>,
+OpenAPI — <http://127.0.0.1:5080/openapi/v1.json>, health — `/health` и `/health/ready`.
+В Development база автоматически мигрируется и наполняется демо-данными.
+
+### 3. Веб-панель администратора
+
+```powershell
+cd apps\admin-web
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production-сборка
+npm test           # vitest
+```
+
+Адрес API задаётся переменной `VITE_API_BASE_URL` (по умолчанию `http://127.0.0.1:5080`).
+
+### 4. Мобильное приложение (Expo)
+
+```powershell
+cd apps\mobile
+npm install
+npx expo start     # QR-код для Expo Go / эмулятора
+npm test           # jest
+npx tsc --noEmit   # проверка типов
+```
+
+Адрес API — `EXPO_PUBLIC_API_BASE_URL` (по умолчанию `http://127.0.0.1:5080`;
+для эмулятора Android используйте `http://10.0.2.2:5080`).
+
+### 5. Тесты
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1            # все
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Unit      # только unit
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Integration
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1           # сквозной smoke по живому API
+```
+
+Интеграционные тесты работают с **реальной PostgreSQL** (`groupgame_test`), SQLite не используется
+нигде (проверяется тестом `ArchitectureTests`).
+
+## Демо-доступы
+
+| Роль | E-mail | Пароль |
+|---|---|---|
+| Администратор | `admin@groupgame.local` | `Admin123!` |
+| Модератор | `moderator@groupgame.local` | `Moderator123!` |
+| Организатор (Premium) | `player1@groupgame.local` | `Player123!` |
+| Игроки | `player2@groupgame.local` … `player6@groupgame.local` | `Player123!` |
+
+Демо-данные: 3 вида спорта с уровнями, 2 города, 4 площадки, тарифы Free/Premium,
+6 игр (Open / Full с резервом / Completed с оценками / Cancelled), уведомления,
+2 жалобы (New и Resolved), запись личного blacklist и записи AuditLog для админ-панели.
+
+## Что реализовано
+
+**Аутентификация и профиль.** Регистрация, вход, refresh с ротацией, выход из сессии и со всех
+устройств, восстановление пароля, подтверждение e-mail, список активных сессий, профиль с видами
+спорта и уровнями, публичный профиль, показатели посещаемости, удаление аккаунта (анонимизация).
+JWT access 15 минут + refresh 30 дней (в БД только хеш), пароли — PBKDF2 через ASP.NET Core Identity.
+
+**Справочники.** Виды спорта, уровни (привязаны к спорту), города, площадки — управляются из
+админ-панели без изменения кода.
+
+**Игры.** Создание/редактирование/отмена, жизненный цикл `Draft → Open ⇄ Full → InProgress →
+Completed / Cancelled`, история изменений, уведомления участникам при существенных изменениях.
+Каталог с фильтрами (город, спорт, уровень, даты, время, цена/бесплатно, свободные места, площадка,
+статус, гео-радиус) и сортировкой в PostgreSQL; сервер сам считает занятость и статус набора.
+
+**Участие и резерв.** Транзакционная запись с `pg_advisory_xact_lock` по игре и уникальным индексом
+`(GameId, UserId)`: первые `MaxPlayers` — основной список, далее FIFO-резерв. При отмене участника
+первый из резерва переводится в основной список **ровно один раз** даже при конкурентных запросах.
+Дедлайн отмены (по умолчанию 3 часа), принудительная отмена организатором, исключение участника,
+ручное продвижение, полная история статусов.
+
+**Повторяющиеся игры.** Шаблоны (ежедневно / еженедельно / выбранные дни), DST-safe генерация
+экземпляров в часовом поясе игры, идемпотентность через уникальный индекс, пауза влияет только на
+будущие экземпляры.
+
+**Посещаемость и рейтинги.** Отметки `Attended/NoShow/Excused` после завершения игры, сводка в
+профиле; оценки 1–5 и отзывы только от подтверждённых участников, запрет самооценки и повторной
+оценки, окно скрытия оценок (по умолчанию 48 часов) настраивается.
+
+**Модерация.** Личный blacklist организатора (нельзя записаться или попасть в резерв), жалобы на
+пользователей и игры, очередь модерации, решения (предупреждение/ограничение/временная и постоянная
+блокировка/отмена игры), `AuditLog` на каждое действие.
+
+**Подписки и права.** Модель `SubscriptionPlan → PlanEntitlement → Entitlement` + `Subscription` и
+`SubscriptionUsage` (лимиты). Права `CREATE_GAME`, `CREATE_RECURRING_GAME`, `ADVANCED_SEARCH`,
+`ADVANCED_STATISTICS` проверяются на сервере при каждом действии. Free: просмотр/поиск/запись;
+Premium: создание и организация игр. Реальные платежи не подключены — архитектура готова к
+Google Play Billing / Apple IAP / web (тестовая активация + webhook-заглушка).
+
+**Уведомления.** In-app уведомления по всем ключевым событиям, настройки по типам и каналам,
+асинхронная отправка push через Expo с ретраями.
+
+**Админ-панель.** Dashboard с метриками и графиками, пользователи (роли, статусы, сессии),
+игры и шаблоны, жалобы, блокировки, подписки и тарифы, справочники, журнал уведомлений и рассылка,
+системные настройки, статистика, AuditLog. Доступ по ролям Moderator/Administrator.
+
+**Фоновые задачи (Quartz.NET).** Генерация экземпляров шаблонов, напоминания за 24 и 3 часа,
+переходы статусов игр, открытие окна рейтингов, доставка push с ретраями.
+Обоснование выбора — [`docs/adr/0001-background-jobs-quartz.md`](docs/adr/0001-background-jobs-quartz.md).
+
+## Архитектура и документация
+
+| Документ | Содержание |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
+| [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
+| [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | ER-диаграмма PostgreSQL (Mermaid) |
+| [`docs/DATABASE.md`](docs/DATABASE.md) | таблицы, ключи, индексы, ограничения, правила удаления |
+| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) | бизнес-правила и точки их принудительного применения |
+| [`docs/openapi.json`](docs/openapi.json) | снимок OpenAPI-контракта для генерации клиентских типов |
+| [`docs/adr/`](docs/adr) | архитектурные решения |
+| [`AGENTS.md`](AGENTS.md) | правила разработки в репозитории |
+
+Принятые технологические решения зафиксированы ТЗ: ASP.NET Core 10, EF Core, **только PostgreSQL**
+(SQLite запрещён на любом уровне), React + TypeScript, React Native + Expo, REST/JSON + OpenAPI,
+JWT + refresh-токены, Quartz.NET для фоновых задач, xUnit для тестов.
+
+## Тесты и качество
+
+- `tests/GroupGame.UnitTests` — доменные правила (очередь, дедлайны, повторы с DST, статусы,
+  валидаторы, entitlements) без БД.
+- `tests/GroupGame.IntegrationTests` — `WebApplicationFactory<Program>` + реальная PostgreSQL:
+  auth-флоу, каталог, entitlement-проверки, конкурентная запись за последнее место, продвижение из
+  резерва, запреты (дубль, blacklist, отменённая игра), идемпотентная генерация шаблонов,
+  посещаемость/рейтинги, модерация, архитектурные ограничения (нет SQLite, чистый Domain).
+- CI — [`.github/workflows/ci.yml`](.github/workflows/ci.yml): restore → build → unit → integration
+  (PostgreSQL-сервис) → проверка отсутствия pending-миграций → сборка admin-web → typecheck/jest mobile
+  → guard «SQLite запрещён».
+
+## Структура репозитория
+
+```
+GroupGame.sln
+Directory.Build.props / Directory.Packages.props    # net10.0, закреплённые версии пакетов
+src/
+  GroupGame.Domain/         сущности, enum'ы, бизнес-правила (без зависимостей)
+  GroupGame.Application/    абстракции, DTO, валидаторы, use-case handlers
+  GroupGame.Infrastructure/ EF Core, миграции, JWT, пароли, push, Quartz
+  GroupGame.Api/            Program.cs, endpoints, middleware, OpenAPI, seed
+tests/
+  GroupGame.UnitTests/
+  GroupGame.IntegrationTests/
+apps/
+  admin-web/                React + TypeScript + Vite
+  mobile/                   React Native + Expo
+docs/                       архитектура, ER, API, правила, ADR
+scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1, export-openapi.ps1
+```
+
+## Результаты проверки (актуальные)
+
+| Проверка | Результат |
+|---|---|
+| Сборка решения (`dotnet build`, .NET 10) | 0 ошибок, 0 предупреждений |
+| Unit-тесты backend (`tests/GroupGame.UnitTests`) | **328 / 328** зелёные |
+| Integration-тесты (`tests/GroupGame.IntegrationTests`, реальная PostgreSQL) | **209 / 209** зелёные |
+| Сквозной smoke по живому API (`scripts/smoke.ps1`) | **19 / 19** шагов PASS |
+| Admin Web: `npm run build` + `npm test` | сборка OK, **49 / 49** тестов |
+| Mobile: `npx tsc --noEmit` + `npm test` | типы без ошибок, **42 / 42** тестов |
+| OpenAPI | 89 путей, снимок в `docs/openapi.json` |
+| Схема БД | миграция `InitialCreate`, 31 таблица + `__EFMigrationsHistory` |
+| Проверено вживую | логин admin/модератор/игрок, каталог, создание игры, join/leave/резерв, отмена, уведомления, админ-разделы, блокировки, жалобы, аудит |
+
+Проверенные вживую сценарии (smoke): вход, каталог с пагинацией, создание игры с Premium,
+карточка игры, запись `Main`, повторная запись → `409 ALREADY_JOINED`, отмена участия,
+список участников, уведомления, админ-дашборд и пользователи, создание игры без entitlement → `403`,
+отмена игры организатором, запись в отменённую игру → `422 GAME_NOT_JOINABLE`, выход (`logout`).
+## Ограничения и следующий этап
+
+- Реальные платежи (Google Play Billing, Apple IAP, web) не подключены: в MVP тарифы и подписки
+  администрируются/активируются тестовым checkout, точки интеграции (`Provider`, `ExternalId`,
+  webhook, `SubscriptionUsage`) уже в модели.
+- Push-уведомления в локальном окружении работают в режиме no-op без `Push__ExpoAccessToken`;
+  in-app уведомления полностью функциональны.
+- Горизонтальное масштабирование фоновых задач потребует перевода Quartz на `AdoJobStore`
+  (PostgreSQL) — код задач не меняется.
+- Телефон/OTP-аутентификация предусмотрена архитектурно (поле `PhoneNumber`, отдельные токены), но
+  не включена в MVP.

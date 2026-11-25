@@ -1,0 +1,215 @@
+# Group Game API — контракт REST/JSON
+
+Базовая точка: `/api`. Кодировка JSON — camelCase, enum'ы — строками, даты — ISO 8601 UTC
+(`2026-11-25T10:00:00Z`), длительности — минутами, деньги — `priceAmount` (decimal) + `currency` (ISO 4217).
+Аутентификация: `Authorization: Bearer <accessToken>`. Идентификаторы — GUID строками.
+
+Документация генерируется автоматически: `GET /openapi/v1.json`, интерактивно — `/scalar`.
+Файл `docs/openapi.json` — снимок контракта для генерации TypeScript-типов (`npm run gen:api`).
+
+## Общие форматы
+
+Пагинированный ответ:
+```json
+{ "items": [], "page": 1, "pageSize": 20, "totalCount": 42, "totalPages": 3 }
+```
+Ошибка (RFC 7807 ProblemDetails):
+```json
+{ "type": "https://httpstatuses.io/409", "title": "SLOT_UNAVAILABLE",
+  "status": 409, "detail": "Место уже занято", "errors": { "field": ["msg"] }, "traceId": "..." }
+```
+Коды ошибок (`title`): `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `FORBIDDEN` 403,
+`NOT_FOUND` 404, `CONFLICT`/`SLOT_UNAVAILABLE`/`ALREADY_JOINED`/`BLACKLISTED`/`CANCELLATION_DEADLINE_PASSED`
+409/422, `ENTITLEMENT_REQUIRED` 403, `RATE_LIMITED` 429, `GAME_NOT_JOINABLE` 422, `INTERNAL` 500.
+
+## Аутентификация и профиль
+
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/api/auth/register` | регистрация `{email,password,firstName,lastName,cityId?,preferredLanguage?}` → `AuthResponse` |
+| POST | `/api/auth/login` | `{email,password}` (+ устройство) → `AuthResponse` |
+| POST | `/api/auth/refresh` | `{refreshToken}` → `AuthResponse` (ротация токена) |
+| POST | `/api/auth/logout` | `{refreshToken}` — отзыв текущей сессии |
+| POST | `/api/auth/logout-all` | отзыв всех сессий |
+| POST | `/api/auth/forgot-password` | `{email}` → всегда 202 |
+| POST | `/api/auth/reset-password` | `{email,token,newPassword}` |
+| POST | `/api/auth/confirm-email` | `{userId,token}` |
+| POST | `/api/auth/resend-confirmation` | `{email}` |
+| GET | `/api/auth/sessions` | активные сессии пользователя |
+| DELETE | `/api/auth/sessions/{id}` | отзыв сессии |
+
+`AuthResponse`:
+```json
+{ "accessToken":"...", "refreshToken":"...", "expiresIn":900,
+  "user": { "id":"...", "email":"...", "firstName":"...", "lastName":"...", "photoUrl":null,
+            "cityId":null, "cityName":null, "accountStatus":"Active", "roles":["User"],
+            "preferredLanguage":"ru", "emailConfirmed":true, "createdAt":"...",
+            "attendanceRate":1.0, "noShowCount":0, "gamesPlayed":0 } }
+```
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/users/me` | профиль с видами спорта и рейтингом |
+| PUT | `/api/users/me` | `{firstName,lastName,photoUrl,phoneNumber,cityId,preferredLanguage}` |
+| PUT | `/api/users/me/sports` | `{sports:[{sportId,levelId}]}` |
+| POST | `/api/users/me/photo` | multipart, ≤5 МБ, jpeg/png/webp |
+| GET | `/api/users/{id}` | публичный профиль + рейтинг + показатели посещаемости |
+| GET | `/api/users/{id}/ratings` | пагинация отзывов/оценок о пользователе |
+| GET | `/api/users/me/games` | `?role=organizer|player&scope=upcoming|past` → список моих игр |
+| DELETE | `/api/users/me` | запрос удаления аккаунта (анонимизация) |
+
+## Справочники
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/sports` | активные виды спорта |
+| GET | `/api/sports/{id}/levels` | уровни вида спорта |
+| GET | `/api/cities` | `?search=` активные города |
+| GET | `/api/venues` | `?cityId=&search=` площадки |
+| GET | `/api/venues/{id}` | площадка |
+| GET | `/api/entitlements` | каталог прав |
+
+## Игры
+
+`GameDto`:
+```json
+{ "id":"...", "name":"Волейбол на закате", "sportId":"...", "sportName":"Волейбол",
+  "levelId":null, "levelName":null, "venueId":"...", "venueName":"...", "address":"...",
+  "cityId":"...", "cityName":"...", "latitude":59.93, "longitude":30.31,
+  "startDateTimeUtc":"2026-11-25T15:00:00Z", "endDateTimeUtc":"2026-11-25T17:00:00Z",
+  "timeZoneId":"Europe/Moscow", "startLocal":"2026-11-25T18:00:00", "durationMinutes":120,
+  "maxPlayers":12, "occupiedPlaces":10, "waitlistCount":2, "freePlaces":2,
+  "priceAmount":500.00, "currency":"RUB", "description":"...", "rules":"...",
+  "visibility":"Public", "status":"Open", "organizer": { "id":"...", "displayName":"...",
+  "photoUrl":null, "rating":4.8, "ratingCount":12 }, "cancellationDeadlineHours":3,
+  "myParticipation": { "status":"Main", "queuePosition":null } | null,
+  "createdAt":"...", "updatedAt":"..." }
+```
+Статусы игры: `Draft|Open|Full|InProgress|Completed|Cancelled`. Видимость: `Public|Unlisted|Private`.
+Статус участника: `Main|Waitlist|Cancelled|Removed`.
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/games` | каталог: `page,pageSize,cityId,sportId,levelId,venueId,dateFrom,dateTo,timeFrom,timeTo,minFreePlaces,maxPrice,freeOnly,status,sort(startAt|distance|createdAt|popularity — регистронезависимо),lat,lng,radiusKm,search` |
+| POST | `/api/games` | создание (нужен entitlement `CREATE_GAME`) — `CreateGameRequest` → 201 `GameDto` |
+| GET | `/api/games/{id}` | детали (доступ по видимости) |
+| PUT | `/api/games/{id}` | редактирование организатором/админом; существенные изменения → история + уведомления |
+| POST | `/api/games/{id}/cancel` | `{reason}` → отмена, уведомления участникам |
+| GET | `/api/games/{id}/participants` | `{main:[], waitlist:[]}` |
+| GET | `/api/games/{id}/history` | история изменений игры |
+| POST | `/api/games/{id}/join` | запись: 201 `ParticipationDto` (Main или Waitlist) |
+| POST | `/api/games/{id}/leave` | отмена участия `{reason?}`; после дедлайна — 422 (кроме организатора: `force=true`) |
+| POST | `/api/games/{id}/participants/{userId}/remove` | организатор исключает участника `{reason}` |
+| POST | `/api/games/{id}/participants/{userId}/promote` | организатор вручную поднимает из резерва |
+| POST | `/api/games/{id}/attendance` | `{marks:[{userId,status:Attended|NoShow|Excused}]}` |
+| POST | `/api/games/{id}/ratings` | `{ratings:[{toUserId,score:1..5,comment?}]}` (после завершения) |
+| GET | `/api/games/{id}/ratings` | оценки игры (после раскрытия) |
+| POST | `/api/games/{id}/reports` | жалоба на игру |
+
+`CreateGameRequest`: `{sportId,name,levelId?,venueId?,customAddress?,startDateTimeUtc,durationMinutes,
+timeZoneId,maxPlayers,priceAmount,currency,description?,rules?,visibility,cancellationDeadlineHours}`.
+
+## Шаблоны повторяющихся игр
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/game-templates` | шаблоны организатора (админ видит все) |
+| POST | `/api/game-templates` | создание (entitlement `CREATE_RECURRING_GAME`) |
+| GET/PUT/DELETE | `/api/game-templates/{id}` | чтение/изменение/удаление |
+| POST | `/api/game-templates/{id}/pause` | `{paused:true|false}` — влияет только на будущие экземпляры |
+| GET | `/api/game-templates/{id}/games` | сгенерированные игры |
+
+`GameTemplateDto`: `{id,name,sportId,venueId,levelId,durationMinutes,startTimeLocal:"18:00:00",
+recurrence:"Daily|Weekly|SelectedDays",daysOfWeek:[1,3,5],startDate,endDate?,occurrences?,
+maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",generatedCount,nextOccurrenceUtc}`.
+
+## Посещаемость, оценки, blacklist, жалобы
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/users/me/attendance-summary` | `{played,attended,noShow,excused,attendanceRate}` |
+| GET | `/api/blacklist` | личный чёрный список организатора |
+| GET | `/api/admin/blacklist` | журнал всех личных блокировок (Moderator/Administrator), пагинация, `search` |
+| DELETE | `/api/admin/blacklist/{id}` | снять блокировку (staff, пишется в AuditLog) |
+| POST | `/api/blacklist` | `{blockedUserId,reason?}` |
+| DELETE | `/api/blacklist/{id}` | снять блокировку |
+| GET | `/api/my-reports` | мои жалобы |
+| POST | `/api/complaints` | `{targetType:"User"|"Game",targetUserId?,targetGameId?,category,description}` |
+
+Категории жалоб: `NoShow|Insult|AggressiveBehavior|Fraud|InappropriateContent|Other`.
+Статусы: `New|InReview|Resolved|Rejected`.
+
+## Подписки и права
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/subscriptions/plans` | тарифы с правами |
+| GET | `/api/subscriptions/me` | текущая подписка, права, использование |
+| POST | `/api/subscriptions/checkout` | тестовая активация плана (MVP) `{planCode,provider}` |
+| POST | `/api/subscriptions/cancel` | отмена автопродления |
+| POST | `/api/billing/webhook` | заглушка платёжного callback (идемпотентно, требует подписи); ответ `{status: "Activated"|"Cancelled"|"Duplicate"|"Ignored", duplicate, subscriptionId}` |
+
+`SubscriptionPlanDto`: `{id,code,name,description,priceAmount,currency,billingPeriod:"Month|Year",
+isActive,entitlements:[{code,name,limitValue,period}]}`.
+Права: `CREATE_GAME`, `CREATE_RECURRING_GAME`, `ADVANCED_SEARCH`, `ADVANCED_STATISTICS`.
+
+## Уведомления
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/notifications` | `?page=&pageSize=&unreadOnly=` |
+| GET | `/api/notifications/unread-count` | `{count}` |
+| POST | `/api/notifications/{id}/read` | отметить прочитанным |
+| POST | `/api/notifications/read-all` | все прочитаны |
+| GET/PUT | `/api/notification-preferences` | настройки: `{pushEnabled, emailEnabled, perType:{...}}` |
+
+Типы уведомлений: `JoinConfirmed|WaitlistJoined|PromotedFromWaitlist|GameCancelled|
+GameChanged|Reminder24h|Reminder3h|RatingsOpen|NewRating|SubscriptionChanged|
+ModerationAction|ComplaintResolved|GameFull`.
+
+## Админ-панель (роли Moderator/Administrator)
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/admin/dashboard` | сводка: пользователи, игры, жалобы, подписки, тренды за 30 дней |
+| GET | `/api/admin/users` | `?search=&role=&status=&page=&pageSize=` |
+| GET | `/api/admin/users/{id}` | карточка пользователя: роли, сессии, подписка, игры, жалобы |
+| PUT | `/api/admin/users/{id}/status` | `{status:Active|Suspended|Blocked, reason}` |
+| PUT | `/api/admin/users/{id}/roles` | `{roles:["User","Moderator"]}` (только Administrator) |
+| GET | `/api/admin/games` | все игры с фильтрами `?status=&sportId=&cityId=&search=` |
+| GET | `/api/admin/games/{id}` | детали игры для модерации |
+| POST | `/api/admin/games/{id}/cancel` | отмена игры модератором `{reason}` |
+| GET | `/api/admin/game-templates` | все шаблоны |
+| GET | `/api/admin/complaints` | `?status=&category=&page=` |
+| GET | `/api/admin/complaints/{id}` | жалоба с контекстом |
+| PUT | `/api/admin/complaints/{id}` | `{status,resolution:"Warning|Restriction|TemporaryBlock|PermanentBlock|GameCancelled|None",resolutionNote}` |
+| GET | `/api/admin/subscriptions` | подписки пользователей |
+| GET/POST | `/api/admin/plans`, `PUT/DELETE /api/admin/plans/{id}` | CRUD тарифов |
+| PUT | `/api/admin/plans/{id}/entitlements` | набор прав плана |
+| GET/POST/PUT/DELETE | `/api/admin/sports{,/{id}}` | виды спорта |
+| GET/POST/PUT/DELETE | `/api/admin/sports/{id}/levels{,/{levelId}}` | уровни |
+| GET/POST/PUT/DELETE | `/api/admin/cities{,/{id}}` | города |
+| GET/POST/PUT/DELETE | `/api/admin/venues{,/{id}}` | площадки |
+| GET | `/api/admin/notifications` | журнал отправленных уведомлений |
+| POST | `/api/admin/notifications/broadcast` | рассылка `{userIds?,role?,type,title,message}` |
+| GET/PUT | `/api/admin/settings` | системные настройки (ключ-значение) |
+| GET | `/api/admin/audit` | `?actorUserId=&entityType=&action=&page=` |
+| GET | `/api/admin/stats` | `?from=&to=&groupBy=day|week` — метрики |
+
+## Технические endpoints
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/health` | liveness |
+| GET | `/health/ready` | проверка БД |
+| GET | `/openapi/v1.json` | OpenAPI-контракт |
+| GET | `/scalar` | интерактивная документация |
+
+## Демо-данные (создаются сидером в Development)
+
+* Администратор: `admin@groupgame.local` / `Admin123!` (роли User, Administrator).
+* Модератор: `moderator@groupgame.local` / `Moderator123!`.
+* Игроки: `player1@groupgame.local` … `player6@groupgame.local` / `Player123!` (Premium у `player1`).
+* Справочники: Волейбол / Футбол / Баскетбол, уровни Beginner..Advanced, города Москва и
+  Санкт-Петербург, по 2 площадки в каждом, тарифы Free/Premium с правами.
+* 6 игр на ближайшие 10 дней (Open/Full/Completed), у одной игры непустой резерв.

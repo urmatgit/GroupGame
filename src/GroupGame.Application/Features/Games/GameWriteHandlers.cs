@@ -1,0 +1,568 @@
+using System.Text.Json;
+using GroupGame.Application.Abstractions;
+using GroupGame.Application.Common;
+using GroupGame.Domain.Entities;
+using GroupGame.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace GroupGame.Application.Features.Games;
+
+/// <summary>Shared validation and side-effect helpers for game writes.</summary>
+internal static class GameWriteSupport
+{
+    public const int MinDurationMinutes = 15;
+    public const int MaxDurationMinutes = 24 * 60;
+    public const int MinPlayers = 2;
+    public const int MaxPlayersLimit = 100;
+    public const int MaxCancellationDeadlineHours = 24 * 7;
+
+    public static string RequireName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw AppExceptions.Validation("Название игры обязательно.");
+        var trimmed = name.Trim();
+        if (trimmed.Length > 200) throw AppExceptions.Validation("Название игры не должно превышать 200 символов.");
+        return trimmed;
+    }
+
+    public static void EnsureStartInFuture(DateTimeOffset startUtc, DateTimeOffset now)
+    {
+        if (startUtc <= now)
+        {
+            throw AppExceptions.Validation("Дата и время начала игры должны быть в будущем.");
+        }
+    }
+
+    public static void EnsureDuration(int durationMinutes)
+    {
+        if (durationMinutes is < MinDurationMinutes or > MaxDurationMinutes)
+        {
+            throw AppExceptions.Validation(
+                $"Продолжительность игры должна быть от {MinDurationMinutes} до {MaxDurationMinutes} минут.");
+        }
+    }
+
+    public static void EnsureMaxPlayers(int maxPlayers)
+    {
+        if (maxPlayers is < MinPlayers or > MaxPlayersLimit)
+        {
+            throw AppExceptions.Validation($"Количество игроков должно быть от {MinPlayers} до {MaxPlayersLimit}.");
+        }
+    }
+
+    public static void EnsurePrice(decimal price)
+    {
+        if (price < 0) throw AppExceptions.Validation("Цена не может быть отрицательной.");
+    }
+
+    public static int NormalizeCancellationDeadline(int? hours, int fallback)
+    {
+        var value = hours ?? fallback;
+        if (value is < 0 or > MaxCancellationDeadlineHours)
+        {
+            throw AppExceptions.Validation(
+                $"Срок отмены должен быть от 0 до {MaxCancellationDeadlineHours} часов.");
+        }
+
+        return value;
+    }
+
+    public static string RequireTimeZone(string? timeZoneId, string fallback)
+    {
+        var id = string.IsNullOrWhiteSpace(timeZoneId) ? fallback : timeZoneId.Trim();
+        try
+        {
+            TimeZoneInfo.FindSystemTimeZoneById(id);
+        }
+        catch (Exception)
+        {
+            throw AppExceptions.Validation($"Неизвестный часовой пояс «{id}».");
+        }
+
+        return id;
+    }
+
+    public static string NormalizeCurrency(string? currency, string fallback)
+    {
+        var value = string.IsNullOrWhiteSpace(currency) ? fallback : currency.Trim().ToUpperInvariant();
+        if (value.Length != 3 || !value.All(char.IsLetter))
+        {
+            throw AppExceptions.Validation("Валюта должна быть ISO 4217 (три буквы).");
+        }
+
+        return value;
+    }
+
+    public static async Task<Sport> RequireSportAsync(IAppDbContext db, Guid sportId, CancellationToken cancellationToken)
+    {
+        var sport = await db.Sports.FirstOrDefaultAsync(entity => entity.Id == sportId && entity.IsActive, cancellationToken);
+        return sport ?? throw AppExceptions.Validation("Вид спорта не найден или отключён.");
+    }
+
+    public static async Task<SportLevel?> RequireLevelAsync(IAppDbContext db, Guid? levelId, Guid sportId,
+        CancellationToken cancellationToken)
+    {
+        if (levelId is null) return null;
+        var level = await db.SportLevels.FirstOrDefaultAsync(entity => entity.Id == levelId, cancellationToken)
+                    ?? throw AppExceptions.Validation("Уровень не найден.");
+        if (level.SportId != sportId) throw AppExceptions.Validation("Уровень не принадлежит выбранному виду спорта.");
+        return level;
+    }
+
+    public static async Task<(Venue? Venue, City City)> ResolvePlaceAsync(IAppDbContext db, Guid? venueId,
+        Guid? cityId, CancellationToken cancellationToken)
+    {
+        if (venueId is { } id)
+        {
+            var venue = await db.Venues.Include(entity => entity.City)
+                .FirstOrDefaultAsync(entity => entity.Id == id, cancellationToken)
+                ?? throw AppExceptions.Validation("Площадка не найдена.");
+            if (!venue.IsActive) throw AppExceptions.Validation("Площадка недоступна.");
+            var city = venue.City ?? throw AppExceptions.Validation("У площадки не указан город.");
+            return (venue, city);
+        }
+
+        if (cityId is not { } requestedCity)
+        {
+            throw AppExceptions.Validation("Укажите площадку или город.");
+        }
+
+        var foundCity = await db.Cities.FirstOrDefaultAsync(entity => entity.Id == requestedCity, cancellationToken)
+            ?? throw AppExceptions.Validation("Город не найден.");
+        if (!foundCity.IsActive) throw AppExceptions.Validation("Город недоступен.");
+        return (null, foundCity);
+    }
+
+    public static void AddHistory(IAppDbContext db, IClock clock, Guid gameId, GameChangeType changeType,
+        string description, Guid? changedByUserId, string? oldValuesJson = null, string? newValuesJson = null)
+    {
+        db.GameHistory.Add(new GameHistory
+        {
+            GameId = gameId,
+            ChangeType = changeType,
+            Description = description,
+            ChangedByUserId = changedByUserId,
+            OldValuesJson = oldValuesJson,
+            NewValuesJson = newValuesJson,
+            CreatedAt = clock.UtcNow
+        });
+    }
+
+    public static string ToJson(object? value) => JsonSerializer.Serialize(value);
+}
+
+/// <summary>Create game: OrganizerId comes from the JWT and the CREATE_GAME entitlement is checked server-side.</summary>
+public sealed class CreateGameHandler
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly IEntitlementService _entitlements;
+    private readonly ISystemSettings _settings;
+    private readonly GameReadService _read;
+
+    public CreateGameHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock,
+        IEntitlementService entitlements, ISystemSettings settings, GameReadService read)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+        _entitlements = entitlements;
+        _settings = settings;
+        _read = read;
+    }
+
+    public async Task<GameDto> HandleAsync(CreateGameRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        await _entitlements.EnsureEntitlementAsync(userId, EntitlementCodes.CreateGame, cancellationToken);
+
+        var now = _clock.UtcNow;
+        var name = GameWriteSupport.RequireName(request.Name);
+        GameWriteSupport.EnsureStartInFuture(request.StartDateTimeUtc, now);
+        GameWriteSupport.EnsureDuration(request.DurationMinutes);
+        GameWriteSupport.EnsureMaxPlayers(request.MaxPlayers);
+        GameWriteSupport.EnsurePrice(request.PriceAmount);
+
+        var sport = await GameWriteSupport.RequireSportAsync(_db, request.SportId, cancellationToken);
+        var level = await GameWriteSupport.RequireLevelAsync(_db, request.LevelId, sport.Id, cancellationToken);
+        var (venue, city) = await GameWriteSupport.ResolvePlaceAsync(_db, request.VenueId, request.CityId,
+            cancellationToken);
+
+        var defaultCurrency = await _settings.GetStringAsync(SystemSettingKeys.DefaultCurrency, cancellationToken) ?? "RUB";
+        var defaultTimeZone = await _settings.GetStringAsync(SystemSettingKeys.DefaultTimeZone, cancellationToken)
+                              ?? "Europe/Moscow";
+        var defaultDeadline = await _settings.GetIntAsync(SystemSettingKeys.DefaultCancellationDeadlineHours, 3,
+            cancellationToken);
+
+        var currency = GameWriteSupport.NormalizeCurrency(request.Currency, defaultCurrency);
+        var timeZoneId = GameWriteSupport.RequireTimeZone(request.TimeZoneId, defaultTimeZone);
+        var deadlineHours = GameWriteSupport.NormalizeCancellationDeadline(request.CancellationDeadlineHours,
+            defaultDeadline);
+
+        var game = new Game
+        {
+            OrganizerId = userId,
+            SportId = sport.Id,
+            LevelId = level?.Id,
+            VenueId = venue?.Id,
+            CityId = city.Id,
+            Name = name,
+            CustomAddress = string.IsNullOrWhiteSpace(request.CustomAddress) ? null : request.CustomAddress.Trim(),
+            StartDateTimeUtc = request.StartDateTimeUtc,
+            EndDateTimeUtc = request.StartDateTimeUtc.AddMinutes(request.DurationMinutes),
+            TimeZoneId = timeZoneId,
+            MaxPlayers = request.MaxPlayers,
+            PriceAmount = request.PriceAmount,
+            Currency = currency,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Rules = string.IsNullOrWhiteSpace(request.Rules) ? null : request.Rules.Trim(),
+            Visibility = request.Visibility,
+            CancellationDeadlineHours = deadlineHours,
+            Status = GameStatus.Open
+        };
+
+        _db.Games.Add(game);
+        GameWriteSupport.AddHistory(_db, _clock, game.Id, GameChangeType.Created,
+            $"Игра создана. Мест: {game.MaxPlayers}, начало: {game.StartDateTimeUtc:u}", userId);
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return await _read.GetByIdAsync(game.Id, cancellationToken);
+    }
+}
+
+/// <summary>Edit game by the organizer/administrator; substantial changes are recorded and broadcast.</summary>
+public sealed class UpdateGameHandler
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly ISystemSettings _settings;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationService _notifications;
+    private readonly GameReadService _read;
+
+    public UpdateGameHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock, ISystemSettings settings,
+        IUnitOfWork unitOfWork, INotificationService notifications, GameReadService read)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+        _settings = settings;
+        _unitOfWork = unitOfWork;
+        _notifications = notifications;
+        _read = read;
+    }
+
+    public async Task<GameDto> HandleAsync(Guid gameId, UpdateGameRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        var now = _clock.UtcNow;
+
+        await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        await _unitOfWork.AcquireGameLockAsync(gameId, cancellationToken);
+
+        var game = await _db.Games.FirstOrDefaultAsync(entity => entity.Id == gameId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Игра не найдена.");
+        _read.EnsureOrganizerOrAdmin(game);
+
+        if (game.Status is GameStatus.Cancelled or GameStatus.Completed or GameStatus.InProgress)
+        {
+            throw AppExceptions.Unprocessable("Изменять можно только игру, которая ещё не началась.",
+                ErrorCodes.GameNotJoinable);
+        }
+
+        var oldSnapshot = new
+        {
+            game.Name,
+            game.StartDateTimeUtc,
+            game.EndDateTimeUtc,
+            game.VenueId,
+            game.CityId,
+            game.CustomAddress,
+            game.PriceAmount,
+            game.Currency,
+            game.MaxPlayers,
+            game.Description,
+            game.Rules,
+            game.Visibility,
+            game.CancellationDeadlineHours
+        };
+
+        var timeChanged = false;
+        var placeChanged = false;
+        var priceChanged = false;
+
+        if (request.Name is not null)
+        {
+            game.Name = GameWriteSupport.RequireName(request.Name);
+        }
+
+        if (request.LevelId is { } levelId)
+        {
+            var level = await GameWriteSupport.RequireLevelAsync(_db, levelId, game.SportId, cancellationToken);
+            game.LevelId = level?.Id;
+        }
+
+        if (request.VenueId is not null || request.CityId is not null || request.CustomAddress is not null)
+        {
+            var (venue, city) = await GameWriteSupport.ResolvePlaceAsync(_db,
+                request.VenueId ?? game.VenueId, request.CityId ?? game.CityId, cancellationToken);
+            if (game.VenueId != venue?.Id || game.CityId != city.Id ||
+                game.CustomAddress != (request.CustomAddress?.Trim()))
+            {
+                placeChanged = true;
+            }
+
+            game.VenueId = venue?.Id;
+            game.CityId = city.Id;
+            game.CustomAddress = request.CustomAddress is null
+                ? game.CustomAddress
+                : string.IsNullOrWhiteSpace(request.CustomAddress) ? null : request.CustomAddress.Trim();
+        }
+
+        var newDuration = request.DurationMinutes ?? game.DurationMinutes;
+        GameWriteSupport.EnsureDuration(newDuration);
+
+        var newStart = request.StartDateTimeUtc ?? game.StartDateTimeUtc;
+        if (request.StartDateTimeUtc is not null)
+        {
+            GameWriteSupport.EnsureStartInFuture(newStart, now);
+        }
+
+        var newTimeZone = request.TimeZoneId is null
+            ? game.TimeZoneId
+            : GameWriteSupport.RequireTimeZone(request.TimeZoneId, game.TimeZoneId);
+
+        if (newStart != game.StartDateTimeUtc || newTimeZone != game.TimeZoneId ||
+            request.DurationMinutes is not null)
+        {
+            timeChanged = true;
+            game.StartDateTimeUtc = newStart;
+            game.EndDateTimeUtc = newStart.AddMinutes(newDuration);
+            game.TimeZoneId = newTimeZone;
+        }
+
+        if (request.PriceAmount is { } price)
+        {
+            GameWriteSupport.EnsurePrice(price);
+            if (game.PriceAmount != price) priceChanged = true;
+            game.PriceAmount = price;
+        }
+
+        if (request.Currency is not null)
+        {
+            var defaultCurrency = await _settings.GetStringAsync(SystemSettingKeys.DefaultCurrency, cancellationToken)
+                                  ?? "RUB";
+            var currency = GameWriteSupport.NormalizeCurrency(request.Currency, defaultCurrency);
+            if (game.Currency != currency) priceChanged = true;
+            game.Currency = currency;
+        }
+
+        if (request.MaxPlayers is { } maxPlayers)
+        {
+            GameWriteSupport.EnsureMaxPlayers(maxPlayers);
+            var occupied = await _db.GameParticipants.CountAsync(participant =>
+                participant.GameId == gameId && participant.Status == ParticipantStatus.Main, cancellationToken);
+            if (maxPlayers < occupied)
+            {
+                throw AppExceptions.Unprocessable(
+                    $"Нельзя уменьшить количество мест ниже числа записанных игроков ({occupied}).",
+                    ErrorCodes.Validation);
+            }
+
+            game.MaxPlayers = maxPlayers;
+        }
+
+        if (request.Description is not null)
+        {
+            game.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        }
+
+        if (request.Rules is not null)
+        {
+            game.Rules = string.IsNullOrWhiteSpace(request.Rules) ? null : request.Rules.Trim();
+        }
+
+        if (request.Visibility is { } visibility)
+        {
+            game.Visibility = visibility;
+        }
+
+        if (request.CancellationDeadlineHours is { } deadlineHours)
+        {
+            game.CancellationDeadlineHours = GameWriteSupport.NormalizeCancellationDeadline(deadlineHours, 3);
+        }
+
+        var newSnapshot = new
+        {
+            game.Name,
+            game.StartDateTimeUtc,
+            game.EndDateTimeUtc,
+            game.VenueId,
+            game.CityId,
+            game.CustomAddress,
+            game.PriceAmount,
+            game.Currency,
+            game.MaxPlayers,
+            game.Description,
+            game.Rules,
+            game.Visibility,
+            game.CancellationDeadlineHours
+        };
+
+        var changed = timeChanged || placeChanged || priceChanged || oldSnapshot.Equals(newSnapshot) == false;
+        if (!changed)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return await _read.GetByIdAsync(game.Id, cancellationToken);
+        }
+
+        if (timeChanged)
+        {
+            GameWriteSupport.AddHistory(_db, _clock, game.Id, GameChangeType.TimeChanged,
+                $"Изменено время игры: {game.StartDateTimeUtc:u} — {game.EndDateTimeUtc:u}", userId,
+                GameWriteSupport.ToJson(oldSnapshot), GameWriteSupport.ToJson(newSnapshot));
+        }
+
+        if (placeChanged)
+        {
+            GameWriteSupport.AddHistory(_db, _clock, game.Id, GameChangeType.PlaceChanged,
+                $"Изменено место проведения: {game.CustomAddress ?? "площадка обновлена"}", userId,
+                GameWriteSupport.ToJson(oldSnapshot), GameWriteSupport.ToJson(newSnapshot));
+        }
+
+        if (priceChanged)
+        {
+            GameWriteSupport.AddHistory(_db, _clock, game.Id, GameChangeType.PriceChanged,
+                $"Изменена цена участия: {game.PriceAmount:0.00} {game.Currency}", userId,
+                GameWriteSupport.ToJson(oldSnapshot), GameWriteSupport.ToJson(newSnapshot));
+        }
+
+        var changeType = timeChanged ? GameChangeType.TimeChanged
+            : placeChanged ? GameChangeType.PlaceChanged
+            : priceChanged ? GameChangeType.PriceChanged
+            : GameChangeType.Updated;
+        var description = changeType switch
+        {
+            GameChangeType.TimeChanged => $"Изменено время игры: {game.StartDateTimeUtc:u} — {game.EndDateTimeUtc:u}",
+            GameChangeType.PlaceChanged => $"Изменено место проведения: {game.CustomAddress ?? "площадка обновлена"}",
+            GameChangeType.PriceChanged => $"Изменена цена участия: {game.PriceAmount:0.00} {game.Currency}",
+            _ => "Обновлены параметры игры"
+        };
+
+        if (changeType == GameChangeType.Updated)
+        {
+            GameWriteSupport.AddHistory(_db, _clock, game.Id, GameChangeType.Updated,
+                "Обновлены параметры игры", userId,
+                GameWriteSupport.ToJson(oldSnapshot), GameWriteSupport.ToJson(newSnapshot));
+        }
+
+        // Server-side recalculation: a changed capacity can turn Full back into Open.
+        var mainCount = await _db.GameParticipants.CountAsync(participant =>
+            participant.GameId == gameId && participant.Status == ParticipantStatus.Main, cancellationToken);
+        game.Status = game.CalculateStatus(mainCount);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var participantIds = await _db.GameParticipants.AsNoTracking()
+            .Where(participant => participant.GameId == gameId &&
+                                  (participant.Status == ParticipantStatus.Main ||
+                                   participant.Status == ParticipantStatus.Waitlist))
+            .Select(participant => participant.UserId)
+            .ToListAsync(cancellationToken);
+
+        if (participantIds.Count > 0)
+        {
+            await _notifications.NotifyManyAsync(participantIds, NotificationType.GameChanged,
+                "Игра изменена", $"{description}. Игра «{game.Name}».", new { gameId = game.Id }, cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return await _read.GetByIdAsync(game.Id, cancellationToken);
+    }
+}
+
+/// <summary>Cancel game: sets Cancelled, closes recruitment, writes history and notifies everyone.</summary>
+public sealed class CancelGameHandler
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationService _notifications;
+    private readonly IAuditLogger _auditLogger;
+    private readonly GameReadService _read;
+
+    public CancelGameHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock, IUnitOfWork unitOfWork,
+        INotificationService notifications, IAuditLogger auditLogger, GameReadService read)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+        _unitOfWork = unitOfWork;
+        _notifications = notifications;
+        _auditLogger = auditLogger;
+        _read = read;
+    }
+
+    public async Task<GameDto> HandleAsync(Guid gameId, CancelGameRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw AppExceptions.Validation("Укажите причину отмены игры.");
+        }
+
+        await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        await _unitOfWork.AcquireGameLockAsync(gameId, cancellationToken);
+
+        var game = await _db.Games.FirstOrDefaultAsync(entity => entity.Id == gameId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Игра не найдена.");
+        _read.EnsureOrganizerOrAdmin(game);
+
+        if (game.Status == GameStatus.Completed)
+        {
+            throw AppExceptions.Unprocessable("Завершённую игру нельзя отменить.", ErrorCodes.Validation);
+        }
+
+        if (game.Status == GameStatus.Cancelled)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return await _read.GetByIdAsync(gameId, cancellationToken);
+        }
+
+        var reason = request.Reason.Trim();
+        game.Status = GameStatus.Cancelled;
+        game.CancelledAt = _clock.UtcNow;
+        game.CancelledByUserId = userId;
+        game.CancelReason = reason;
+
+        GameWriteSupport.AddHistory(_db, _clock, gameId, GameChangeType.Cancelled,
+            $"Игра отменена. Причина: {reason}", userId);
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var participantIds = await _db.GameParticipants.AsNoTracking()
+            .Where(participant => participant.GameId == gameId &&
+                                  (participant.Status == ParticipantStatus.Main ||
+                                   participant.Status == ParticipantStatus.Waitlist))
+            .Select(participant => participant.UserId)
+            .ToListAsync(cancellationToken);
+
+        if (participantIds.Count > 0)
+        {
+            await _notifications.NotifyManyAsync(participantIds, NotificationType.GameCancelled,
+                "Игра отменена", $"Игра «{game.Name}» отменена. Причина: {reason}.",
+                new { gameId = game.Id }, cancellationToken);
+        }
+
+        if (_currentUser.IsInRole(SystemRoles.Administrator) || _currentUser.IsInRole(SystemRoles.Moderator))
+        {
+            await _auditLogger.LogAsync("GAME_CANCELLED", nameof(Game), gameId,
+                GameWriteSupport.ToJson(new { reason }), cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return await _read.GetByIdAsync(gameId, cancellationToken);
+    }
+}

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>GroupGame.Domain</RootNamespace>
+    <AssemblyName>GroupGame.Domain</AssemblyName>
+  </PropertyGroup>
+
+</Project>

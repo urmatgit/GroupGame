@@ -1,0 +1,33 @@
+# PostgreSQL для Group Game. Основная и единственная СУБД приложения (SQLite запрещён ТЗ).
+# Запуск: docker compose up -d
+# Для локальной разработки в этой среде используется встроенный кластер (scripts/db.ps1),
+# этот файл нужен для staging/production и для машин, где Docker доступен.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: groupgame-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-groupgame}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groupgame}
+      POSTGRES_DB: ${POSTGRES_DB:-groupgame_dev}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - groupgame_pgdata:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-groupgame} -d ${POSTGRES_DB:-groupgame_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - max_connections=200
+
+volumes:
+  groupgame_pgdata:

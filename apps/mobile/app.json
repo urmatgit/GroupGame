@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Group Game",
+    "slug": "group-game-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "groupgame",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "local.groupgame.mobile",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Фото профиля помогает участникам узнать вас на игре."
+      }
+    },
+    "android": {
+      "package": "local.groupgame.mobile",
+      "permissions": ["INTERNET"]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Group Game"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Доступ к фото нужен, чтобы загрузить аватар профиля."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": null
+    }
+  }
+}

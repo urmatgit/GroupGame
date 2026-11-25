@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>GroupGame.UnitTests</RootNamespace>
+    <AssemblyName>GroupGame.UnitTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      The DSH sandbox runs testhost with a restricted token, so it cannot open a handle to the
+      vstest parent process (Win32Exception 5 "Access denied" in SetParentProcessExitCallback).
+      This Test Platform property (read by microsoft.testplatform.testhost targets) disables the
+      parent-process exit monitoring; without it every `dotnet test` run crashes on this machine.
+    -->
+    <_MSTestEnableParentProcessQuery>false</_MSTestEnableParentProcessQuery>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GroupGame.Application\GroupGame.Application.csproj" />
+    <ProjectReference Include="..\..\src\GroupGame.Domain\GroupGame.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Comment moved to the PropertyGroup above; kept out of the way for MSBuild. -->
+</Project>

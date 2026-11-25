@@ -1,0 +1,54 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.dbmdl
+
+# Local secrets / environment (never commit)
+.env
+.env.*
+!.env.example
+.local/
+appsettings.Development.local.json
+secrets/
+*.pfx
+
+# Test / tooling artifacts
+TestResults/
+coverage/
+*.trx
+*.coverage
+artifacts/
+.lock/
+MSBuild_Logs/
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+.expo/
+.expo-home/
+.expo-shared/
+web-build/
+*.tsbuildinfo
+.vite/
+.parcel-cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local caches created by the harness
+.nuget-packages/
+.dotnet-home/
+.tmp/
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

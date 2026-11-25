@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>GroupGame.IntegrationTests</RootNamespace>
+    <AssemblyName>GroupGame.IntegrationTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      The DSH sandbox runs testhost with a restricted token, so it cannot open a handle to the
+      vstest parent process (Win32Exception 5 "Access denied" in SetParentProcessExitCallback).
+      Without this property every `dotnet test` run crashes on this machine.
+    -->
+    <_MSTestEnableParentProcessQuery>false</_MSTestEnableParentProcessQuery>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GroupGame.Api\GroupGame.Api.csproj" />
+    <ProjectReference Include="..\..\src\GroupGame.Application\GroupGame.Application.csproj" />
+    <ProjectReference Include="..\..\src\GroupGame.Domain\GroupGame.Domain.csproj" />
+    <ProjectReference Include="..\..\src\GroupGame.Infrastructure\GroupGame.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>
