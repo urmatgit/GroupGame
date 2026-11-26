@@ -222,6 +222,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
 ... -Runtime linux-arm64
 ```
 
+> **Native AOT не используется** (ADR-0003): в .NET 10 EF Core AOT остаётся экспериментальным
+> (нужны compiled model/предкомпилированные запросы), а архитектура использует рефлексию и
+> сканирование модулей; кросс-компиляция AOT Linux с Windows также не поддерживается. Вместо AOT —
+> self-contained `linux-x64` + ReadyToRun + Server GC, без trimming.
+
 ### 3.2. Обязательные переменные окружения
 
 | Переменная | Значение |

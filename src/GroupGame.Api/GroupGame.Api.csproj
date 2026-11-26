@@ -5,6 +5,10 @@
     <AssemblyName>GroupGame.Api</AssemblyName>
     <UserSecretsId>groupgame-api</UserSecretsId>
     <Nullable>enable</Nullable>
+    <!-- ADR-0003: Native AOT и trimming не используются (EF Core/reflection). -->
+    <PublishAot>false</PublishAot>
+    <PublishTrimmed>false</PublishTrimmed>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

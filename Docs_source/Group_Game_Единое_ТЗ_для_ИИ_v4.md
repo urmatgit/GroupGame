@@ -12,7 +12,8 @@
 > Детали реализации, контрактов и тестов ведутся в отдельных документах-приложениях:
 > `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/ER_DIAGRAM.md`,
 > `docs/BUSINESS_RULES.md`, `docs/TESTING.md`, `docs/openapi.json`, ADR
-> `docs/adr/0001-background-jobs-quartz.md`, `docs/adr/0002-cqrs.md`, `README.md`.
+> `docs/adr/0001-background-jobs-quartz.md`, `docs/adr/0002-cqrs.md`,
+`docs/adr/0003-native-aot-not-used.md`, `README.md`.
 
 ---
 
@@ -595,6 +596,10 @@ cities, venues, notifications/broadcast, settings, stats, audit, plans); Technic
 - **Инфраструктура (старт):** Ubuntu 24.04 LTS x86_64, **2 vCPU / 4 ГБ RAM / 80 ГБ NVMe**
   (+ swap 2 ГБ), nginx TLS + Kestrel + PostgreSQL на одном VPS; рост — 4 vCPU/8 ГБ/160 ГБ
   или вынос БД на отдельный сервер (см. `docs/DEPLOYMENT.md` §1.1).
+- **Производительность/публикация:** backend публикуется self-contained `linux-x64` + ReadyToRun
+  (+ Server GC, без trimming); **Native AOT не используется** (ADR-0003: EF Core 10 AOT
+  экспериментальный, архитектура с рефлексией/сканированием модулей, кросс-компиляция AOT
+  Linux с Windows не поддерживается).
 - **Эксплуатация:** резервное копирование PostgreSQL и проверка восстановления; конфигурация
   Development/Test/Production (раздел 5); секреты через env/secret manager.
 - **CI:** restore → build → unit → PostgreSQL → integration → сборка веб → проверка миграций
@@ -682,7 +687,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 **Документы:** `README.md` (обзор, запуск, режимы, APK), `docs/API.md` (контракт), `docs/ARCHITECTURE.md`
 (слои, безопасность, эксплуатация), `docs/DATABASE.md` + `docs/ER_DIAGRAM.md` (схема БД),
 `docs/BUSINESS_RULES.md` (правила R1–R62), `docs/TESTING.md` (пирамида и критерии),
-`docs/adr/0001-background-jobs-quartz.md`, `docs/adr/0002-cqrs.md`, `docs/openapi.json`.
+`docs/adr/0001-background-jobs-quartz.md`, `docs/adr/0002-cqrs.md`,
+`docs/adr/0003-native-aot-not-used.md`, `docs/openapi.json`.
 
 ---
 
@@ -694,6 +700,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 - Push в локальном окружении — no-op без `Push__ExpoAccessToken`; in-app уведомления полностью
   работают. E-mail — заглушка (`LogEmailSender`).
 - APK подписан debug-ключом (ручная установка), не для Google Play/App Store.
+- Native AOT для backend не используется (ADR-0003): ограничения EF Core 10 (compiled model,
+  предкомпилированные запросы) и рефлексия/DI-сканирование; выбран вариант self-contained
+  linux-x64 + ReadyToRun. Триггеры пересмотра — GA-поддержка AOT в EF Core/Npgsql, требования
+  к cold start/памяти или Linux-сборка в CI.
 - Масштабирование Quartz на несколько инстансов потребует `AdoJobStore` (код задач не меняется).
 - Реальный провайдер картографических/гео-сервисов не гарантирует SLA; при недоступности карта/адрес
   деградируют без блокировки записи.
