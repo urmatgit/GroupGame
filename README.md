@@ -184,9 +184,10 @@ npx tsc --noEmit        # проверка типов
 Пошаговая инструкция — [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Кратко:
 
 ```powershell
-# backend + web (Production-режим, БД GroupeGameBase, без симулятора оплаты)
+# backend сразу под Linux (linux-x64 self-contained) + web (Production-режим)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.ps1 `
     -ApiBaseUrl https://api.<домен> -ForceStopApi
+# опционально: -ReadyToRun (быстрее старт), -SelfContained $false (нужен .NET runtime на VPS)
 
 # Android AAB для Google Play — только вручную, с release-keystore
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `

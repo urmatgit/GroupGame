@@ -14,7 +14,7 @@
 
 | Артефакт | Что это | Куда публикуется |
 |---|---|---|
-| `artifacts/production/api` | опубликованный ASP.NET Core backend (Release) | сервер приложений / IIS / Windows-служба / systemd |
+| `artifacts/production/api` | ASP.NET Core backend (Release), собран под **linux-x64 self-contained** | VPS с Ubuntu (systemd), .NET runtime не требуется |
 | `artifacts/production/web` | собранная SPA (admin + player) | nginx / IIS / статический хостинг с HTTPS |
 | `apps/mobile/dist/groupgame-mobile-<version>-...-release.aab` / `.apk` | Android-приложение | Google Play (AAB) или ручная установка (APK) |
 | PostgreSQL `GroupeGameBase` | рабочая БД | сервер PostgreSQL |
@@ -64,8 +64,10 @@ VPS — Linux **Ubuntu 24.04 LTS** (или 22.04 LTS), архитектура **
 - **Диск:** NVMe предпочтителен (PostgreSQL + WAL + логи); 80 ГБ хватает с запасом на ОС, .NET,
   БД и загруженные файлы (`wwwroot/uploads` API) на старте.
 - **Swap 2 ГБ** — страховка от OOM при пиковых нагрузках и сборке.
-- **Сборка:** backend/web лучше собирать локально/в CI и загружать артефакты (runtime на VPS ≈150 МБ).
-  Если собирать на VPS — временно нужен .NET SDK и больше RAM/CPU; Android APK на VPS не собирается.
+- **Сборка:** backend/web собираются локально/в CI **сразу под linux-x64 self-contained**
+  (`scripts\publish-production.ps1`) и загружаются на VPS — .NET runtime на сервере не нужен,
+  деплой = копирование папки. Если собирать на VPS — временно нужен .NET SDK и больше RAM/CPU;
+  Android APK на VPS не собирается.
 - **Бэкапы:** ежедневный `pg_dump` (сжатый) + копия `wwwroot/uploads` + снапшот диска; хранить
   вне VPS (S3/другой сервер), проверять восстановление.
 - **Мониторинг:** внешний uptime-check `/health/ready`, алерты по диску/RAM/CPU, `journalctl`/логи.
@@ -157,7 +159,7 @@ dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api -
 
 ```powershell
 dotnet ef migrations bundle -p src/GroupGame.Infrastructure -s src/GroupGame.Api `
-    -c Release -o artifacts/production/api/efbundle.exe --self-contained
+    -c Release -r linux-x64 --self-contained -o artifacts/production/efbundle
 # на сервере:
 $env:ConnectionStrings__Default = '...'
 .\efbundle.exe
@@ -199,17 +201,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
     -ApiBaseUrl https://api.<домен> -ForceStopApi
 ```
 
-Скрипт:
+По умолчанию backend собирается **сразу под Linux**: `linux-x64`, `self-contained` (ELF-бинарник
+`GroupGame.Api` + `.so`, runtime на VPS не нужен). Скрипт:
 
 - собирает backend в Release (`dotnet publish`) → `artifacts/production/api`;
 - проверяет, что в `appsettings.Production.json` `Payments:Provider=Disabled`, `AutoMigrate=false`,
   `Jwt:SigningKey` пуст (секрет только из окружения);
 - собирает admin-web с `VITE_API_BASE_URL=https://api.<домен>` → `artifacts/production/web`.
 
-Для другой платформы/self-contained:
+Полезные варианты:
 
 ```powershell
-... -Runtime linux-x64 -SelfContained        # или win-x64
+# ускоренный холодный старт (ReadyToRun, cross-compile с Windows работает)
+... -ReadyToRun
+
+# framework-dependent (меньше размер, нужен aspnetcore-runtime-10.0 на VPS)
+... -SelfContained $false
+
+# ARM-сервер
+... -Runtime linux-arm64
 ```
 
 ### 3.2. Обязательные переменные окружения
@@ -251,7 +261,10 @@ After=network.target
 
 [Service]
 WorkingDirectory=/opt/groupgame/api
-ExecStart=/usr/bin/dotnet /opt/groupgame/api/GroupGame.Api.dll --urls https://0.0.0.0:443
+# self-contained публикация (по умолчанию):
+ExecStart=/opt/groupgame/api/GroupGame.Api --urls https://127.0.0.1:5443
+# framework-dependent (-SelfContained $false):
+# ExecStart=/usr/bin/dotnet /opt/groupgame/api/GroupGame.Api.dll --urls https://127.0.0.1:5443
 Environment=ASPNETCORE_ENVIRONMENT=Production
 EnvironmentFile=/etc/groupgame/api.env
 Restart=always

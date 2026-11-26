@@ -669,6 +669,9 @@ cd apps\admin-web; npm install; npm run dev      # https://localhost:5173
 cd apps\mobile; npx expo start --web --port 8081
 node scripts\https-proxy.mjs                      # https://localhost:8082
 
+# Production-артефакты: backend linux-x64 self-contained + web (см. docs/DEPLOYMENT.md)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.ps1 -ApiBaseUrl https://api.<домен> -ForceStopApi
+
 # OpenAPI
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export-openapi.ps1
 
