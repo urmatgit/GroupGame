@@ -592,6 +592,9 @@ cities, venues, notifications/broadcast, settings, stats, audit, plans); Technic
   быстрые каталог/детали/уведомления (ориентир p95 < 300 мс для чтения на dev-данных).
 - **Надёжность:** идемпотентность фоновых задач/платежей/записи; транзакции и advisory locks.
 - **Наблюдаемость:** `/health` (liveness), `/health/ready` (PostgreSQL), Serilog, `TraceId`.
+- **Инфраструктура (старт):** Ubuntu 24.04 LTS x86_64, **2 vCPU / 4 ГБ RAM / 80 ГБ NVMe**
+  (+ swap 2 ГБ), nginx TLS + Kestrel + PostgreSQL на одном VPS; рост — 4 vCPU/8 ГБ/160 ГБ
+  или вынос БД на отдельный сервер (см. `docs/DEPLOYMENT.md` §1.1).
 - **Эксплуатация:** резервное копирование PostgreSQL и проверка восстановления; конфигурация
   Development/Test/Production (раздел 5); секреты через env/secret manager.
 - **CI:** restore → build → unit → PostgreSQL → integration → сборка веб → проверка миграций
