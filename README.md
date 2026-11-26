@@ -1,7 +1,7 @@
 # Group Game
 
 Платформа для поиска, создания и организации групповых спортивных игр (первый спорт — волейбол).
-Реализация технического задания `Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v3.md` (ТЗ v3.0):
+Реализация технического задания [`Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md`](Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md) (ТЗ v4.0; v3.0 — архив):
 backend на ASP.NET Core (.NET 10) + PostgreSQL, веб-панель администратора на React + TypeScript,
 мобильное приложение React Native + Expo, автотесты на xUnit.
 
@@ -337,6 +337,7 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 
 | Документ | Содержание |
 |---|---|
+| [`Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md`](Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md) | актуальное единое ТЗ v4.0: требования, режимы запуска, реестр замечаний и дополнений |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
 | [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
 | [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | ER-диаграмма PostgreSQL (Mermaid) |
