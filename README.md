@@ -179,6 +179,28 @@ npx tsc --noEmit        # проверка типов
 
 Адрес API — `EXPO_PUBLIC_API_URL` (по умолчанию `https://127.0.0.1:5443`;
 для эмулятора Android используйте `https://10.0.2.2:5443`; для физического устройства — LAN-адрес с доверенным сертификатом или reverse-proxy).
+### 5. Публикация в Production
+
+Пошаговая инструкция — [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Кратко:
+
+```powershell
+# backend + web (Production-режим, БД GroupeGameBase, без симулятора оплаты)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.ps1 `
+    -ApiBaseUrl https://api.<домен> -ForceStopApi
+
+# Android AAB для Google Play — только вручную, с release-keystore
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `
+    -Production -ApiUrl https://api.<домен> `
+    -KeystorePath .local\release\groupgame-release.keystore `
+    -KeystorePassword <pass> -KeyAlias groupgame -KeyPassword <pass> `
+    -VersionCode 2 -Format aab -Clean
+```
+
+В Production действуют: `ASPNETCORE_ENVIRONMENT=Production`, база только `GroupeGameBase`,
+демо-данные не создаются, симулятор оплаты запрещён (`Payments:Provider=Disabled`),
+секреты — только через переменные окружения. Подробный чек-лист, миграции, HTTPS/reverse-proxy,
+публикация в Google Play/TestFlight и откат — в `docs/DEPLOYMENT.md`.
+
 #### Сборка APK для установки на телефон
 
 ```powershell
@@ -338,6 +360,7 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 | Документ | Содержание |
 |---|---|
 | [`Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md`](Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md) | актуальное единое ТЗ v4.0: требования, режимы запуска, реестр замечаний и дополнений |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | публикация в Production: backend, web, БД, Android AAB, Google Play, откат |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
 | [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
 | [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | ER-диаграмма PostgreSQL (Mermaid) |

@@ -1,0 +1,365 @@
+# Публикация Group Game в Production
+
+Инструкция для ручного выпуска рабочей версии: backend, веб-приложение, мобильный клиент
+(Android APK/AAB) и PostgreSQL. Все шаги выполняются **вручную**; автосборок/автодеплоя в
+репозитории нет (APK — принципиально только вручную).
+
+Архитектура режимов — ТЗ v4.0 §5: **Production использует только `GroupeGameBase`**, демо-данные
+не создаются, **симулятор оплаты запрещён** (`Payments:Provider=Disabled`, `Simulated` в Production
+ломает старт).
+
+---
+
+## 0. Что входит в релиз
+
+| Артефакт | Что это | Куда публикуется |
+|---|---|---|
+| `artifacts/production/api` | опубликованный ASP.NET Core backend (Release) | сервер приложений / IIS / Windows-служба / systemd |
+| `artifacts/production/web` | собранная SPA (admin + player) | nginx / IIS / статический хостинг с HTTPS |
+| `apps/mobile/dist/groupgame-mobile-<version>-...-release.aab` / `.apk` | Android-приложение | Google Play (AAB) или ручная установка (APK) |
+| PostgreSQL `GroupeGameBase` | рабочая БД | сервер PostgreSQL |
+
+Порядок выпуска: **БД → backend → web → mobile → проверка**.
+
+---
+
+## 1. Подготовка сервера
+
+Минимально нужно:
+
+- PostgreSQL 14+ (лучше 16), отдельная БД `GroupeGameBase`, отдельный пользователь БД с правами
+  только на эту БД.
+- .NET 10 Runtime (ASP.NET Core Runtime) — если публикация framework-dependent; либо ничего, если
+  self-contained.
+- HTTPS-сертификат публичного CA для домена API (`api.<домен>`) и домена веб-приложения
+  (`app.<домен>`) — Kestrel и nginx/IIS.
+- DNS-записи для API и веб-доменов.
+- Исходящая сеть для push (Expo) и карт (OSM/Nominatim) — либо прокси.
+
+> Порты: API — только 443/5443 по HTTPS (HTTP-листенеры не используются), веб — 443.
+> Секреты на сервере храните в secret manager / переменных окружения службы, не в файлах репозитория.
+
+---
+
+## 2. База данных
+
+### 2.1. Создание БД и пользователя
+
+```sql
+CREATE USER groupgame_prod WITH PASSWORD '<сильный пароль>';
+CREATE DATABASE "GroupeGameBase" OWNER groupgame_prod;
+```
+
+Строка подключения (передаётся только через окружение):
+
+```
+Host=<pg-host>;Port=5432;Database=GroupeGameBase;Username=groupgame_prod;Password=<пароль>;Application Name=GroupGame.Production
+```
+
+### 2.2. Миграции (в Production только вручную)
+
+`appsettings.Production.json` содержит `Database:AutoMigrate=false`. Примените миграции одним из способов:
+
+**Вариант A — из репозитория с env-строкой подключения:**
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:ConnectionStrings__Default = 'Host=...;Database=GroupeGameBase;Username=groupgame_prod;Password=...'
+dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api -c Release
+```
+
+**Вариант B — bundle миграций (рекомендуется для сервера без SDK):**
+
+```powershell
+dotnet ef migrations bundle -p src/GroupGame.Infrastructure -s src/GroupGame.Api `
+    -c Release -o artifacts/production/api/efbundle.exe --self-contained
+# на сервере:
+$env:ConnectionStrings__Default = '...'
+.\efbundle.exe
+```
+
+Проверка «нет неприменённых изменений модели» (как в CI):
+
+```powershell
+dotnet ef migrations has-pending-model-changes -p src/GroupGame.Infrastructure -s src/GroupGame.Api -c Release
+```
+
+### 2.3. Первый администратор
+
+В Production демо-данные не создаются. Скрипт инициализации при первом старте создаёт справочники
+(роли, права, тарифы) и администратора, если заданы:
+
+```
+Seed__AdminEmail=admin@<домен>
+Seed__AdminPassword=<надёжный пароль>
+```
+
+Пароль смените после первого входа. Второго администратора можно назначить в админ-панели
+(«Пользователи → роли», только Administrator).
+
+### 2.4. Бэкапы
+
+- Включите `pg_dump`/WAL-архив и регулярную проверку восстановления.
+- Перед каждым обновлением схемы — свежий бэкап.
+
+---
+
+## 3. Backend: сборка и запуск
+
+### 3.1. Публикация
+
+```powershell
+# из корня репозитория, API не должен быть запущен (или добавьте -ForceStopApi)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.ps1 `
+    -ApiBaseUrl https://api.<домен> -ForceStopApi
+```
+
+Скрипт:
+
+- собирает backend в Release (`dotnet publish`) → `artifacts/production/api`;
+- проверяет, что в `appsettings.Production.json` `Payments:Provider=Disabled`, `AutoMigrate=false`,
+  `Jwt:SigningKey` пуст (секрет только из окружения);
+- собирает admin-web с `VITE_API_BASE_URL=https://api.<домен>` → `artifacts/production/web`.
+
+Для другой платформы/self-contained:
+
+```powershell
+... -Runtime linux-x64 -SelfContained        # или win-x64
+```
+
+### 3.2. Обязательные переменные окружения
+
+| Переменная | Значение |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `ConnectionStrings__Default` | PostgreSQL, `Database=GroupeGameBase` |
+| `Jwt__SigningKey` | случайный секрет ≥ 32 символов (уникальный для окружения) |
+| `Seed__AdminEmail`, `Seed__AdminPassword` | первичный администратор (однократно) |
+| `Cors__AllowedOrigins__0` | `https://app.<домен>` (и другие разрешённые origin) |
+| `Https__Port` | внешний HTTPS-порт (обычно 443) |
+| `Kestrel__Certificates__Default__Path` / `...__Password` | публичный PFX, если TLS терминирует Kestrel |
+| `Push__ExpoAccessToken` | токен Expo для push (пусто = in-app без push) |
+
+`Payments__Provider` в Production менять нельзя на `Simulated` (API не стартует). Провайдер
+`Disabled` означает: онлайн-оплата отключена, подписку активирует администратор вручную. Подключение
+реального провайдера — следующий этап (реализация `IPaymentGateway`).
+
+### 3.3. Запуск
+
+**Windows (служба).** Разместите `artifacts/production/api` на сервере, создайте службу:
+
+```powershell
+New-Service -Name GroupGameApi `
+  -BinaryPathName '"C:\GroupGame\api\GroupGame.Api.exe" --urls https://0.0.0.0:443' `
+  -StartupType Automatic
+```
+
+Переменные окружения службы задайте через `setx /M ASPNETCORE_ENVIRONMENT Production` (или
+`appsettings`-файл вне репозитория + ACL), сертификат — через Kestrel-переменные выше.
+
+**Linux (systemd):**
+
+```ini
+[Unit]
+Description=Group Game API
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/groupgame/api
+ExecStart=/usr/bin/dotnet /opt/groupgame/api/GroupGame.Api.dll --urls https://0.0.0.0:443
+Environment=ASPNETCORE_ENVIRONMENT=Production
+EnvironmentFile=/etc/groupgame/api.env
+Restart=always
+User=groupgame
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Файл `/etc/groupgame/api.env` (права `600`, владелец `groupgame`) содержит переменные из таблицы.
+
+### 3.4. Проверка backend
+
+```powershell
+curl https://api.<домен>/health/ready      # 200
+curl https://api.<домен>/openapi/v1.json   # контракт
+```
+
+---
+
+## 4. Веб-приложение
+
+Собирается скриптом `publish-production.ps1` (см. 3.1) в `artifacts/production/web`.
+Самостоятельно:
+
+```powershell
+cd apps\admin-web
+npm ci
+$env:VITE_API_BASE_URL = 'https://api.<домен>'
+npm run build          # dist/
+Remove-Item Env:VITE_API_BASE_URL
+```
+
+Раздача — статика с HTTPS и SPA-fallback на `index.html`. Пример nginx:
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name app.домен;
+
+    ssl_certificate     /etc/ssl/groupgame/fullchain.pem;
+    ssl_certificate_key /etc/ssl/groupgame/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    root /opt/groupgame/web;
+    index index.html;
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+CORS на backend должен включать `https://app.<домен>` (и другие домены клиентов). В production
+Vite больше не проксирует `/api` — используется абсолютный `VITE_API_BASE_URL`.
+
+---
+
+## 5. Android: подпись и публикация
+
+> Тестовый APK (`scripts\build-apk.ps1` без `-Production`) подписан debug-ключом и доверяет
+> dev-сертификату — **для Google Play он не подходит**. Публикационная сборка — только
+> `-Production` и только вручную.
+
+### 5.1. Подготовка приложения
+
+1. В `apps/mobile/app.json` задайте **постоянный** bundle id (менять после публикации нельзя):
+   `expo.android.package` (например `com.<company>.groupgame`) и `expo.ios.bundleIdentifier`.
+2. Поднимите версию: `expo.version` (versionName) и `expo.android.versionCode` (versionCode,
+   каждую публикацию **увеличивать**).
+3. Иконка/splash — `assets/icon.png`, `adaptive-icon.png`, `splash-icon.png` (логотип Group Games).
+4. Проверьте `permissions` (INTERNET; остальные добавляются по мере надобности).
+5. Для физических устройств API должен быть доступен по публичному HTTPS-домену — передайте его в
+   сборку через `-ApiUrl https://api.<домен>` (адрес вшивается в JS-бандл).
+
+### 5.2. Release-keystore (создаётся один раз)
+
+```powershell
+New-Item -ItemType Directory -Force -Path .local\release | Out-Null
+keytool -genkeypair -v -storetype PKCS12 `
+  -keystore .local\release\groupgame-release.keystore `
+  -alias groupgame -keyalg RSA -keysize 2048 -validity 10000
+```
+
+- Keystore и пароли храните в защищённом месте (не в git; `.local/` уже git-ignored).
+- При включённом **Play App Signing** этот ключ становится upload-ключом; ключ подписи Google хранит у себя.
+
+### 5.3. Сборка AAB (для Google Play) или APK (для QA/ручной установки)
+
+```powershell
+# из корня репозитория
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `
+    -Production `
+    -ApiUrl https://api.<домен> `
+    -KeystorePath .local\release\groupgame-release.keystore `
+    -KeystorePassword '<store-pass>' `
+    -KeyAlias groupgame `
+    -KeyPassword '<key-pass>' `
+    -VersionCode 2 `
+    -Format aab `
+    -Arch 'arm64-v8a,armeabi-v7a' `
+    -Clean
+```
+
+- `-Format apk` — release APK (release-подпись, без dev-сертификата), `-Format both` — и APK, и AAB.
+- Скрипт сам: prebuild, версии SDK/NDK, release signingConfig в `android/app/build.gradle`, сборка
+  `bundleRelease`/`assembleRelease`, выкладка в `apps/mobile/dist/`.
+- После сборки скрипт возвращает `node_modules` в обычный каталог (dev-серверы работают).
+- Проверка подписи: `apksigner verify --print-certs <apk>`;
+  AAB — `bundletool build-apks --bundle=... --output=...` и установка на тестовое устройство.
+
+### 5.4. Публикация в Google Play
+
+1. Google Play Console → создать приложение (`local...` замените на свой package).
+2. Заполнить: store listing (иконка 512×512, скриншоты, описание), категория, контент-рейтинг,
+   Data safety, политика конфиденциальности, доступ к приложению (тестовый аккаунт для ревью).
+3. Загрузить AAB во **внутреннее тестирование** → прогнать smoke → закрытое → открытое/Production.
+4. Требования на момент релиза: targetSdk 36, AAB, подпись, 64-bit (arm64-v8a) — сборка выше это
+   обеспечивает.
+5. Версия: каждый релиз — новый `versionCode` (2, 3, 4, …).
+
+### 5.5. iOS (кратко)
+
+Локальная Windows-сборка iOS невозможна. Используйте **EAS Build** (expo.dev): Apple Developer
+аккаунт, `eas build --platform ios`, сертификаты/EAS credentials, затем TestFlight → App Store.
+Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
+
+---
+
+## 6. Чек-лист Production-конфигурации
+
+- [ ] `ASPNETCORE_ENVIRONMENT=Production`
+- [ ] БД — только `GroupeGameBase`; строка подключения из окружения
+- [ ] `Payments:Provider=Disabled` (симулятор в Production запрещён; `Simulated` → API не стартует)
+- [ ] `Database:AutoMigrate=false`, миграции применены вручную
+- [ ] Демо-данных нет (создаются только справочники + админ из `Seed__*`)
+- [ ] `Jwt__SigningKey` задан (≥32 символов, уникальный), не в репозитории
+- [ ] Публичный HTTPS-сертификат (Kestrel или reverse-proxy), HTTP-листенеров нет
+- [ ] CORS = ровно домены веб-клиентов (https)
+- [ ] `Seed__AdminEmail`/`Seed__AdminPassword` заданы для первого старта, пароль сменён
+- [ ] Push-токен Expo (если нужны push)
+- [ ] Бэкапы PostgreSQL настроены и проверены
+- [ ] Логи/health-мониторинг подключены, секретов/PII в логах нет
+- [ ] Android: сменили package/versionCode, release-keystore, AAB подписан
+- [ ] Мобильный клиент собран с `-ApiUrl https://api.<домен>` (не localhost)
+
+---
+
+## 7. Проверка после публикации (smoke)
+
+1. `GET https://api.<домен>/health/ready` → 200.
+2. Вход администратора (`Seed__AdminEmail`) в `https://app.<домен>`.
+3. Каталог игр открывается, игрок может записаться/отмениться.
+4. Организатор с Premium создаёт игру и личный зал.
+5. Уведомления приходят (in-app; push — если настроен).
+6. **Оплата в Production отключена:** checkout Premium → `503 PAYMENT_UNAVAILABLE`; администратор
+   вручную активирует подписку (раздел «Подписки»).
+7. Мобильный клиент (APK/AAB-сборка) входит и работает против `https://api.<домен>`.
+8. Проверка фоновых задач: за 12 часов до игры приходит `Reminder12h` (на тестовой игре).
+
+---
+
+## 8. Обновления и откат
+
+1. Бэкап БД (`pg_dump`).
+2. Применить новые миграции (см. 2.2).
+3. Развернуть новый backend (`artifacts/production/api`) и web (`artifacts/production/web`).
+4. Перезапустить службу, проверить `/health/ready`.
+5. Прогнать smoke из раздела 7.
+6. Android: увеличить `versionCode`, собрать новый AAB, загрузить в Play.
+
+**Откат:** вернуть предыдущий каталог `api`/`web`, перезапустить службу; БД — восстановить из бэкапа,
+если миграции несовместимы. Миграции EF Core обратны (`dotnet ef database update <предыдущая>`), но
+на проде безопаснее восстановление бэкапа.
+
+---
+
+## 9. Частые проблемы
+
+| Симптом | Причина/решение |
+|---|---|
+| API не стартует с «Симулятор оплаты … запрещён в Production» | В Production задан `Payments__Provider=Simulated`; уберите переменную/задайте `Disabled` |
+| checkout 503 `PAYMENT_UNAVAILABLE` | Это ожидаемое поведение Production без реального провайдера — активируйте подписку вручную |
+| 500 после деплоя | Не задан `Jwt__SigningKey` (или короче 32 символов) / не применены миграции |
+| CORS-ошибки в браузере | `Cors__AllowedOrigins__*` не совпадают с https-доменом приложения |
+| «Failed to find target android-37.0» при APK | Не установлены SDK/NDK — используйте `scripts\build-apk.ps1` (сам проверит/доставит JDK, SDK, ninja) |
+| APK не устанавливается поверх старого | Разная подпись (debug vs release) — удалите старое приложение или используйте один keystore |
+| Play отклоняет AAB | Не сменён package/versionCode, targetSdk < 36, нет политики конфиденциальности/Data safety |
+
+Дополнительно: `README.md` (запуск и режимы), `docs/ARCHITECTURE.md` (безопасность/эксплуатация),
+`scripts/publish-production.ps1`, `scripts/build-apk.ps1 -Production`.

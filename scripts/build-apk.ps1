@@ -1,8 +1,16 @@
-﻿# Собирает standalone APK мобильного клиента (apps/mobile) для установки на телефон.
+﻿# Собирает APK/AAB мобильного клиента (apps/mobile) — вручную.
 #
 # Запуск (из корня репозитория):
+#   # Тестовая сборка для установки на телефон (debug-подпись, dev API):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 -ApiUrl https://192.168.1.50:5443 -Clean
+#
+#   # PRODUCTION-сборка для публикации (release-keystore, публичный HTTPS API, без dev-сертификата):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `
+#       -Production -ApiUrl https://api.groupgame.example `
+#       -KeystorePath .local\release\groupgame-release.keystore `
+#       -KeystorePassword <store-pass> -KeyAlias groupgame -KeyPassword <key-pass> `
+#       -VersionCode 2 -Format aab -Clean
 #
 # Что делает:
 #   1. Проверяет/доставляет JDK 17 (Temurin) в .local\android-build\jdk17.
@@ -25,7 +33,16 @@ param(
     [string]$Arch = 'arm64-v8a',
     [string]$Variant = 'Release',
     [switch]$Clean,
-    [switch]$NoPrebuild
+    [switch]$NoPrebuild,
+    # --- production-публикация (release-подпись, без dev-сертификата) ---
+    [switch]$Production,
+    [string]$KeystorePath = '',
+    [string]$KeystorePassword = '',
+    [string]$KeyAlias = '',
+    [string]$KeyPassword = '',
+    [ValidateSet('apk', 'aab', 'both')]
+    [string]$Format = 'apk',
+    [int]$VersionCode = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,6 +58,28 @@ $tmpDir = Join-Path $localBuild 'tmp'
 $logPath = Join-Path $localBuild 'gradle-build.log'
 $ndkVersion = '27.1.12297006'
 $ninjaVersion = '1.12.1'
+
+# --- Валидация production-параметров публикации -------------------------------------------
+if ($Production) {
+    if ($ApiUrl -notmatch '^https://') {
+        throw 'Для -Production ApiUrl должен быть публичным HTTPS-адресом API (https://...).'
+    }
+    if ($ApiUrl -match '://(127\.0\.0\.1|localhost)([:/]|$)') {
+        Write-Output 'ВНИМАНИЕ: production-сборка указывает на localhost — это допустимо только для проверки.'
+    }
+    if ([string]::IsNullOrWhiteSpace($KeystorePath)) {
+        throw 'Для -Production укажите -KeystorePath (release-keystore для подписи).'
+    }
+    if (-not (Test-Path $KeystorePath)) {
+        throw "Keystore не найден: $KeystorePath. Создайте его через keytool (см. docs/DEPLOYMENT.md)."
+    }
+    if ([string]::IsNullOrWhiteSpace($KeystorePassword)) { throw 'Укажите -KeystorePassword.' }
+    if ([string]::IsNullOrWhiteSpace($KeyAlias)) { throw 'Укажите -KeyAlias.' }
+    if ([string]::IsNullOrWhiteSpace($KeyPassword)) { $KeyPassword = $KeystorePassword }
+    if ($VersionCode -lt 0 -or $VersionCode -gt 2100000000) { throw 'VersionCode должен быть от 1 до 2100000000.' }
+    if ($Variant -ne 'Release') { throw 'Production-сборка выполняется только для Release.' }
+    Write-Output '==> Режим: PRODUCTION (release-подпись, без доверия dev-сертификату).'
+}
 
 function Write-Step([string]$Message) { Write-Output "==> $Message" }
 
@@ -219,7 +258,7 @@ function Ensure-Line([string]$Path, [string]$Line) {
     }
 }
 
-function Apply-PrebuildPatches([string]$Sdk) {
+function Apply-PrebuildPatches([string]$Sdk, [switch]$Production) {
     # 1. gradle.properties: in-process Kotlin, без авто-скачивания SDK, версии по умолчанию.
     $gradleProps = Join-Path $android 'gradle.properties'
     Ensure-Line $gradleProps '# Group Game build settings'
@@ -261,7 +300,12 @@ ext {
     Write-Utf8 (Join-Path $android 'local.properties') "sdk.dir=$($Sdk.Replace('\', '\\'))"
 
     # 5. Доверяем dev-сертификату (CN=localhost) — чтобы APK мог обращаться к локальному HTTPS API.
-    Set-TrustDevCertificate
+    if ($Production) {
+        Remove-DevCertificateTrust
+    }
+    else {
+        Set-TrustDevCertificate
+    }
 }
 
 function Set-TrustDevCertificate {
@@ -312,6 +356,62 @@ function Set-TrustDevCertificate {
     }
 }
 
+# --- Production-подпись и очистка dev-доверия ----------------------------------------------
+
+function Remove-DevCertificateTrust {
+    # В production-сборке не доверяем локальному dev-сертификату и не включаем его в APK/AAB.
+    $rawDir = Join-Path $android 'app\src\main\res\raw'
+    $xmlDir = Join-Path $android 'app\src\main\res\xml'
+    $pem = Join-Path $rawDir 'groupgame_dev_cert.pem'
+    $config = Join-Path $xmlDir 'network_security_config.xml'
+    if (Test-Path $pem) { Remove-Item $pem -Force }
+    if (Test-Path $config) { Remove-Item $config -Force }
+    $manifest = Join-Path $android 'app\src\main\AndroidManifest.xml'
+    if (Test-Path $manifest) {
+        $content = [System.IO.File]::ReadAllText($manifest)
+        $content = $content.Replace(' android:networkSecurityConfig="@xml/network_security_config"', '')
+        [System.IO.File]::WriteAllText($manifest, $content, (New-Object System.Text.UTF8Encoding($false)))
+    }
+}
+
+function ConvertTo-GradleString([string]$Value) {
+    return $Value.Replace('\', '\\').Replace('"', '\"').Replace('$', '\$')
+}
+
+function Set-ProductionSigning {
+    $buildGradle = Join-Path $android 'app\build.gradle'
+    if (-not (Test-Path $buildGradle)) { throw 'app\build.gradle не найден после prebuild.' }
+    $keystoreFull = (Resolve-Path $KeystorePath).Path.Replace('\', '/')
+    if ($VersionCode -gt 0) {
+        $content = [System.IO.File]::ReadAllText($buildGradle)
+        $content = [regex]::Replace($content, '(?m)^(\s*)versionCode \d+$', "`$1versionCode $VersionCode", 1)
+        [System.IO.File]::WriteAllText($buildGradle, $content, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Step "versionCode проставлен: $VersionCode"
+    }
+
+    $content = [System.IO.File]::ReadAllText($buildGradle)
+    if ($content -match 'signingConfig signingConfigs\.release') {
+        Write-Step 'Release-подпись уже настроена.'
+        return
+    }
+    $releaseBlock = @"
+        release {
+            storeFile file("$keystoreFull")
+            storePassword "$(ConvertTo-GradleString $KeystorePassword)"
+            keyAlias "$(ConvertTo-GradleString $KeyAlias)"
+            keyPassword "$(ConvertTo-GradleString $KeyPassword)"
+        }
+"@
+    $pattern = '(?m)^(\s*)signingConfigs \{\s*$'
+    $match = [regex]::Match($content, $pattern)
+    if (-not $match.Success) { throw 'Не найден блок signingConfigs в app\build.gradle.' }
+    $insertAt = $match.Index + $match.Length
+    $content = $content.Insert($insertAt, "`n" + $releaseBlock)
+    $content = $content.Replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+    [System.IO.File]::WriteAllText($buildGradle, $content, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Step 'Настроена release-подпись (signingConfigs.release) в android/app/build.gradle.'
+}
+
 # ---- main ----
 $jdk = Resolve-JdkHome
 Import-WindowsCaIntoJdk $jdk
@@ -347,7 +447,8 @@ if (-not (Test-Path (Join-Path $android 'gradlew.bat'))) {
 
 Ensure-NodeModulesJunction
 
-Apply-PrebuildPatches $sdk
+Apply-PrebuildPatches $sdk -Production:$Production
+if ($Production) { Set-ProductionSigning }
 
 New-Item -ItemType Directory -Force -Path $gradleHome | Out-Null
 New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
@@ -368,39 +469,74 @@ if ($proxy) {
         "-Dhttp.proxyUser=$($credentials.User) -Dhttp.proxyPassword=$($credentials.Password)"
 }
 
-Write-Step "Собираю $Variant APK (архитектура: $Arch) ..."
+$gradleTasks = @()
+if (-not $Production) {
+    $gradleTasks = @("assemble$Variant")
+}
+else {
+    if ($Format -in @('apk', 'both')) { $gradleTasks += "assemble$Variant" }
+    if ($Format -in @('aab', 'both')) { $gradleTasks += 'bundleRelease' }
+}
+
+Write-Step "Собираю: $($gradleTasks -join ', ') (архитектура: $Arch) ..."
 Push-Location $android
 try {
-    & .\gradlew.bat ("assemble" + $Variant) "-PreactNativeArchitectures=$Arch" --no-daemon *> $logPath
+    & .\gradlew.bat @gradleTasks "-PreactNativeArchitectures=$Arch" --no-daemon *> $logPath
     $exit = $LASTEXITCODE
     if ($exit -ne 0) {
         Write-Output "Gradle завершился с ошибкой (exit $exit). Последние строки лога:"
         Get-Content $logPath -Tail 60 -Encoding UTF8
-        throw 'Сборка APK не удалась.'
+        throw 'Сборка мобильного артефакта не удалась.'
     }
 }
 finally { Pop-Location }
-
-$variantDir = $Variant.ToLowerInvariant()
-$apk = Get-ChildItem (Join-Path $android "app\build\outputs\apk\$variantDir") -Filter *.apk -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $apk) { throw 'APK не найден в build\outputs\apk.' }
 
 $dist = Join-Path $mobile 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $appJson = Get-Content (Join-Path $mobile 'app.json') -Raw | ConvertFrom-Json
 $version = $appJson.expo.version
-$target = Join-Path $dist "groupgame-mobile-$version-$Arch.apk"
-Copy-Item $apk.FullName $target -Force
+$archLabel = $Arch.Replace(',', '-')
+$artifacts = @()
 
-$sizeMb = [math]::Round((Get-Item $target).Length / 1MB, 1)
+if ($gradleTasks -contains "assemble$Variant") {
+    $variantDir = $Variant.ToLowerInvariant()
+    $apk = Get-ChildItem (Join-Path $android "app\build\outputs\apk\$variantDir") -Filter *.apk -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $apk) { throw 'APK не найден в build\outputs\apk.' }
+    $suffix = if ($Production) { 'release' } else { 'apk' }
+    $target = Join-Path $dist "groupgame-mobile-$version-$archLabel-$suffix.apk"
+    Copy-Item $apk.FullName $target -Force
+    $artifacts += $target
+}
+
+if ($gradleTasks -contains 'bundleRelease') {
+    $aab = Get-ChildItem (Join-Path $android 'app\build\outputs\bundle\release') -Filter *.aab -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $aab) { throw 'AAB не найден в build\outputs\bundle\release.' }
+    $target = Join-Path $dist "groupgame-mobile-$version-$archLabel-release.aab"
+    Copy-Item $aab.FullName $target -Force
+    $artifacts += $target
+}
+
 Write-Output ''
-Write-Output "OK: APK собран ($sizeMb МБ)"
-Write-Output "  $target"
+foreach ($artifact in $artifacts) {
+    $sizeMb = [math]::Round((Get-Item $artifact).Length / 1MB, 1)
+    Write-Output "OK: $([System.IO.Path]::GetFileName($artifact)) ($sizeMb МБ)"
+    Write-Output "  $artifact"
+}
 Write-Output ''
-Write-Output 'Установка на телефон (USB-отладка включена):'
-Write-Output "  adb install -r `"$target`""
-Write-Output '  adb reverse tcp:5443 tcp:5443   # чтобы APK достучался до API по https://127.0.0.1:5443'
+if (-not $Production) {
+    Write-Output 'Установка на телефон (USB-отладка включена):'
+    Write-Output "  adb install -r `"$($artifacts[0])`""
+    Write-Output '  adb reverse tcp:5443 tcp:5443   # чтобы APK достучался до API'
+}
+else {
+    Write-Output 'Публикация Production:'
+    Write-Output '  - AAB загружается в Google Play Console (внутреннее тестирование → production).'
+    Write-Output '  - APK из этой сборки подписан release-ключом и годится для ручной установки/QA.'
+    Write-Output '  - Перед первым релизом смените package в apps/mobile/app.json на свой bundle id,'
+    Write-Output '    увеличьте versionCode и проверьте versionName (см. docs/DEPLOYMENT.md).'
+}
 
 # Возвращаем node_modules в обычный каталог, иначе dev-серверы (Expo web 8081/8082,
 # `expo prebuild`) плохо работают с junction — сборка APK больше в нём не нуждается.
