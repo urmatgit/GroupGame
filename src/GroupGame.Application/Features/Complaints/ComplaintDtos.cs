@@ -11,9 +11,6 @@ public sealed record ComplaintDto(Guid Id, Guid ReporterUserId, string ReporterD
     ModerationResolution Resolution, string? ResolutionNote, Guid? ResolvedByUserId,
     DateTimeOffset? ResolvedAt, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
-public sealed record CreateComplaintRequest(ComplaintTargetType TargetType, Guid? TargetUserId,
-    Guid? TargetGameId, ComplaintCategory Category, string? Description);
-
 public sealed record ComplaintUserBriefDto(Guid Id, string DisplayName, string? PhotoUrl,
     AccountStatus AccountStatus, double? AverageRating, int RatingsCount);
 
@@ -30,9 +27,6 @@ public sealed record ComplaintTargetStatsDto(int Total, int Open, int Resolved);
 public sealed record AdminComplaintDetailDto(ComplaintDto Complaint, ComplaintUserBriefDto? TargetUser,
     ComplaintGameBriefDto? TargetGame, ComplaintTargetStatsDto TargetStats,
     IReadOnlyList<ComplaintModerationActionDto> TargetModerationActions);
-
-public sealed record ResolveComplaintRequest(ComplaintStatus Status, ModerationResolution Resolution,
-    string? ResolutionNote, int? BlockDurationDays);
 
 /// <summary>Translation between the <see cref="Complaint"/> entity and the API contract (EF-translatable).</summary>
 public static class ComplaintMappings

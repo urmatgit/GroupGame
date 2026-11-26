@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Http;
 namespace GroupGame.Application.Features.Identity;
 
 /// <summary>
-/// Canonical e-mail normalisation used for the unique index. The original value stays in
-/// <c>Users.Email</c> for display purposes; lookups always go through the normalised form.
+/// Каноническая нормализация email для уникального индекса: в БД хранится нормализованная форма,
+/// исходное значение остаётся в <c>Users.Email</c> для отображения.
 /// </summary>
 public static class EmailNormalizer
 {
@@ -20,8 +20,8 @@ public static class EmailNormalizer
 }
 
 /// <summary>
-/// Server-side password policy (ТЗ §5/§22): length 8..128 and at least one letter plus one digit.
-/// Kept as a pure helper so it is shared by the register and reset-password flows and unit-tested directly.
+/// Серверная политика пароля (ТЗ §5/§22): длина 8..128 и хотя бы одна буква + одна цифра.
+/// Чистый хелпер, общий для регистрации и сброса пароля, покрыт unit-тестами.
 /// </summary>
 public static class PasswordPolicy
 {
@@ -60,8 +60,8 @@ public static class PasswordPolicy
 }
 
 /// <summary>
-/// Runs FluentValidation validators and rethrows failures as the canonical
-/// <see cref="AppException"/> with a 400 status and per-field errors (RFC 7807 <c>errors</c>).
+/// Запускает FluentValidation-валидаторы и бросает канонический <see cref="AppException"/>
+/// (400 + errors по полям, RFC 7807). Поведение и сообщения не меняются при CQRS-рефакторинге.
 /// </summary>
 public static class ValidationSupport
 {
@@ -72,8 +72,8 @@ public static class ValidationSupport
         if (result.IsValid) return;
 
         var errors = result.Errors
-            .GroupBy(e => string.IsNullOrEmpty(e.PropertyName) ? "request" : e.PropertyName)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            .GroupBy(error => string.IsNullOrEmpty(error.PropertyName) ? "request" : error.PropertyName)
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray());
 
         throw new AppException(ErrorCodes.Validation, "Проверьте корректность отправленных данных.",
             StatusCodes.Status400BadRequest, errors);
@@ -82,7 +82,8 @@ public static class ValidationSupport
 
 internal static class PasswordRules
 {
-    public static IRuleBuilderOptionsConditions<T, string> ValidPassword<T>(this IRuleBuilder<T, string> ruleBuilder) =>
+    public static IRuleBuilderOptionsConditions<T, string> ValidPassword<T>(
+        this IRuleBuilder<T, string> ruleBuilder) =>
         ruleBuilder.Custom((password, context) =>
         {
             foreach (var error in PasswordPolicy.Validate(password))
@@ -102,70 +103,71 @@ internal static class EmailRules
             .EmailAddress().WithMessage("Некорректный формат email.");
 }
 
-public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
+public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand>
 {
     private static readonly Regex LanguagePattern = new("^[a-z]{2}(-[A-Z]{2})?$", RegexOptions.Compiled);
 
-    public RegisterRequestValidator()
+    public RegisterCommandValidator()
     {
-        RuleFor(x => x.Email).ValidEmail();
-        RuleFor(x => x.Password).ValidPassword();
-        RuleFor(x => x.FirstName).NotEmpty().WithMessage("Имя обязательно.")
+        RuleFor(command => command.Email).ValidEmail();
+        RuleFor(command => command.Password).ValidPassword();
+        RuleFor(command => command.FirstName).NotEmpty().WithMessage("Имя обязательно.")
             .MaximumLength(100).WithMessage("Имя не должно превышать 100 символов.");
-        RuleFor(x => x.LastName).NotEmpty().WithMessage("Фамилия обязательна.")
+        RuleFor(command => command.LastName).NotEmpty().WithMessage("Фамилия обязательна.")
             .MaximumLength(100).WithMessage("Фамилия не должна превышать 100 символов.");
-        RuleFor(x => x.PreferredLanguage)
-            .Must(v => string.IsNullOrEmpty(v) || LanguagePattern.IsMatch(v))
+        RuleFor(command => command.PreferredLanguage)
+            .Must(value => string.IsNullOrEmpty(value) || LanguagePattern.IsMatch(value))
             .WithMessage("Язык задаётся в формате ru или en-US.");
     }
 }
 
-public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
+public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
-    public LoginRequestValidator()
+    public LoginCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().WithMessage("Email обязателен.").MaximumLength(EmailRules.MaxLength);
-        RuleFor(x => x.Password).NotEmpty().WithMessage("Пароль обязателен.");
+        RuleFor(command => command.Email).NotEmpty().WithMessage("Email обязателен.")
+            .MaximumLength(EmailRules.MaxLength);
+        RuleFor(command => command.Password).NotEmpty().WithMessage("Пароль обязателен.");
     }
 }
 
-public sealed class RefreshRequestValidator : AbstractValidator<RefreshRequest>
+public sealed class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
 {
-    public RefreshRequestValidator() =>
-        RuleFor(x => x.RefreshToken).NotEmpty().WithMessage("Refresh token обязателен.");
+    public RefreshTokenCommandValidator() =>
+        RuleFor(command => command.RefreshToken).NotEmpty().WithMessage("Refresh token обязателен.");
 }
 
-public sealed class LogoutRequestValidator : AbstractValidator<LogoutRequest>
+public sealed class LogoutCommandValidator : AbstractValidator<LogoutCommand>
 {
-    public LogoutRequestValidator() =>
-        RuleFor(x => x.RefreshToken).NotEmpty().WithMessage("Refresh token обязателен.");
+    public LogoutCommandValidator() =>
+        RuleFor(command => command.RefreshToken).NotEmpty().WithMessage("Refresh token обязателен.");
 }
 
-public sealed class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
+public sealed class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCommand>
 {
-    public ForgotPasswordRequestValidator() => RuleFor(x => x.Email).ValidEmail();
+    public ForgotPasswordCommandValidator() => RuleFor(command => command.Email).ValidEmail();
 }
 
-public sealed class ResendConfirmationRequestValidator : AbstractValidator<ResendConfirmationRequest>
+public sealed class ResendConfirmationCommandValidator : AbstractValidator<ResendConfirmationCommand>
 {
-    public ResendConfirmationRequestValidator() => RuleFor(x => x.Email).ValidEmail();
+    public ResendConfirmationCommandValidator() => RuleFor(command => command.Email).ValidEmail();
 }
 
-public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
+public sealed class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordCommand>
 {
-    public ResetPasswordRequestValidator()
+    public ResetPasswordCommandValidator()
     {
-        RuleFor(x => x.Email).ValidEmail();
-        RuleFor(x => x.Token).NotEmpty().WithMessage("Токен обязателен.");
-        RuleFor(x => x.NewPassword).ValidPassword();
+        RuleFor(command => command.Email).ValidEmail();
+        RuleFor(command => command.Token).NotEmpty().WithMessage("Токен обязателен.");
+        RuleFor(command => command.NewPassword).ValidPassword();
     }
 }
 
-public sealed class ConfirmEmailRequestValidator : AbstractValidator<ConfirmEmailRequest>
+public sealed class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailCommand>
 {
-    public ConfirmEmailRequestValidator()
+    public ConfirmEmailCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty().WithMessage("Идентификатор пользователя обязателен.");
-        RuleFor(x => x.Token).NotEmpty().WithMessage("Токен обязателен.");
+        RuleFor(command => command.UserId).NotEmpty().WithMessage("Идентификатор пользователя обязателен.");
+        RuleFor(command => command.Token).NotEmpty().WithMessage("Токен обязателен.");
     }
 }

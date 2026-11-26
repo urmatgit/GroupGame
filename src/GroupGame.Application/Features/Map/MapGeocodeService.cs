@@ -1,25 +1,28 @@
 using System.Collections.Concurrent;
 using GroupGame.Application.Abstractions;
+using GroupGame.Application.Cqrs;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace GroupGame.Application.Features.Map;
 
+/// <summary>Геокодирование адреса (чтение): показывает точку площадки на карте по адресу.</summary>
+public sealed record GeocodeQuery(string Query) : IQuery<IReadOnlyList<GeocodeResultDto>>;
+
 /// <summary>
-/// Геокодирование адресов через Nominatim (OSM) — используется, чтобы показать площадку на карте,
-/// когда у неё есть только адрес, и чтобы сразу открыть карту в точке из адреса при выборе координат.
-/// Результаты кэшируются в памяти, ошибки внешней сети не ломают форму (пустой список).
+/// Обработчик геокодирования через Nominatim (OSM). Результаты кэшируются в памяти,
+/// ошибки внешней сети не ломают форму (возвращается пустой список).
 /// </summary>
-public sealed class MapGeocodeService
+public sealed class GeocodeQueryHandler : IQueryHandler<GeocodeQuery, IReadOnlyList<GeocodeResultDto>>
 {
     private static readonly ConcurrentDictionary<string, (DateTimeOffset At, IReadOnlyList<GeocodeResultDto> Items)> Cache = new();
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IOptions<MapOptions> _options;
     private readonly IClock _clock;
-    private readonly ILogger<MapGeocodeService> _logger;
+    private readonly ILogger<GeocodeQueryHandler> _logger;
 
-    public MapGeocodeService(IHttpClientFactory httpClientFactory, IOptions<MapOptions> options,
-        IClock clock, ILogger<MapGeocodeService> logger)
+    public GeocodeQueryHandler(IHttpClientFactory httpClientFactory, IOptions<MapOptions> options,
+        IClock clock, ILogger<GeocodeQueryHandler> logger)
     {
         _httpClientFactory = httpClientFactory;
         _options = options;
@@ -27,12 +30,12 @@ public sealed class MapGeocodeService
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<GeocodeResultDto>> SearchAsync(string query,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<GeocodeResultDto>> HandleAsync(GeocodeQuery query,
+        CancellationToken cancellationToken)
     {
         var options = _options.Value;
-        if (!options.Enabled || string.IsNullOrWhiteSpace(query)) return Array.Empty<GeocodeResultDto>();
-        var normalized = query.Trim();
+        if (!options.Enabled || string.IsNullOrWhiteSpace(query.Query)) return Array.Empty<GeocodeResultDto>();
+        var normalized = query.Query.Trim();
         if (normalized.Length < 3) return Array.Empty<GeocodeResultDto>();
 
         if (Cache.TryGetValue(normalized, out var cached) &&

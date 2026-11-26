@@ -6,8 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GroupGame.Application.Features.Identity;
 
 /// <summary>
-/// Registers identity/authentication use cases. Discovered automatically by the API composition root
-/// (IDependencyModule assembly scanning), so Program.cs never changes.
+/// Регистрация не-обработчиков Identity: валидаторы, защита от brute-force, метаданные запроса.
+/// Обработчики команд/запросов регистрируются автоматически через CqrsModule.
 /// </summary>
 public sealed class IdentityModule : IDependencyModule
 {
@@ -16,15 +16,15 @@ public sealed class IdentityModule : IDependencyModule
         services.AddMemoryCache();
 
         services.AddSingleton<LoginAttemptTracker>();
-        services.AddScoped<AuthService>();
+        services.AddScoped<IRequestMetadataAccessor, HttpRequestMetadataAccessor>();
 
-        services.AddScoped<IValidator<RegisterRequest>, RegisterRequestValidator>();
-        services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
-        services.AddScoped<IValidator<RefreshRequest>, RefreshRequestValidator>();
-        services.AddScoped<IValidator<LogoutRequest>, LogoutRequestValidator>();
-        services.AddScoped<IValidator<ForgotPasswordRequest>, ForgotPasswordRequestValidator>();
-        services.AddScoped<IValidator<ResetPasswordRequest>, ResetPasswordRequestValidator>();
-        services.AddScoped<IValidator<ConfirmEmailRequest>, ConfirmEmailRequestValidator>();
-        services.AddScoped<IValidator<ResendConfirmationRequest>, ResendConfirmationRequestValidator>();
+        services.AddScoped<IValidator<RegisterCommand>, RegisterCommandValidator>();
+        services.AddScoped<IValidator<LoginCommand>, LoginCommandValidator>();
+        services.AddScoped<IValidator<RefreshTokenCommand>, RefreshTokenCommandValidator>();
+        services.AddScoped<IValidator<LogoutCommand>, LogoutCommandValidator>();
+        services.AddScoped<IValidator<ForgotPasswordCommand>, ForgotPasswordCommandValidator>();
+        services.AddScoped<IValidator<ResetPasswordCommand>, ResetPasswordCommandValidator>();
+        services.AddScoped<IValidator<ConfirmEmailCommand>, ConfirmEmailCommandValidator>();
+        services.AddScoped<IValidator<ResendConfirmationCommand>, ResendConfirmationCommandValidator>();
     }
 }

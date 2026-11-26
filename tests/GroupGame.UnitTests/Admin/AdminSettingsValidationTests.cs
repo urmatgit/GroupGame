@@ -12,9 +12,9 @@ public sealed class AdminSettingsValidationTests
     [Fact]
     public void KnownKeys_ContainEveryPlatformSetting()
     {
-        Assert.Equal(10, AdminSettingsService.KnownKeys.Count);
-        Assert.Contains(SystemSettingKeys.DefaultCancellationDeadlineHours, AdminSettingsService.KnownKeys);
-        Assert.Contains(SystemSettingKeys.PushEnabled, AdminSettingsService.KnownKeys);
+        Assert.Equal(10, AdminSettingsValidation.KnownKeys.Count);
+        Assert.Contains(SystemSettingKeys.DefaultCancellationDeadlineHours, AdminSettingsValidation.KnownKeys);
+        Assert.Contains(SystemSettingKeys.PushEnabled, AdminSettingsValidation.KnownKeys);
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class AdminSettingsValidationTests
     public void Describe_ValidatesValueByDeclaredType(string key, SystemSettingValueType expectedType, string input,
         string? expectedNormalized)
     {
-        var descriptor = AdminSettingsService.Describe(key);
+        var descriptor = AdminSettingsValidation.Describe(key);
 
         Assert.Equal(expectedType, descriptor.Type);
         if (expectedNormalized is null)
@@ -56,7 +56,7 @@ public sealed class AdminSettingsValidationTests
     [Fact]
     public void Describe_RejectsUnknownKey()
     {
-        var exception = Assert.Throws<AppException>(() => AdminSettingsService.Describe("hacker.flag"));
+        var exception = Assert.Throws<AppException>(() => AdminSettingsValidation.Describe("hacker.flag"));
         Assert.Equal(ErrorCodes.Validation, exception.Code);
         Assert.Contains("Неизвестный ключ", exception.Message);
     }

@@ -116,59 +116,6 @@ public sealed class GameCatalogQuery
     public Common.PageQuery ToPaging() => Common.PageQuery.Of(Page, PageSize);
 }
 
-/// <summary>Body of POST /api/games. OrganizerId is never accepted from the client — it comes from the JWT.</summary>
-public sealed record CreateGameRequest(
-    Guid SportId,
-    string Name,
-    Guid? LevelId,
-    Guid? VenueId,
-    string? CustomAddress,
-    DateTimeOffset StartDateTimeUtc,
-    int DurationMinutes,
-    string? TimeZoneId,
-    int MaxPlayers,
-    decimal PriceAmount,
-    string? Currency,
-    string? Description,
-    string? Rules,
-    GameVisibility Visibility = GameVisibility.Public,
-    int? CancellationDeadlineHours = null,
-    Guid? CityId = null);
-
-/// <summary>Body of PUT /api/games/{id}: only supplied fields are changed.</summary>
-public sealed record UpdateGameRequest(
-    string? Name = null,
-    Guid? LevelId = null,
-    Guid? VenueId = null,
-    string? CustomAddress = null,
-    DateTimeOffset? StartDateTimeUtc = null,
-    int? DurationMinutes = null,
-    string? TimeZoneId = null,
-    int? MaxPlayers = null,
-    decimal? PriceAmount = null,
-    string? Currency = null,
-    string? Description = null,
-    string? Rules = null,
-    GameVisibility? Visibility = null,
-    int? CancellationDeadlineHours = null,
-    Guid? CityId = null);
-
-public sealed record CancelGameRequest(string Reason);
-
-/// <summary>Body of POST /api/games/{id}/leave. Force is honoured only for the organizer/administrator.</summary>
-public sealed record LeaveGameRequest(string? Reason = null, bool Force = false);
-
-public sealed record RemoveParticipantRequest(string Reason);
-
-/// <summary>Optional body of POST /api/games/{id}/participants/{userId}/promote.</summary>
-public sealed record PromoteParticipantRequest(string? Reason = null);
-
-/// <summary>Result of a job/scheduled recalculation, kept for tests and diagnostics.</summary>
-public sealed record GameRecalculationResult(int Changed, IReadOnlyList<Guid> GameIds)
-{
-    public static GameRecalculationResult None { get; } = new(0, Array.Empty<Guid>());
-}
-
 /// <summary>Metadata resolved once per game mapping (counts + organizer rating).</summary>
 internal sealed record GameCardMetadata(
     int OccupiedPlaces,

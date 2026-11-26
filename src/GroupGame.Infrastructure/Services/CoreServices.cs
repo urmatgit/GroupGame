@@ -169,8 +169,17 @@ public sealed class LocalFileStorage : IFileStorage
             throw GroupGame.Application.Common.AppExceptions.Validation("Размер файла не должен превышать 5 МБ.");
         }
 
-        var extension = Path.GetExtension(fileName);
-        if (string.IsNullOrWhiteSpace(extension) || extension.Length > 8) extension = ".jpg";
+        // Расширение берём из проверенного Content-Type, а не из клиентского имени файла:
+        // так `.html`/`.svg`, загруженные под видом изображения, всё равно сохраняются как картинка
+        // и раздаются с nosniff (защита от stored-XSS/фишинга с домена API).
+        var extension = contentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            "image/gif" => ".gif",
+            _ => ".jpg"
+        };
 
         var relativeDir = Path.Combine("uploads", DateTime.UtcNow.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture),
             DateTime.UtcNow.ToString("MM", System.Globalization.CultureInfo.InvariantCulture));

@@ -11,19 +11,9 @@ public sealed record UserSportDto(
 
 public sealed record UpdateUserSportItem(Guid SportId, Guid? LevelId);
 
-public sealed record UpdateSportsRequest(IReadOnlyList<UpdateUserSportItem> Sports);
-
-public sealed record UpdateProfileRequest(
-    string? FirstName,
-    string? LastName,
-    string? PhotoUrl,
-    string? PhoneNumber,
-    Guid? CityId,
-    string? PreferredLanguage);
-
 public sealed record UpdatePhotoResponse(string PhotoUrl);
 
-/// <summary>Full own profile (<c>GET /api/users/me</c>).</summary>
+/// <summary>Полный собственный профиль (<c>GET /api/users/me</c>).</summary>
 public sealed record MeProfileDto(
     Guid Id,
     string Email,
@@ -45,7 +35,7 @@ public sealed record MeProfileDto(
     int RatingCount,
     AttendanceSummary Attendance);
 
-/// <summary>Public view of a user: no e-mail, phone or private settings are exposed.</summary>
+/// <summary>Публичное представление пользователя: без email, телефона и приватных настроек.</summary>
 public sealed record PublicUserProfileDto(
     Guid Id,
     string DisplayName,

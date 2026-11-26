@@ -1,11 +1,10 @@
 using GroupGame.Api.Infrastructure;
-using GroupGame.Application.Abstractions;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Identity;
-using GroupGame.Application.Common;
 
 namespace GroupGame.Api.Endpoints.Auth;
 
-/// <summary>Authentication &amp; account-session endpoints (docs/API.md «Аутентификация и профиль»).</summary>
+/// <summary>Аутентификация и сессии (docs/API.md «Аутентификация и профиль»).</summary>
 public sealed class AuthEndpoints : IEndpointGroup
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -14,20 +13,21 @@ public sealed class AuthEndpoints : IEndpointGroup
             .RequireRateLimiting(ServiceRegistration.RateLimitAuth);
 
         group.MapPost("/register",
-                async (RegisterRequest request, HttpContext http, AuthService service,
+                async (RegisterCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    var response = await service.RegisterAsync(request, http.ToRequestContext(), cancellationToken);
+                    var response = await dispatcher.SendAsync<RegisterCommand, AuthResponse>(command,
+                        cancellationToken);
                     return Results.Created("/api/users/me", response);
                 })
             .WithName("AuthRegister")
             .WithSummary("Регистрация по email и паролю");
 
         group.MapPost("/login",
-                async (LoginRequest request, HttpContext http, AuthService service,
+                async (LoginCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    var response = await service.LoginAsync(request, http.ToRequestContext(request.DeviceName),
+                    var response = await dispatcher.SendAsync<LoginCommand, AuthResponse>(command,
                         cancellationToken);
                     return Results.Ok(response);
                 })
@@ -35,28 +35,30 @@ public sealed class AuthEndpoints : IEndpointGroup
             .WithSummary("Вход и выдача пары access/refresh токенов");
 
         group.MapPost("/refresh",
-                async (RefreshRequest request, HttpContext http, AuthService service,
+                async (RefreshTokenCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    var response = await service.RefreshAsync(request, http.ToRequestContext(), cancellationToken);
+                    var response = await dispatcher.SendAsync<RefreshTokenCommand, AuthResponse>(command,
+                        cancellationToken);
                     return Results.Ok(response);
                 })
             .WithName("AuthRefresh")
             .WithSummary("Обновление токенов с ротацией refresh token");
 
         group.MapPost("/logout",
-                async (LogoutRequest request, AuthService service, CancellationToken cancellationToken) =>
+                async (LogoutCommand command, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
                 {
-                    await service.LogoutAsync(request, cancellationToken);
+                    await dispatcher.SendAsync(command, cancellationToken);
                     return Results.NoContent();
                 })
             .WithName("AuthLogout")
             .WithSummary("Отзыв текущей сессии");
 
         group.MapPost("/logout-all",
-                async (AuthService service, ICurrentUser currentUser, CancellationToken cancellationToken) =>
+                async (ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 {
-                    await service.LogoutAllAsync(currentUser.RequireUserId(), cancellationToken);
+                    await dispatcher.SendAsync(new LogoutAllCommand(), cancellationToken);
                     return Results.NoContent();
                 })
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
@@ -64,58 +66,58 @@ public sealed class AuthEndpoints : IEndpointGroup
             .WithSummary("Отзыв всех сессий пользователя");
 
         group.MapPost("/forgot-password",
-                async (ForgotPasswordRequest request, AuthService service, CancellationToken cancellationToken) =>
+                async (ForgotPasswordCommand command, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
                 {
-                    await service.ForgotPasswordAsync(request, cancellationToken);
-                    // Always 202: the response must not reveal whether the account exists.
+                    await dispatcher.SendAsync(command, cancellationToken);
+                    // Всегда 202: ответ не раскрывает существование аккаунта.
                     return Results.Accepted();
                 })
             .WithName("AuthForgotPassword")
             .WithSummary("Запрос кода восстановления пароля");
 
         group.MapPost("/reset-password",
-                async (ResetPasswordRequest request, AuthService service, CancellationToken cancellationToken) =>
+                async (ResetPasswordCommand command, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
                 {
-                    await service.ResetPasswordAsync(request, cancellationToken);
+                    await dispatcher.SendAsync(command, cancellationToken);
                     return Results.NoContent();
                 })
             .WithName("AuthResetPassword")
             .WithSummary("Сброс пароля по одноразовому коду");
 
         group.MapPost("/confirm-email",
-                async (ConfirmEmailRequest request, AuthService service, CancellationToken cancellationToken) =>
+                async (ConfirmEmailCommand command, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
                 {
-                    await service.ConfirmEmailAsync(request, cancellationToken);
+                    await dispatcher.SendAsync(command, cancellationToken);
                     return Results.NoContent();
                 })
             .WithName("AuthConfirmEmail")
             .WithSummary("Подтверждение email");
 
         group.MapPost("/resend-confirmation",
-                async (ResendConfirmationRequest request, AuthService service,
+                async (ResendConfirmationCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    await service.ResendConfirmationAsync(request, cancellationToken);
+                    await dispatcher.SendAsync(command, cancellationToken);
                     return Results.Accepted();
                 })
             .WithName("AuthResendConfirmation")
             .WithSummary("Повторная отправка письма подтверждения");
 
         group.MapGet("/sessions",
-                async (AuthService service, ICurrentUser currentUser, CancellationToken cancellationToken) =>
-                {
-                    var sessions = await service.GetSessionsAsync(currentUser.RequireUserId(), cancellationToken);
-                    return Results.Ok(sessions);
-                })
+                async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetSessionsQuery, IReadOnlyList<SessionDto>>(
+                        new GetSessionsQuery(), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("AuthSessions")
             .WithSummary("Активные сессии пользователя");
 
         group.MapDelete("/sessions/{id:guid}",
-                async (Guid id, AuthService service, ICurrentUser currentUser,
-                    CancellationToken cancellationToken) =>
+                async (Guid id, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 {
-                    await service.RevokeSessionAsync(currentUser.RequireUserId(), id, cancellationToken);
+                    await dispatcher.SendAsync(new RevokeSessionCommand(id), cancellationToken);
                     return Results.NoContent();
                 })
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)

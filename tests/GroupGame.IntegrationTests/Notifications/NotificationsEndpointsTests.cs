@@ -202,7 +202,7 @@ public sealed class NotificationsEndpointsTests : ApiTestBase
         var sender = new RecordingPushSender();
         var sent = await RunDispatcherAsync(sender);
         Assert.Equal(1, sent);
-        Assert.Equal(1, sender.Calls.Count);
+        Assert.Single(sender.Calls);
 
         var stored = await Fixture.WithDbAsync(async db => await db.Notifications
             .SingleAsync(item => item.UserId == player.UserId));

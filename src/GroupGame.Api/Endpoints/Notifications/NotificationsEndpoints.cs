@@ -1,7 +1,6 @@
 using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
-using GroupGame.Application.Abstractions;
-using GroupGame.Application.Common;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Notifications;
 using GroupGame.Domain.Enums;
 
@@ -19,67 +18,67 @@ public sealed class NotificationsEndpoints : IEndpointGroup
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser);
 
         notifications.MapGet("", async (int? page, int? pageSize, bool? unreadOnly, NotificationType? type,
-                ICurrentUser currentUser, NotificationInboxService service,
+                IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetNotificationsQuery,
+                GroupGame.Application.Common.PagedResult<NotificationDto>>(
+                new GetNotificationsQuery(page, pageSize, unreadOnly ?? false, type), cancellationToken)));
+
+        notifications.MapGet("/unread-count", async (IQueryDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetUnreadCountQuery, UnreadCountDto>(
+                new GetUnreadCountQuery(), cancellationToken)));
+
+        notifications.MapPost("/{id:guid}/read", async (Guid id, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<MarkNotificationReadCommand, NotificationDto>(
+                new MarkNotificationReadCommand(id), cancellationToken)));
+
+        notifications.MapPost("/read-all", async (ICommandDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
         {
-            var userId = currentUser.RequireUserId();
-            var result = await service.GetAsync(userId, PageQuery.Of(page, pageSize), unreadOnly ?? false, type,
-                cancellationToken);
-            return Results.Ok(result);
-        });
-
-        notifications.MapGet("/unread-count", async (ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetUnreadCountAsync(currentUser.RequireUserId(), cancellationToken)));
-
-        notifications.MapPost("/{id:guid}/read", async (Guid id, ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.MarkReadAsync(currentUser.RequireUserId(), id, cancellationToken)));
-
-        notifications.MapPost("/read-all", async (ICurrentUser currentUser, NotificationInboxService service,
-                CancellationToken cancellationToken) =>
-        {
-            var updated = await service.MarkAllReadAsync(currentUser.RequireUserId(), cancellationToken);
+            var updated = await dispatcher.SendAsync<MarkAllNotificationsReadCommand, int>(
+                new MarkAllNotificationsReadCommand(), cancellationToken);
             return Results.Ok(new { updated });
         });
 
-        notifications.MapGet("/devices", async (ICurrentUser currentUser, NotificationInboxService service,
+        notifications.MapGet("/devices", async (IQueryDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetDevicesAsync(currentUser.RequireUserId(), cancellationToken)));
+            Results.Ok(await dispatcher.QueryAsync<GetPushDevicesQuery, IReadOnlyList<PushDeviceDto>>(
+                new GetPushDevicesQuery(), cancellationToken)));
 
-        notifications.MapPost("/devices", async (RegisterPushDeviceRequest request, ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
+        notifications.MapPost("/devices", async (RegisterPushDeviceCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
-            var device = await service.RegisterDeviceAsync(currentUser.RequireUserId(), request,
+            var device = await dispatcher.SendAsync<RegisterPushDeviceCommand, PushDeviceDto>(command,
                 cancellationToken);
             return Results.Created($"/api/notifications/devices/{device.Id}", device);
         });
 
-        notifications.MapDelete("/devices/{id:guid}", async (Guid id, ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
+        notifications.MapDelete("/devices/{id:guid}", async (Guid id, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
         {
-            await service.RemoveDeviceAsync(currentUser.RequireUserId(), id, cancellationToken);
+            await dispatcher.SendAsync(new RemovePushDeviceCommand(id), cancellationToken);
             return Results.NoContent();
         });
 
-        notifications.MapDelete("/devices", async (string? expoPushToken, ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
+        notifications.MapDelete("/devices", async (string? expoPushToken, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
         {
-            await service.RemoveDeviceByTokenAsync(currentUser.RequireUserId(), expoPushToken, cancellationToken);
+            await dispatcher.SendAsync(new RemovePushDeviceByTokenCommand(expoPushToken), cancellationToken);
             return Results.NoContent();
         });
 
         var preferences = app.MapApiGroup("notification-preferences", "Уведомления")
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser);
 
-        preferences.MapGet("", async (ICurrentUser currentUser, NotificationInboxService service,
-                CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetPreferencesAsync(currentUser.RequireUserId(), cancellationToken)));
+        preferences.MapGet("", async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetNotificationPreferencesQuery, NotificationPreferencesDto>(
+                new GetNotificationPreferencesQuery(), cancellationToken)));
 
-        preferences.MapPut("", async (UpdateNotificationPreferencesRequest request, ICurrentUser currentUser,
-                NotificationInboxService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.UpdatePreferencesAsync(currentUser.RequireUserId(), request,
-                cancellationToken)));
+        preferences.MapPut("", async (UpdateNotificationPreferencesCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<UpdateNotificationPreferencesCommand,
+                NotificationPreferencesDto>(command, cancellationToken)));
     }
 }
 
@@ -95,15 +94,17 @@ public sealed class AdminNotificationsEndpoints : IEndpointGroup
             .RequireAuthorization(ServiceRegistration.PolicyRequireModerator);
 
         journal.MapGet("", async (int? page, int? pageSize, Guid? userId, NotificationType? type,
-                bool? isRead, DateTimeOffset? from, DateTimeOffset? to, NotificationInboxService service,
+                bool? isRead, DateTimeOffset? from, DateTimeOffset? to, IQueryDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetJournalAsync(PageQuery.Of(page, pageSize), userId, type, isRead, from,
-                to, cancellationToken)));
+            Results.Ok(await dispatcher.QueryAsync<GetAdminNotificationsQuery,
+                GroupGame.Application.Common.PagedResult<AdminNotificationDto>>(
+                new GetAdminNotificationsQuery(page, pageSize, userId, type, isRead, from, to),
+                cancellationToken)));
 
-        journal.MapPost("/broadcast", async (BroadcastNotificationRequest request,
-                INotificationService notifications, NotificationInboxService service,
-                CancellationToken cancellationToken) =>
-            Results.Ok(await service.BroadcastAsync(request, notifications, cancellationToken)))
+        journal.MapPost("/broadcast", async (BroadcastNotificationCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<BroadcastNotificationCommand, BroadcastResultDto>(command,
+                cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator);
     }
 }

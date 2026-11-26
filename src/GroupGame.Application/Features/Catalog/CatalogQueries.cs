@@ -1,138 +1,171 @@
 using GroupGame.Application.Abstractions;
-using GroupGame.Domain.Entities;
-using GroupGame.Domain.Enums;
+using GroupGame.Application.Common;
+using GroupGame.Application.Cqrs;
 using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Catalog;
 
-/// <summary>Public reference data: active sports, their levels, cities, venues and the entitlement catalogue.</summary>
-public sealed class CatalogQueries
+/// <summary>Публичные справочники: активные виды спорта, их уровни, города, площадки и каталог прав.</summary>
+public sealed record GetSportsQuery : IQuery<IReadOnlyList<SportDto>>;
+
+public sealed record GetSportLevelsQuery(Guid SportId) : IQuery<IReadOnlyList<SportLevelDto>>;
+
+public sealed record GetCitiesQuery(string? Search) : IQuery<IReadOnlyList<CityDto>>;
+
+/// <summary>Площадки платформы плюс личные залы текущего организатора (если он авторизован).</summary>
+public sealed record GetVenuesQuery(Guid? CityId, string? Search) : IQuery<IReadOnlyList<VenueDto>>;
+
+public sealed record GetVenueByIdQuery(Guid VenueId) : IQuery<VenueDto>;
+
+public sealed record GetEntitlementsQuery : IQuery<IReadOnlyList<EntitlementDto>>;
+
+public sealed class GetSportsQueryHandler : IQueryHandler<GetSportsQuery, IReadOnlyList<SportDto>>
 {
     private readonly IAppDbContext _db;
 
-    public CatalogQueries(IAppDbContext db) => _db = db;
+    public GetSportsQueryHandler(IAppDbContext db) => _db = db;
 
-    public async Task<IReadOnlyList<SportDto>> GetSportsAsync(bool includeInactive = false,
-        CancellationToken cancellationToken = default)
-    {
-        var query = _db.Sports.AsNoTracking();
-        if (!includeInactive) query = query.Where(s => s.IsActive);
-
-        return await query
-            .OrderBy(s => s.SortOrder)
-            .ThenBy(s => s.Name)
-            .Select(s => new SportDto(s.Id, s.Code, s.Name, s.Description, s.IconName, s.SortOrder, s.IsActive))
+    public async Task<IReadOnlyList<SportDto>> HandleAsync(GetSportsQuery query,
+        CancellationToken cancellationToken) =>
+        await _db.Sports.AsNoTracking()
+            .Where(sport => sport.IsActive)
+            .OrderBy(sport => sport.SortOrder)
+            .ThenBy(sport => sport.Name)
+            .Select(sport => new SportDto(sport.Id, sport.Code, sport.Name, sport.Description, sport.IconName,
+                sport.SortOrder, sport.IsActive))
             .ToListAsync(cancellationToken);
-    }
+}
 
-    public async Task<IReadOnlyList<SportLevelDto>> GetLevelsAsync(Guid sportId,
-        CancellationToken cancellationToken = default)
+public sealed class GetSportLevelsQueryHandler : IQueryHandler<GetSportLevelsQuery, IReadOnlyList<SportLevelDto>>
+{
+    private readonly IAppDbContext _db;
+
+    public GetSportLevelsQueryHandler(IAppDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<SportLevelDto>> HandleAsync(GetSportLevelsQuery query,
+        CancellationToken cancellationToken)
     {
-        var sportExists = await _db.Sports.AnyAsync(s => s.Id == sportId && s.IsActive, cancellationToken);
-        if (!sportExists) throw GroupGame.Application.Common.AppExceptions.NotFound("Вид спорта не найден.");
+        var sportExists = await _db.Sports.AnyAsync(sport => sport.Id == query.SportId && sport.IsActive,
+            cancellationToken);
+        if (!sportExists) throw AppExceptions.NotFound("Вид спорта не найден.");
 
         return await _db.SportLevels.AsNoTracking()
-            .Where(l => l.SportId == sportId && l.IsActive)
-            .OrderBy(l => l.SortOrder)
-            .ThenBy(l => l.Name)
-            .Select(l => new SportLevelDto(l.Id, l.SportId, l.Name, l.Description, l.SortOrder, l.IsActive))
+            .Where(level => level.SportId == query.SportId && level.IsActive)
+            .OrderBy(level => level.SortOrder)
+            .ThenBy(level => level.Name)
+            .Select(level => new SportLevelDto(level.Id, level.SportId, level.Name, level.Description,
+                level.SortOrder, level.IsActive))
             .ToListAsync(cancellationToken);
     }
+}
 
-    public async Task<IReadOnlyList<CityDto>> GetCitiesAsync(string? search,
-        CancellationToken cancellationToken = default)
+public sealed class GetCitiesQueryHandler : IQueryHandler<GetCitiesQuery, IReadOnlyList<CityDto>>
+{
+    private readonly IAppDbContext _db;
+
+    public GetCitiesQueryHandler(IAppDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<CityDto>> HandleAsync(GetCitiesQuery query,
+        CancellationToken cancellationToken)
     {
-        var query = _db.Cities.AsNoTracking().Where(c => c.IsActive);
-        if (!string.IsNullOrWhiteSpace(search))
+        var cities = _db.Cities.AsNoTracking().Where(city => city.IsActive);
+        if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var pattern = $"%{search.Trim()}%";
-            query = query.Where(c => EF.Functions.ILike(c.Name, pattern)
-                                     || (c.Region != null && EF.Functions.ILike(c.Region, pattern)));
+            var pattern = $"%{query.Search.Trim()}%";
+            cities = cities.Where(city => EF.Functions.ILike(city.Name, pattern)
+                                          || (city.Region != null && EF.Functions.ILike(city.Region, pattern)));
         }
 
-        return await query
-            .OrderBy(c => c.Name)
-            .Select(c => new CityDto(c.Id, c.Name, c.Region, c.Latitude, c.Longitude))
+        return await cities
+            .OrderBy(city => city.Name)
+            .Select(city => new CityDto(city.Id, city.Name, city.Region, city.Latitude, city.Longitude))
             .ToListAsync(cancellationToken);
     }
+}
 
-    public async Task<IReadOnlyList<VenueDto>> GetVenuesAsync(Guid? cityId, string? search,
-        Guid? currentUserId = null, CancellationToken cancellationToken = default)
+public sealed class GetVenuesQueryHandler : IQueryHandler<GetVenuesQuery, IReadOnlyList<VenueDto>>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+
+    public GetVenuesQueryHandler(IAppDbContext db, ICurrentUser currentUser)
     {
+        _db = db;
+        _currentUser = currentUser;
+    }
+
+    public async Task<IReadOnlyList<VenueDto>> HandleAsync(GetVenuesQuery query,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = _currentUser.UserId;
         // Личные площадки организатора видны только ему; площадки платформы (OwnerUserId = null) — всем.
-        var query = _db.Venues.AsNoTracking()
-            .Where(v => v.IsActive && (v.OwnerUserId == null || (currentUserId != null && v.OwnerUserId == currentUserId)));
-        if (cityId is not null) query = query.Where(v => v.CityId == cityId);
-        if (!string.IsNullOrWhiteSpace(search))
+        var venues = _db.Venues.AsNoTracking()
+            .Where(venue => venue.IsActive
+                            && (venue.OwnerUserId == null
+                                || (currentUserId != null && venue.OwnerUserId == currentUserId)));
+
+        if (query.CityId is { } cityId) venues = venues.Where(venue => venue.CityId == cityId);
+        if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var pattern = $"%{search.Trim()}%";
-            query = query.Where(v => EF.Functions.ILike(v.Name, pattern)
-                                     || EF.Functions.ILike(v.Address, pattern));
+            var pattern = $"%{query.Search.Trim()}%";
+            venues = venues.Where(venue => EF.Functions.ILike(venue.Name, pattern)
+                                           || EF.Functions.ILike(venue.Address, pattern));
         }
 
-        return await query
-            .OrderBy(v => v.City.Name)
-            .ThenBy(v => v.Name)
-            .Select(v => new VenueDto(v.Id, v.CityId, v.City.Name, v.Name, v.Address, v.Latitude, v.Longitude,
-                v.Description, v.ContactInfo, v.IsActive, v.OwnerUserId))
+        return await venues
+            .OrderBy(venue => venue.City.Name)
+            .ThenBy(venue => venue.Name)
+            .Select(venue => new VenueDto(venue.Id, venue.CityId, venue.City.Name, venue.Name, venue.Address,
+                venue.Latitude, venue.Longitude, venue.Description, venue.ContactInfo, venue.IsActive,
+                venue.OwnerUserId))
             .ToListAsync(cancellationToken);
     }
+}
 
-    public async Task<VenueDto> GetVenueAsync(Guid id, Guid? currentUserId = null, bool isAdministrator = false,
-        CancellationToken cancellationToken = default)
+public sealed class GetVenueByIdQueryHandler : IQueryHandler<GetVenueByIdQuery, VenueDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+
+    public GetVenueByIdQueryHandler(IAppDbContext db, ICurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
+
+    public async Task<VenueDto> HandleAsync(GetVenueByIdQuery query, CancellationToken cancellationToken)
     {
         var venue = await _db.Venues.AsNoTracking()
-            .Where(v => v.Id == id)
-            .Select(v => new VenueDto(v.Id, v.CityId, v.City.Name, v.Name, v.Address, v.Latitude, v.Longitude,
-                v.Description, v.ContactInfo, v.IsActive, v.OwnerUserId))
-            .FirstOrDefaultAsync(cancellationToken);
+            .Where(entity => entity.Id == query.VenueId)
+            .Select(entity => new VenueDto(entity.Id, entity.CityId, entity.City.Name, entity.Name,
+                entity.Address, entity.Latitude, entity.Longitude, entity.Description, entity.ContactInfo,
+                entity.IsActive, entity.OwnerUserId))
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw AppExceptions.NotFound("Площадка не найдена.");
 
-        if (venue is null) throw GroupGame.Application.Common.AppExceptions.NotFound("Площадка не найдена.");
         // Личная площадка чужого организатора не раскрывается.
-        if (venue.OwnerUserId is not null && venue.OwnerUserId != currentUserId && !isAdministrator)
+        if (venue.OwnerUserId is not null
+            && venue.OwnerUserId != _currentUser.UserId
+            && !_currentUser.IsInRole(SystemRoles.Administrator))
         {
-            throw GroupGame.Application.Common.AppExceptions.NotFound("Площадка не найдена.");
+            throw AppExceptions.NotFound("Площадка не найдена.");
         }
 
         return venue;
     }
+}
 
-    public async Task<IReadOnlyList<EntitlementDto>> GetEntitlementsAsync(
-        CancellationToken cancellationToken = default) =>
+public sealed class GetEntitlementsQueryHandler : IQueryHandler<GetEntitlementsQuery, IReadOnlyList<EntitlementDto>>
+{
+    private readonly IAppDbContext _db;
+
+    public GetEntitlementsQueryHandler(IAppDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<EntitlementDto>> HandleAsync(GetEntitlementsQuery query,
+        CancellationToken cancellationToken) =>
         await _db.Entitlements.AsNoTracking()
-            .OrderBy(e => e.Code)
-            .Select(e => new EntitlementDto(e.Id, e.Code, e.Name, e.Description))
+            .OrderBy(entitlement => entitlement.Code)
+            .Select(entitlement => new EntitlementDto(entitlement.Id, entitlement.Code, entitlement.Name,
+                entitlement.Description))
             .ToListAsync(cancellationToken);
 }
-
-/// <summary>Maps catalog entities to contract DTOs (kept together so both public and admin APIs agree).</summary>
-public static class CatalogMappings
-{
-    public static SportDto ToDto(this Sport sport) =>
-        new(sport.Id, sport.Code, sport.Name, sport.Description, sport.IconName, sport.SortOrder, sport.IsActive);
-
-    public static SportLevelDto ToDto(this SportLevel level) =>
-        new(level.Id, level.SportId, level.Name, level.Description, level.SortOrder, level.IsActive);
-
-    public static CityDto ToDto(this City city) =>
-        new(city.Id, city.Name, city.Region, city.Latitude, city.Longitude);
-
-    public static VenueDto ToDto(this Venue venue, string? cityName = null) =>
-        new(venue.Id, venue.CityId, cityName ?? venue.City?.Name ?? string.Empty, venue.Name, venue.Address,
-            venue.Latitude, venue.Longitude, venue.Description, venue.ContactInfo, venue.IsActive);
-}
-
-/// <summary>Contract of the public reference-data API (docs/API.md §Справочники).</summary>
-public sealed record SportDto(Guid Id, string Code, string Name, string? Description, string? IconName,
-    int SortOrder, bool IsActive = true);
-
-public sealed record SportLevelDto(Guid Id, Guid SportId, string Name, string? Description, int SortOrder,
-    bool IsActive = true);
-
-public sealed record CityDto(Guid Id, string Name, string? Region, double? Latitude, double? Longitude);
-
-public sealed record VenueDto(Guid Id, Guid CityId, string CityName, string Name, string Address,
-    double? Latitude, double? Longitude, string? Description, string? ContactInfo, bool IsActive = true,
-    Guid? OwnerUserId = null);
-
-public sealed record EntitlementDto(Guid Id, string Code, string Name, string? Description);

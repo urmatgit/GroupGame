@@ -166,6 +166,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke.ps1           
 
 ## Что реализовано
 
+**Архитектура backend — CQRS.** Application-слой переведён на Command/Query-разделение
+(см. `docs/adr/0002-cqrs.md`): каждая мутация — команда с обработчиком `ICommandHandler`,
+каждое чтение — запрос с обработчиком `IQueryHandler`; endpoint'ы только отправляют команду/запрос
+через `ICommandDispatcher`/`IQueryDispatcher`, обработчики регистрируются автоматически
+(`CqrsModule`). Никаких «сервисов»-смесей чтения и записи.
+
+**Безопасность и качество.** По итогам аудита устранены ключевые находки: JWT-ключ больше не
+подставляется по умолчанию вне Development (fail-fast), убран приём `access_token` из query-string,
+все REST-группы лимитируются политикой `api` (300/мин на IP), добавлены защитные заголовки
+(`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`), расширение загрузки
+фото теперь берётся из проверенного Content-Type (защита от stored-XSS), корневой маршрут больше
+не ведёт на `/scalar` в Production, добавлен `appsettings.Production.json` (`AutoMigrate=false`,
+обязательный `Jwt:SigningKey`, `AllowInvalid=false`). Остальные находки зафиксированы как known
+limitations ниже.
+
 **Аутентификация и профиль.** Регистрация, вход, refresh с ротацией, выход из сессии и со всех
 устройств, восстановление пароля, подтверждение e-mail, список активных сессий, профиль с видами
 спорта и уровнями, публичный профиль, показатели посещаемости, удаление аккаунта (анонимизация).

@@ -17,21 +17,13 @@ public sealed record NotificationPreferencesDto(bool PushEnabled, bool EmailEnab
 
 public sealed record NotificationChannelUpdateDto(bool? Push, bool? Email, bool? InApp);
 
-public sealed record UpdateNotificationPreferencesRequest(bool? PushEnabled, bool? EmailEnabled,
-    Dictionary<string, NotificationChannelUpdateDto>? PerType);
-
 public sealed record PushDeviceDto(Guid Id, string ExpoPushToken, string? Platform,
     DateTimeOffset RegisteredAt, DateTimeOffset? LastSeenAt, bool IsActive);
-
-public sealed record RegisterPushDeviceRequest(string? ExpoPushToken, string? Platform);
 
 public sealed record AdminNotificationDto(Guid Id, Guid UserId, string? UserDisplayName, string? UserEmail,
     NotificationType Type, string Title, string Message, bool IsRead, DateTimeOffset CreatedAt,
     DateTimeOffset? ReadAt, int PushAttempts, DateTimeOffset? PushSentAt, DateTimeOffset? PushNextAttemptAt,
     string? PushError);
-
-public sealed record BroadcastNotificationRequest(IReadOnlyList<Guid>? UserIds, string? Role,
-    NotificationType Type, string? Title, string? Message);
 
 public sealed record BroadcastResultDto(int Recipients, int Created);
 

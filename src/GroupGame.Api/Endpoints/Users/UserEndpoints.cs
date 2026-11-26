@@ -1,64 +1,54 @@
 using GroupGame.Api.Infrastructure;
-using GroupGame.Application.Abstractions;
 using GroupGame.Application.Common;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Users;
 
 namespace GroupGame.Api.Endpoints.Users;
 
-/// <summary>Profile endpoints (docs/API.md «Аутентификация и профиль»).</summary>
+/// <summary>Профиль (docs/API.md «Аутентификация и профиль»).</summary>
 public sealed class UserEndpoints : IEndpointGroup
 {
-    private const long MaxPhotoBytes = 5 * 1024 * 1024;
-    private static readonly HashSet<string> AllowedPhotoTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "image/jpeg", "image/png", "image/webp", "image/gif"
-    };
-
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         var group = app.MapApiGroup("users", "Users");
 
         group.MapGet("/me",
-                async (UserProfileService service, ICurrentUser currentUser,
-                    CancellationToken cancellationToken) =>
-                    Results.Ok(await service.GetMeAsync(currentUser.RequireUserId(), cancellationToken)))
+                async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetMeQuery, MeProfileDto>(
+                        new GetMeQuery(), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("UsersGetMe")
             .WithSummary("Профиль текущего пользователя");
 
         group.MapPut("/me",
-                async (UpdateProfileRequest request, UserProfileService service, ICurrentUser currentUser,
+                async (UpdateProfileCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
-                    Results.Ok(await service.UpdateMeAsync(currentUser.RequireUserId(), request, cancellationToken)))
+                    Results.Ok(await dispatcher.SendAsync<UpdateProfileCommand, MeProfileDto>(command,
+                        cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("UsersUpdateMe")
             .WithSummary("Обновление профиля");
 
         group.MapPut("/me/sports",
-                async (UpdateSportsRequest request, UserProfileService service, ICurrentUser currentUser,
+                async (UpdateSportsCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
-                    Results.Ok(await service.UpdateSportsAsync(currentUser.RequireUserId(), request,
+                    Results.Ok(await dispatcher.SendAsync<UpdateSportsCommand, MeProfileDto>(command,
                         cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("UsersUpdateSports")
             .WithSummary("Замена списка видов спорта и уровней");
 
         group.MapPost("/me/photo",
-                async (IFormFile file, UserProfileService service, ICurrentUser currentUser,
+                async (IFormFile file, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    if (file.Length == 0)
+                    if (file is null)
                         throw AppExceptions.Validation("Файл изображения не передан.");
 
-                    if (file.Length > MaxPhotoBytes)
-                        throw AppExceptions.Validation("Размер файла не должен превышать 5 МБ.");
-
-                    if (!AllowedPhotoTypes.Contains(file.ContentType))
-                        throw AppExceptions.Validation("Допустимы только изображения JPEG, PNG, WEBP или GIF.");
-
                     await using var stream = file.OpenReadStream();
-                    var response = await service.UpdatePhotoAsync(currentUser.RequireUserId(), stream,
-                        file.FileName, file.ContentType, cancellationToken);
+                    var command = new UpdatePhotoCommand(stream, file.Length, file.FileName, file.ContentType);
+                    var response = await dispatcher.SendAsync<UpdatePhotoCommand, UpdatePhotoResponse>(command,
+                        cancellationToken);
                     return Results.Ok(response);
                 })
             .DisableAntiforgery()
@@ -67,31 +57,26 @@ public sealed class UserEndpoints : IEndpointGroup
             .WithSummary("Загрузка фотографии профиля (multipart, ≤5 МБ)");
 
         group.MapGet("/me/games",
-                async (string? role, string? scope, int? page, int? pageSize, UserProfileService service,
-                    ICurrentUser currentUser, CancellationToken cancellationToken) =>
-                {
-                    var result = await service.GetMyGamesAsync(currentUser.RequireUserId(), role, scope,
-                        PageQuery.Of(page, pageSize), cancellationToken);
-                    return Results.Ok(result);
-                })
+                async (string? role, string? scope, int? page, int? pageSize, IQueryDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetMyGamesQuery, PagedResult<MyGameDto>>(
+                        new GetMyGamesQuery(role, scope, PageQuery.Of(page, pageSize)), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("UsersGetMyGames")
             .WithSummary("Мои игры: ?role=organizer|player|all&scope=upcoming|past");
 
         group.MapGet("/me/attendance-summary",
-                async (UserProfileService service, ICurrentUser currentUser,
-                    CancellationToken cancellationToken) =>
-                    Results.Ok(await service.GetAttendanceSummaryAsync(currentUser.RequireUserId(),
-                        cancellationToken)))
+                async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetAttendanceSummaryQuery, AttendanceSummary>(
+                        new GetAttendanceSummaryQuery(), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("UsersAttendanceSummary")
             .WithSummary("Сводка посещаемости текущего пользователя");
 
         group.MapDelete("/me",
-                async (UserProfileService service, ICurrentUser currentUser,
-                    CancellationToken cancellationToken) =>
+                async (ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 {
-                    await service.DeleteAccountAsync(currentUser.RequireUserId(), cancellationToken);
+                    await dispatcher.SendAsync(new DeleteAccountCommand(), cancellationToken);
                     return Results.NoContent();
                 })
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
@@ -99,19 +84,17 @@ public sealed class UserEndpoints : IEndpointGroup
             .WithSummary("Удаление аккаунта (анонимизация персональных данных)");
 
         group.MapGet("/{id:guid}",
-                async (Guid id, UserProfileService service, CancellationToken cancellationToken) =>
-                    Results.Ok(await service.GetPublicProfileAsync(id, cancellationToken)))
+                async (Guid id, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetPublicProfileQuery, PublicUserProfileDto>(
+                        new GetPublicProfileQuery(id), cancellationToken)))
             .WithName("UsersGetPublicProfile")
             .WithSummary("Публичный профиль пользователя с рейтингом и посещаемостью");
 
         group.MapGet("/{id:guid}/ratings",
-                async (Guid id, int? page, int? pageSize, UserProfileService service,
+                async (Guid id, int? page, int? pageSize, IQueryDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
-                {
-                    var result = await service.GetUserRatingsAsync(id, PageQuery.Of(page, pageSize),
-                        cancellationToken);
-                    return Results.Ok(result);
-                })
+                    Results.Ok(await dispatcher.QueryAsync<GetUserRatingsQuery, PagedResult<UserRatingDto>>(
+                        new GetUserRatingsQuery(id, PageQuery.Of(page, pageSize)), cancellationToken)))
             .WithName("UsersGetRatings")
             .WithSummary("Отзывы и оценки о пользователе");
     }

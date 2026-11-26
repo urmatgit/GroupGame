@@ -115,6 +115,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
 * Регистрация: каждый модуль реализует `IDependencyModule`, endpoint-класс — `IEndpointGroup`;
   оба сканируются автоматически. **Модули в Program.cs не регистрируются**; в Program.cs допустимы
   только изменения middleware-конвейера (HTTPS/HSTS, exception handler, CORS, auth).
+* **CQRS** (ADR-0002): каждая мутация — `ICommand`/`ICommand<TResult>`, каждое чтение — `IQuery<TResult>`;
+  обработчики реализуют `ICommandHandler<…>`/`IQueryHandler<…>` и регистрируются автоматически
+  `CqrsModule`. Endpoints только отправляют команду/запрос через `ICommandDispatcher`/`IQueryDispatcher`
+  и не содержат бизнес-логики; валидация — в обработчике. «Сервисы»-смеси чтения/записи запрещены;
+  общие хелперы — статические классы внутри фичи. Контракты: `src/GroupGame.Application/Cqrs/`.
 
 ### Точки расширения (созданы Lead'ом)
 
@@ -124,6 +129,7 @@ GroupGame.Application/Abstractions/   IAppDbContext, IUnitOfWork, ICurrentUser, 
                                       ISystemSettings, IEntitlementService, INotificationService,
                                       IPushSender, IEmailSender, IFileStorage, IJwtTokenService, ...
 GroupGame.Application/Common/         PageQuery, PagedResult<T>, AppException, ErrorCodes
+GroupGame.Application/Cqrs/           ICommand/IQuery + ICommandHandler/IQueryHandler + диспетчеры + авторегистрация
 GroupGame.Api/Endpoints/              IEndpointGroup + MapApiGroup(segment)
 GroupGame.Api/Infrastructure/         ServiceRegistration (auth policies, rate limiting, OpenAPI, JSON)
 ```

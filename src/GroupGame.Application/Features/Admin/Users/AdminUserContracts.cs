@@ -14,10 +14,7 @@ public sealed record AdminUserListItemDto(
     bool EmailConfirmed,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
-    string? PlanCode,
-    string? CityName,
-    int GamesPlayed,
-    double AttendanceRate);
+    string? PlanCode);
 
 public sealed record AdminSubscriptionInfoDto(
     Guid Id,
@@ -71,11 +68,4 @@ public sealed record AdminUserDetailsDto(
     AdminUserStatsDto Stats,
     IReadOnlyList<AdminUserSessionDto> ActiveSessions);
 
-public sealed record ChangeUserStatusRequest(AccountStatus Status, string? Reason);
-
-public sealed record ChangeUserRolesRequest(IReadOnlyList<string> Roles);
-
 public sealed record AdminUserRolesDto(Guid UserId, IReadOnlyList<string> Roles);
-
-/// <summary>Filters for <c>GET /api/admin/users</c>.</summary>
-public sealed record AdminUsersQuery(string? Search, string? Role, AccountStatus? Status);

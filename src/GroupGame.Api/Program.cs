@@ -2,6 +2,7 @@ using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
 using GroupGame.Api.Seed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -28,6 +29,16 @@ app.UseSerilogRequestLogging(options =>
 
 app.UseStatusCodePages();
 
+// Защитные заголовки для всех ответов (находка аудита безопасности: nosniff особенно важен
+// для раздаваемых через UseStaticFiles загрузок, чтобы браузер не исполнял HTML/SVG).
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
 // Платформа работает только по HTTPS: небезопасные запросы перенаправляются, браузерам отдаётся HSTS.
 // В интеграционных тестах (TestServer, plain http) принудительный HTTPS отключается через Https:Enforce=false.
 if (app.Configuration.GetValue("Https:Enforce", true))
@@ -48,7 +59,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 
-app.MapGet("/", () => Results.Redirect("/scalar"));
+app.MapGet("/", (IHostEnvironment env) =>
+    env.IsDevelopment() ? Results.Redirect("/scalar") : Results.Ok(new { service = "Group Game API", status = "ok" }));
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     Predicate = _ => false

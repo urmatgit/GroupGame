@@ -3,25 +3,6 @@ using GroupGame.Domain.Entities;
 namespace GroupGame.Application.Features.Venues;
 
 /// <summary>Контракты личных площадок организатора (docs/API.md §Площадки).</summary>
-public sealed record CreateOrganizerVenueRequest(
-    Guid CityId,
-    string Name,
-    string Address,
-    double? Latitude = null,
-    double? Longitude = null,
-    string? Description = null,
-    string? ContactInfo = null);
-
-public sealed record UpdateOrganizerVenueRequest(
-    Guid? CityId = null,
-    string? Name = null,
-    string? Address = null,
-    double? Latitude = null,
-    double? Longitude = null,
-    string? Description = null,
-    string? ContactInfo = null,
-    bool? IsActive = null);
-
 public sealed record VenueConflictDto(
     Guid GameId,
     string GameName,

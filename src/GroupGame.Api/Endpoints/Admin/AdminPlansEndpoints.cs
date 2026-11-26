@@ -1,5 +1,6 @@
 using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Admin;
 
 namespace GroupGame.Api.Endpoints.Admin;
@@ -15,31 +16,35 @@ public sealed class AdminPlansEndpoints : IEndpointGroup
         var plans = app.MapApiGroup("admin/plans", "Админ: тарифы")
             .RequireAuthorization(ServiceRegistration.PolicyRequireModerator);
 
-        plans.MapGet("", async (AdminPlansService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetPlansAsync(cancellationToken)));
+        plans.MapGet("", async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetAdminPlansQuery, IReadOnlyList<AdminPlanDto>>(
+                new GetAdminPlansQuery(), cancellationToken)));
 
-        plans.MapPost("", async (CreatePlanRequest request, AdminPlansService service,
+        plans.MapPost("", async (CreateAdminPlanCommand command, ICommandDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
         {
-            var created = await service.CreatePlanAsync(request, cancellationToken);
+            var created = await dispatcher.SendAsync<CreateAdminPlanCommand, AdminPlanDto>(command,
+                cancellationToken);
             return Results.Created($"/api/admin/plans/{created.Id}", created);
         }).RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator);
 
-        plans.MapPut("/{id:guid}", async (Guid id, UpdatePlanRequest request, AdminPlansService service,
-                CancellationToken cancellationToken) =>
-            Results.Ok(await service.UpdatePlanAsync(id, request, cancellationToken)))
+        plans.MapPut("/{id:guid}", async (Guid id, UpdateAdminPlanCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<UpdateAdminPlanCommand, AdminPlanDto>(
+                command with { PlanId = id }, cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator);
 
-        plans.MapDelete("/{id:guid}", async (Guid id, AdminPlansService service,
+        plans.MapDelete("/{id:guid}", async (Guid id, ICommandDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
         {
-            await service.DeletePlanAsync(id, cancellationToken);
+            await dispatcher.SendAsync(new DeleteAdminPlanCommand(id), cancellationToken);
             return Results.NoContent();
         }).RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator);
 
-        plans.MapPut("/{id:guid}/entitlements", async (Guid id, UpdatePlanEntitlementsRequest request,
-                AdminPlansService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.SetEntitlementsAsync(id, request, cancellationToken)))
+        plans.MapPut("/{id:guid}/entitlements", async (Guid id, SetAdminPlanEntitlementsCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<SetAdminPlanEntitlementsCommand, AdminPlanDto>(
+                command with { PlanId = id }, cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator);
     }
 }

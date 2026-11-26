@@ -2,32 +2,10 @@ using GroupGame.Domain.Enums;
 
 namespace GroupGame.Application.Features.Identity;
 
-/// <summary>Client/device metadata captured by the API endpoint (never trusted for authorization).</summary>
+/// <summary>Метаданные устройства, сохраняемые в сессии для экрана «Активные сессии».</summary>
 public sealed record RequestContext(string? DeviceName = null, string? IpAddress = null, string? UserAgent = null);
 
-public sealed record RegisterRequest(
-    string Email,
-    string Password,
-    string FirstName,
-    string LastName,
-    Guid? CityId = null,
-    string? PreferredLanguage = null);
-
-public sealed record LoginRequest(string Email, string Password, string? DeviceName = null);
-
-public sealed record RefreshRequest(string RefreshToken);
-
-public sealed record LogoutRequest(string RefreshToken);
-
-public sealed record ForgotPasswordRequest(string Email);
-
-public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
-
-public sealed record ConfirmEmailRequest(Guid UserId, string Token);
-
-public sealed record ResendConfirmationRequest(string Email);
-
-/// <summary>Compact user summary returned inside <see cref="AuthResponse"/>.</summary>
+/// <summary>Компактная карточка пользователя внутри <see cref="AuthResponse"/>.</summary>
 public sealed record AuthUserDto(
     Guid Id,
     string Email,

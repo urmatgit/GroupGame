@@ -1,5 +1,6 @@
 using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Admin;
 
 namespace GroupGame.Api.Endpoints.Admin;
@@ -11,13 +12,15 @@ public sealed class AdminDashboardEndpoints : IEndpointGroup
     {
         var dashboard = app.MapApiGroup("admin/dashboard", "Админ: дашборд")
             .RequireAuthorization(ServiceRegistration.PolicyRequireModerator);
-        dashboard.MapGet("", async (AdminDashboardService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetDashboardAsync(cancellationToken)));
+        dashboard.MapGet("", async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetAdminDashboardQuery, AdminDashboardDto>(
+                new GetAdminDashboardQuery(), cancellationToken)));
 
         var stats = app.MapApiGroup("admin/stats", "Админ: статистика")
             .RequireAuthorization(ServiceRegistration.PolicyRequireModerator);
         stats.MapGet("", async (DateOnly? from, DateOnly? to, string? groupBy,
-                AdminDashboardService service, CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetStatsAsync(from, to, groupBy, cancellationToken)));
+                IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetAdminStatsQuery, AdminStatsDto>(
+                new GetAdminStatsQuery(from, to, groupBy), cancellationToken)));
     }
 }

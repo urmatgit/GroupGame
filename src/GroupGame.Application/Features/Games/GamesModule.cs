@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GroupGame.Application.Abstractions;
+using GroupGame.Application.Features.Templates;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
 using Microsoft.Extensions.Configuration;
@@ -10,27 +11,23 @@ namespace GroupGame.Application.Features.Games;
 
 /// <summary>
 /// Feature composition module for games, participation, templates, attendance, ratings and the
-/// background processors they rely on. Discovered automatically by the API's module scanner.
+/// background processors they rely on. Command/query handlers are registered automatically by
+/// <see cref="Cqrs.CqrsModule"/>; only the shared non-CQRS engine and the background processors live here.
 /// </summary>
 public sealed class GamesModule : IDependencyModule
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<GameReadService>();
-        services.AddScoped<CreateGameHandler>();
-        services.AddScoped<UpdateGameHandler>();
-        services.AddScoped<CancelGameHandler>();
-        services.AddScoped<Features.Participation.ParticipationService>();
-        services.AddScoped<Features.Templates.TemplateService>();
-        services.AddScoped<Features.Templates.TemplateGenerationService>();
-        services.AddScoped<Features.Attendance.AttendanceService>();
-        services.AddScoped<Features.Ratings.RatingsService>();
-        services.AddScoped<Features.Games.Jobs.GameLifecycleProcessor>();
-        services.AddScoped<Features.Games.Jobs.RatingsWindowProcessor>();
-        services.AddScoped<Features.Games.Jobs.GameReminderProcessor>();
+        // Shared idempotent generation engine: used by the template commands and by the Quartz job,
+        // so it is not a CQRS handler and must be registered explicitly.
+        services.AddScoped<TemplateGenerationService>();
 
-        // The notification feature (backend-ops) owns the production implementation. This fallback keeps
-        // the API working (in-app notifications are persisted) if that module is not loaded yet; whichever
+        services.AddScoped<Jobs.GameLifecycleProcessor>();
+        services.AddScoped<Jobs.RatingsWindowProcessor>();
+        services.AddScoped<Jobs.GameReminderProcessor>();
+
+        // The notification feature owns the production implementation. This fallback keeps the API
+        // working (in-app notifications are persisted) if that module is not loaded yet; whichever
         // registration comes later wins for the interface.
         services.TryAddScoped<INotificationService, FallbackNotificationService>();
     }

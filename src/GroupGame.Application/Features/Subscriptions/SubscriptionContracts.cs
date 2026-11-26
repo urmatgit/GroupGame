@@ -16,7 +16,7 @@ public sealed record SubscriptionPlanDto(
     bool IsActive,
     IReadOnlyList<PlanEntitlementDto> Entitlements);
 
-/// <summary>One entitlement of the caller's active plan together with its current-period usage.</summary>
+/// <summary>Право активного плана с его использованием в текущем периоде.</summary>
 public sealed record EntitlementStateDto(
     string Code,
     string Name,
@@ -42,11 +42,7 @@ public sealed record MySubscriptionDto(
     SubscriptionDto? Subscription,
     IReadOnlyList<EntitlementStateDto> Entitlements);
 
-public sealed record CheckoutRequest(string PlanCode, PaymentProvider Provider = PaymentProvider.Manual);
-
-public sealed record CancelSubscriptionRequest(string? Reason);
-
-/// <summary>Idempotent billing callback payload (MVP stub for Google Play / App Store / web payments).</summary>
+/// <summary>Идемпотентный payload платёжного callback (MVP-заглушка для Google Play / App Store / web).</summary>
 public sealed record BillingWebhookPayload(
     string EventId,
     string Type,
@@ -58,14 +54,22 @@ public sealed record BillingWebhookPayload(
 
 public sealed record WebhookResultDto(string Status, bool Duplicate, Guid? SubscriptionId);
 
-/// <summary>Pure entitlement arithmetic shared by the subscription API and the IEntitlementService.</summary>
+public sealed class BillingOptions
+{
+    public const string SectionName = "Billing";
+
+    /// <summary>Общий секрет подписи callback-а провайдера (HMAC-SHA256 по сырому телу).</summary>
+    public string WebhookSecret { get; set; } = "development-billing-webhook-secret-change-me";
+}
+
+/// <summary>Чистая арифметика прав, общая для API подписок и IEntitlementService.</summary>
 public static class EntitlementPolicy
 {
-    /// <summary>An active subscription is required; a missing subscription means "free" (no rights).</summary>
+    /// <summary>Право действует только при активной подписке; нет подписки — «free» без прав.</summary>
     public static bool IsSubscriptionActive(Subscription? subscription, DateTimeOffset now) =>
         subscription is not null && subscription.IsActiveOn(now);
 
-    /// <summary>Null limit means unlimited; otherwise the usage may not reach the limit.</summary>
+    /// <summary>Null-лимит означает «без ограничений»; иначе использование не должно достичь лимита.</summary>
     public static bool IsLimitReached(int? limitValue, int usedCount) =>
         limitValue is { } limit && usedCount >= limit;
 

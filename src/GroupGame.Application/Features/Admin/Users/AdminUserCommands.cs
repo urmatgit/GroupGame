@@ -1,0 +1,164 @@
+using System.Text.Json;
+using FluentValidation;
+using GroupGame.Application.Abstractions;
+using GroupGame.Application.Common;
+using GroupGame.Application.Cqrs;
+using GroupGame.Application.Features.Identity;
+using GroupGame.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace GroupGame.Application.Features.Admin.Users;
+
+/// <summary>Смена статуса аккаунта (Active/Suspended/Blocked) модератором или администратором.</summary>
+public sealed record ChangeUserStatusCommand(Guid UserId, AccountStatus Status, string? Reason)
+    : ICommand<AdminUserDetailsDto>;
+
+/// <summary>Смена ролей пользователя (только Administrator).</summary>
+public sealed record ChangeUserRolesCommand(Guid UserId, IReadOnlyList<string> Roles)
+    : ICommand<AdminUserRolesDto>;
+
+public sealed class ChangeUserStatusCommandHandler : ICommandHandler<ChangeUserStatusCommand, AdminUserDetailsDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+    private readonly IAuditLogger _audit;
+    private readonly IValidator<ChangeUserStatusCommand> _validator;
+
+    public ChangeUserStatusCommandHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock,
+        IAuditLogger audit, IValidator<ChangeUserStatusCommand> validator)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+        _audit = audit;
+        _validator = validator;
+    }
+
+    public async Task<AdminUserDetailsDto> HandleAsync(ChangeUserStatusCommand command,
+        CancellationToken cancellationToken)
+    {
+        await _validator.EnsureValidAsync(command, cancellationToken);
+
+        var requesterId = _currentUser.RequireUserId();
+        var requesterIsAdministrator = _currentUser.IsInRole(SystemRoles.Administrator);
+
+        if (command.UserId == requesterId)
+            throw AppExceptions.Conflict("Нельзя изменить статус собственного аккаунта.");
+
+        var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == command.UserId, cancellationToken)
+            ?? throw AppExceptions.NotFound("Пользователь не найден.");
+
+        if (user.Status == AccountStatus.Deleted)
+            throw AppExceptions.Conflict("Аккаунт удалён и не может быть изменён.");
+
+        var targetRoles = await AdminUserReader.LoadRolesAsync(_db, command.UserId, cancellationToken);
+        if (!requesterIsAdministrator
+            && targetRoles.Any(role => role is SystemRoles.Moderator or SystemRoles.Administrator))
+        {
+            throw AppExceptions.Forbidden(
+                "Только администратор может управлять модераторами и администраторами.");
+        }
+
+        var from = user.Status;
+        var now = _clock.UtcNow;
+
+        user.Status = command.Status;
+        user.UpdatedAt = now;
+
+        if (command.Status != AccountStatus.Active)
+        {
+            await _db.UserSessions
+                .Where(session => session.UserId == command.UserId && session.RevokedAt == null)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(session => session.RevokedAt, now)
+                    .SetProperty(session => session.RevocationReason, "admin_status_change"),
+                    cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.LogAsync("admin.user.status_changed", "User", command.UserId,
+            JsonSerializer.Serialize(new
+            {
+                from = from.ToString(),
+                to = command.Status.ToString(),
+                command.Reason
+            }), cancellationToken);
+
+        return await AdminUserReader.ReadDetailsAsync(_db, _clock, command.UserId, cancellationToken);
+    }
+}
+
+public sealed class ChangeUserRolesCommandHandler : ICommandHandler<ChangeUserRolesCommand, AdminUserRolesDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IAuditLogger _audit;
+    private readonly IValidator<ChangeUserRolesCommand> _validator;
+
+    public ChangeUserRolesCommandHandler(IAppDbContext db, ICurrentUser currentUser, IAuditLogger audit,
+        IValidator<ChangeUserRolesCommand> validator)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _audit = audit;
+        _validator = validator;
+    }
+
+    public async Task<AdminUserRolesDto> HandleAsync(ChangeUserRolesCommand command,
+        CancellationToken cancellationToken)
+    {
+        await _validator.EnsureValidAsync(command, cancellationToken);
+
+        if (!_currentUser.IsInRole(SystemRoles.Administrator))
+            throw AppExceptions.Forbidden("Только администратор может изменять роли пользователей.");
+
+        var requesterId = _currentUser.RequireUserId();
+        if (command.UserId == requesterId)
+            throw AppExceptions.Conflict("Нельзя изменить роли собственного аккаунта.");
+
+        var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == command.UserId, cancellationToken)
+            ?? throw AppExceptions.NotFound("Пользователь не найден.");
+
+        if (user.Status == AccountStatus.Deleted)
+            throw AppExceptions.Conflict("Аккаунт удалён и не может быть изменён.");
+
+        var requestedRoles = command.Roles.Distinct(StringComparer.Ordinal).ToList();
+        var roleEntities = await _db.Roles
+            .Where(role => requestedRoles.Contains(role.Name))
+            .ToListAsync(cancellationToken);
+
+        if (roleEntities.Count != requestedRoles.Count)
+        {
+            var unknown = requestedRoles
+                .Where(name => roleEntities.All(role => role.Name != name))
+                .ToList();
+            throw AppExceptions.Validation($"Неизвестная роль: {string.Join(", ", unknown)}.");
+        }
+
+        var previousRoles = await AdminUserReader.LoadRolesAsync(_db, command.UserId, cancellationToken);
+
+        var existing = await _db.UserRoles
+            .Where(link => link.UserId == command.UserId)
+            .ToListAsync(cancellationToken);
+        _db.UserRoles.RemoveRange(existing);
+
+        foreach (var role in roleEntities)
+        {
+            _db.UserRoles.Add(new Domain.Entities.UserRole { UserId = command.UserId, RoleId = role.Id });
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.LogAsync("admin.user.roles_changed", "User", command.UserId,
+            JsonSerializer.Serialize(new
+            {
+                from = previousRoles.OrderBy(role => role).ToArray(),
+                to = requestedRoles.OrderBy(role => role).ToArray()
+            }), cancellationToken);
+
+        return new AdminUserRolesDto(command.UserId,
+            roleEntities.Select(role => role.Name).OrderBy(role => role).ToList());
+    }
+}

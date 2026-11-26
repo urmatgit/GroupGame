@@ -12,7 +12,7 @@ public sealed class AdminAnalyticsTests
     [InlineData("2026-11-29", "2026-11-23")] // Sunday → Monday
     public void BucketStart_WeekStartsOnMonday(string date, string expected)
     {
-        var actual = AdminDashboardService.BucketStart(DateOnly.Parse(date), "week");
+        var actual = AdminAnalytics.BucketStart(DateOnly.Parse(date), "week");
         Assert.Equal(DateOnly.Parse(expected), actual);
     }
 
@@ -20,13 +20,13 @@ public sealed class AdminAnalyticsTests
     public void BucketStart_Day_ReturnsSameDate()
     {
         var date = new DateOnly(2026, 11, 25);
-        Assert.Equal(date, AdminDashboardService.BucketStart(date, "day"));
+        Assert.Equal(date, AdminAnalytics.BucketStart(date, "day"));
     }
 
     [Fact]
     public void BuildBuckets_Day_ReturnsEveryDayInclusive()
     {
-        var buckets = AdminDashboardService.BuildBuckets(new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 22),
+        var buckets = AdminAnalytics.BuildBuckets(new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 22),
             "day");
 
         Assert.Equal(3, buckets.Count);
@@ -38,7 +38,7 @@ public sealed class AdminAnalyticsTests
     public void BuildBuckets_Week_StartsAtMondayOfFirstWeek()
     {
         // 2026-11-20 is Friday, the range ends on 2026-11-30 (Monday).
-        var buckets = AdminDashboardService.BuildBuckets(new DateOnly(2026, 11, 20),
+        var buckets = AdminAnalytics.BuildBuckets(new DateOnly(2026, 11, 20),
             new DateOnly(2026, 11, 30), "week");
 
         Assert.Equal(new DateOnly(2026, 11, 16), buckets[0]);
@@ -56,7 +56,7 @@ public sealed class AdminAnalyticsTests
             At(2026, 11, 21, 10)
         };
 
-        var grouped = AdminDashboardService.CountByBucket(times, "day");
+        var grouped = AdminAnalytics.CountByBucket(times, "day");
 
         Assert.Equal(2, grouped[new DateOnly(2026, 11, 20)]);
         Assert.Equal(1, grouped[new DateOnly(2026, 11, 21)]);
@@ -71,7 +71,7 @@ public sealed class AdminAnalyticsTests
             At(2026, 11, 22, 19) // Sunday
         };
 
-        var grouped = AdminDashboardService.CountByBucket(times, "week");
+        var grouped = AdminAnalytics.CountByBucket(times, "week");
 
         Assert.Equal(2, grouped[new DateOnly(2026, 11, 16)]);
     }
@@ -79,7 +79,7 @@ public sealed class AdminAnalyticsTests
     [Fact]
     public void BuildTrends_ZeroFillsEveryDayAndCountsEvents()
     {
-        var trends = AdminDashboardService.BuildTrends(
+        var trends = AdminAnalytics.BuildTrends(
             new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 22),
             new[] { At(2026, 11, 20, 8), At(2026, 11, 22, 8) },
             new[] { At(2026, 11, 21, 12) },
@@ -95,7 +95,7 @@ public sealed class AdminAnalyticsTests
     [Fact]
     public void BuildTrends_IgnoresEventsOutsideWindow()
     {
-        var trends = AdminDashboardService.BuildTrends(
+        var trends = AdminAnalytics.BuildTrends(
             new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 20),
             new[] { At(2026, 11, 19, 8), At(2026, 11, 21, 8), At(2026, 11, 20, 8) },
             Array.Empty<DateTimeOffset>(), Array.Empty<DateTimeOffset>(), Array.Empty<DateTimeOffset>());

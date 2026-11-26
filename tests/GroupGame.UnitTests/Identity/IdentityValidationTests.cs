@@ -25,11 +25,11 @@ public sealed class EmailNormalizerTests
 
 public sealed class IdentityValidatorsTests
 {
-    private readonly RegisterRequestValidator _register = new();
-    private readonly LoginRequestValidator _login = new();
-    private readonly ResetPasswordRequestValidator _reset = new();
+    private readonly RegisterCommandValidator _register = new();
+    private readonly LoginCommandValidator _login = new();
+    private readonly ResetPasswordCommandValidator _reset = new();
 
-    private static RegisterRequest ValidRegister() =>
+    private static RegisterCommand ValidRegister() =>
         new("player@groupgame.local", "Player123!", "Павел", "Игроков");
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class IdentityValidatorsTests
     [InlineData("", "Player123!")]
     public void Register_InvalidFields_Fail(string email, string password)
     {
-        var request = new RegisterRequest(email, password, "Павел", "Игроков");
+        var request = new RegisterCommand(email, password, "Павел", "Игроков");
 
         var result = _register.Validate(request);
 
@@ -57,7 +57,7 @@ public sealed class IdentityValidatorsTests
     [Fact]
     public void Register_TooLongName_Fails()
     {
-        var request = new RegisterRequest("player@groupgame.local", "Player123!", new string('a', 101), "Игроков");
+        var request = new RegisterCommand("player@groupgame.local", "Player123!", new string('a', 101), "Игроков");
 
         Assert.False(_register.Validate(request).IsValid);
     }
@@ -65,19 +65,19 @@ public sealed class IdentityValidatorsTests
     [Fact]
     public void Login_RequiresEmailAndPassword()
     {
-        Assert.True(_login.Validate(new LoginRequest("player@groupgame.local", "Player123!")).IsValid);
-        Assert.False(_login.Validate(new LoginRequest("", "Player123!")).IsValid);
-        Assert.False(_login.Validate(new LoginRequest("player@groupgame.local", "")).IsValid);
+        Assert.True(_login.Validate(new LoginCommand("player@groupgame.local", "Player123!")).IsValid);
+        Assert.False(_login.Validate(new LoginCommand("", "Player123!")).IsValid);
+        Assert.False(_login.Validate(new LoginCommand("player@groupgame.local", "")).IsValid);
     }
 
     [Fact]
     public void ResetPassword_EnforcesPasswordPolicyAndToken()
     {
-        Assert.True(_reset.Validate(new ResetPasswordRequest("player@groupgame.local", "token", "NewPass123"))
+        Assert.True(_reset.Validate(new ResetPasswordCommand("player@groupgame.local", "token", "NewPass123"))
             .IsValid);
-        Assert.False(_reset.Validate(new ResetPasswordRequest("player@groupgame.local", "", "NewPass123"))
+        Assert.False(_reset.Validate(new ResetPasswordCommand("player@groupgame.local", "", "NewPass123"))
             .IsValid);
-        Assert.False(_reset.Validate(new ResetPasswordRequest("player@groupgame.local", "token", "weak"))
+        Assert.False(_reset.Validate(new ResetPasswordCommand("player@groupgame.local", "token", "weak"))
             .IsValid);
     }
 }

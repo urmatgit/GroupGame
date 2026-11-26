@@ -4,33 +4,35 @@ using GroupGame.Domain.Enums;
 
 namespace GroupGame.Application.Features.Admin.Users;
 
-public sealed class ChangeUserStatusRequestValidator : AbstractValidator<ChangeUserStatusRequest>
+public sealed class ChangeUserStatusCommandValidator : AbstractValidator<ChangeUserStatusCommand>
 {
-    public ChangeUserStatusRequestValidator()
+    public ChangeUserStatusCommandValidator()
     {
-        RuleFor(x => x.Status)
-            .Must(s => s is AccountStatus.Active or AccountStatus.Suspended or AccountStatus.Blocked)
+        RuleFor(command => command.Status)
+            .Must(status => status is AccountStatus.Active or AccountStatus.Suspended or AccountStatus.Blocked)
             .WithMessage("Статус может быть Active, Suspended или Blocked.");
 
-        RuleFor(x => x.Reason)
+        RuleFor(command => command.Reason)
             .MaximumLength(500).WithMessage("Причина не должна превышать 500 символов.");
 
-        RuleFor(x => x.Reason)
+        RuleFor(command => command.Reason)
             .NotEmpty().WithMessage("Причина обязательна при блокировке или приостановке.")
-            .When(x => x.Status is AccountStatus.Suspended or AccountStatus.Blocked);
+            .When(command => command.Status is AccountStatus.Suspended or AccountStatus.Blocked);
     }
 }
 
-public sealed class ChangeUserRolesRequestValidator : AbstractValidator<ChangeUserRolesRequest>
+public sealed class ChangeUserRolesCommandValidator : AbstractValidator<ChangeUserRolesCommand>
 {
-    public ChangeUserRolesRequestValidator()
+    public ChangeUserRolesCommandValidator()
     {
-        RuleFor(x => x.Roles).NotNull().WithMessage("Список ролей обязателен.");
-        RuleFor(x => x.Roles).NotEmpty().WithMessage("У пользователя должна остаться хотя бы одна роль.");
-        RuleFor(x => x.Roles)
-            .Must(roles => roles is not null && roles.Distinct(StringComparer.Ordinal).Count() == roles.Count)
+        RuleFor(command => command.Roles).NotNull().WithMessage("Список ролей обязателен.");
+        RuleFor(command => command.Roles).NotEmpty()
+            .WithMessage("У пользователя должна остаться хотя бы одна роль.");
+        RuleFor(command => command.Roles)
+            .Must(roles => roles is not null
+                           && roles.Distinct(StringComparer.Ordinal).Count() == roles.Count)
             .WithMessage("Роли не должны повторяться.");
-        RuleForEach(x => x.Roles)
+        RuleForEach(command => command.Roles)
             .Must(role => SystemRoles.All.Contains(role))
             .WithMessage($"Допустимые роли: {string.Join(", ", SystemRoles.All)}.");
     }

@@ -1,10 +1,10 @@
 using GroupGame.Api.Infrastructure;
-using GroupGame.Application.Abstractions;
+using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Subscriptions;
 
 namespace GroupGame.Api.Endpoints.Subscriptions;
 
-/// <summary>Subscription plans, own subscription and the payment-provider webhook stub (ТЗ §15, docs/API.md).</summary>
+/// <summary>Тарифы, подписка и вебхук платёжного провайдера (ТЗ §15, docs/API.md).</summary>
 public sealed class SubscriptionEndpoints : IEndpointGroup
 {
     public void MapEndpoints(IEndpointRouteBuilder app)
@@ -12,24 +12,24 @@ public sealed class SubscriptionEndpoints : IEndpointGroup
         var group = app.MapApiGroup("subscriptions", "Subscriptions");
 
         group.MapGet("/plans",
-                async (SubscriptionService service, CancellationToken cancellationToken) =>
-                    Results.Ok(await service.GetPlansAsync(cancellationToken)))
+                async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetSubscriptionPlansQuery,
+                        IReadOnlyList<SubscriptionPlanDto>>(new GetSubscriptionPlansQuery(), cancellationToken)))
             .WithName("SubscriptionsGetPlans")
             .WithSummary("Каталог тарифов с правами");
 
         group.MapGet("/me",
-                async (SubscriptionService service, ICurrentUser currentUser,
-                    CancellationToken cancellationToken) =>
-                    Results.Ok(await service.GetMySubscriptionAsync(currentUser.RequireUserId(),
-                        cancellationToken)))
+                async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.QueryAsync<GetMySubscriptionQuery, MySubscriptionDto>(
+                        new GetMySubscriptionQuery(), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("SubscriptionsGetMine")
             .WithSummary("Текущая подписка, права и их использование");
 
         group.MapPost("/checkout",
-                async (CheckoutRequest request, SubscriptionService service, ICurrentUser currentUser,
+                async (CheckoutCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
-                    Results.Ok(await service.CheckoutAsync(currentUser.RequireUserId(), request,
+                    Results.Ok(await dispatcher.SendAsync<CheckoutCommand, SubscriptionDto>(command,
                         cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .RequireRateLimiting(ServiceRegistration.RateLimitAuth)
@@ -37,18 +37,19 @@ public sealed class SubscriptionEndpoints : IEndpointGroup
             .WithSummary("Тестовая активация тарифа (MVP, без реального платежа)");
 
         group.MapPost("/cancel",
-                async (CancelSubscriptionRequest request, SubscriptionService service, ICurrentUser currentUser,
+                async (CancelSubscriptionCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
-                    Results.Ok(await service.CancelAsync(currentUser.RequireUserId(), request,
+                    Results.Ok(await dispatcher.SendAsync<CancelSubscriptionCommand, SubscriptionDto>(command,
                         cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("SubscriptionsCancel")
             .WithSummary("Отмена автопродления подписки");
 
-        // Payment-provider callback stub. Not authorized by JWT: the HMAC signature is the authentication.
+        // Callback платёжного провайдера: аутентификация — HMAC-подпись, а не JWT.
         var billing = app.MapApiGroup("billing", "Billing");
         billing.MapPost("/webhook",
-                async (HttpRequest request, SubscriptionService service, CancellationToken cancellationToken) =>
+                async (HttpRequest request, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
                 {
                     string rawBody;
                     using (var reader = new StreamReader(request.Body))
@@ -57,7 +58,8 @@ public sealed class SubscriptionEndpoints : IEndpointGroup
                     }
 
                     var signature = request.Headers["X-Billing-Signature"].ToString();
-                    var result = await service.HandleWebhookAsync(rawBody, signature, cancellationToken);
+                    var result = await dispatcher.SendAsync<HandleBillingWebhookCommand, WebhookResultDto>(
+                        new HandleBillingWebhookCommand(rawBody, signature), cancellationToken);
                     return Results.Ok(result);
                 })
             .AllowAnonymous()

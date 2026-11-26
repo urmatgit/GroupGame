@@ -5,15 +5,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GroupGame.Application.Features.Subscriptions;
 
+/// <summary>Валидаторы и настройки биллинга; обработчики регистрируются через CqrsModule.</summary>
 public sealed class SubscriptionsModule : IDependencyModule
 {
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<BillingOptions>(configuration.GetSection(BillingOptions.SectionName));
 
-        services.AddScoped<SubscriptionService>();
-
-        services.AddScoped<IValidator<CheckoutRequest>, CheckoutRequestValidator>();
-        services.AddScoped<IValidator<CancelSubscriptionRequest>, CancelSubscriptionRequestValidator>();
+        services.AddScoped<IValidator<CheckoutCommand>, CheckoutCommandValidator>();
+        services.AddScoped<IValidator<CancelSubscriptionCommand>, CancelSubscriptionCommandValidator>();
     }
 }

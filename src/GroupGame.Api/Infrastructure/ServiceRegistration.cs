@@ -53,7 +53,7 @@ public static class ServiceRegistration
         });
 
         RegisterModules(services, configuration);
-        AddAuthenticationAndAuthorization(services, configuration);
+        AddAuthenticationAndAuthorization(services, configuration, environment);
         // HTTPS-only: порт задаётся конфигурацией (Https:Port), по умолчанию 5443.
         services.AddHttpsRedirection(options =>
         {
@@ -86,13 +86,22 @@ public static class ServiceRegistration
         }
     }
 
-    private static void AddAuthenticationAndAuthorization(IServiceCollection services, IConfiguration configuration)
+    private static void AddAuthenticationAndAuthorization(IServiceCollection services,
+        IConfiguration configuration, IHostEnvironment environment)
     {
         var jwt = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
         if (string.IsNullOrWhiteSpace(jwt.SigningKey) || jwt.SigningKey.Length < 32)
         {
-            // Development fallback keeps the API runnable before secrets are configured.
-            jwt.SigningKey = "development-only-signing-key-change-me-0123456789";
+            if (environment.IsDevelopment())
+            {
+                // Development fallback keeps the API runnable before secrets are configured.
+                jwt.SigningKey = "development-only-signing-key-change-me-0123456789";
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Jwt:SigningKey обязателен (минимум 32 символа) во всех окружениях, кроме Development.");
+            }
         }
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
@@ -118,21 +127,6 @@ public static class ServiceRegistration
                     ClockSkew = TimeSpan.FromSeconds(30),
                     RoleClaimType = System.Security.Claims.ClaimTypes.Role,
                     NameClaimType = System.Security.Claims.ClaimTypes.Email
-                };
-                options.Events = new JwtBearerEvents
-                {
-                    OnMessageReceived = context =>
-                    {
-                        // SignalR-style query token support is handy for the admin panel preview.
-                        var accessToken = context.Request.Query["access_token"];
-                        if (!string.IsNullOrEmpty(accessToken) &&
-                            context.HttpContext.Request.Path.StartsWithSegments("/api"))
-                        {
-                            context.Token = accessToken;
-                        }
-
-                        return Task.CompletedTask;
-                    }
                 };
             });
 

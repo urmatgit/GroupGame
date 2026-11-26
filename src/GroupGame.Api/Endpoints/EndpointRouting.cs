@@ -1,4 +1,5 @@
 using System.Reflection;
+using GroupGame.Api.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 
 namespace GroupGame.Api.Endpoints;
@@ -22,6 +23,12 @@ public static class EndpointRouting
     {
         var group = app.MapGroup($"{BasePath}/{segment.Trim('/')}");
         if (tags.Length > 0) group.WithTags(tags);
+
+        // Каждая REST-группа лимитируется политикой "api" (300/мин на IP) — защита от перебора
+        // и исчерпания внешних интеграций (тайлы/геокод, вебхук). Auth-эндпоинты дополнительно
+        // ужесточаются политикой "auth" (20/мин) на уровне endpoint'а.
+        group.RequireRateLimiting(ServiceRegistration.RateLimitApi);
+
         return group;
     }
 
