@@ -52,3 +52,6 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Кэш тайлов карты (серверный прокси)
+map-cache/

@@ -173,6 +173,12 @@ JWT access 15 минут + refresh 30 дней (в БД только хеш), п
 
 **Справочники.** Виды спорта, уровни (привязаны к спорту), города, площадки — управляются из
 админ-панели без изменения кода.
+**Карта площадок.** Любую площадку можно показать на карте, а при создании/редактировании —
+указать точку кликом по карте (координаты подставляются в форму). Карта работает на тайлах
+OpenStreetMap, которые проксирует backend (`/api/map/tiles/{z}/{x}/{y}`): браузеру/устройству не
+нужен прямой доступ в интернет, ответы кэшируются в памяти и на диске, при недоступности тайлов
+остаётся координатная сетка с меткой. Тайловый endpoint анонимный (картинки грузятся тегом `<img>`),
+но ограничен rate-limiter-политикой и кэшем.
 
 **Игры.** Создание/редактирование/отмена, жизненный цикл `Draft → Open ⇄ Full → InProgress →
 Completed / Cancelled`, история изменений, уведомления участникам при существенных изменениях.
@@ -275,12 +281,13 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 |---|---|
 | Сборка решения (`dotnet build`, .NET 10) | 0 ошибок, 0 предупреждений |
 | HTTPS-only (`scripts/verify-https.mjs`) | HTTP-листенеры закрыты, API/веб/Expo-web только по HTTPS |
-| Unit-тесты backend (`tests/GroupGame.UnitTests`) | **353 / 353** зелёные |
+| Карта площадок (`scripts/verify-map.mjs`) | выбор точки на карте, 28 тайлов через API, 0 ошибок консоли |
+| Unit-тесты backend (`tests/GroupGame.UnitTests`) | **365 / 365** зелёные |
 | Integration-тесты (`tests/GroupGame.IntegrationTests`, реальная PostgreSQL) | **225 / 225** зелёные |
 | Сквозной smoke по живому API (`scripts/smoke.ps1`) | **19 / 19** шагов PASS |
-| Веб-приложение: `npm run build` + `npm test` | сборка OK, **89 / 89** тестов |
+| Веб-приложение: `npm run build` + `npm test` | сборка OK, **96 / 96** тестов |
 | Mobile: `npx tsc --noEmit` + `npm test` | типы без ошибок, **52 / 52** теста |
-| OpenAPI | 91 путь, снимок в `docs/openapi.json` |
+| OpenAPI | 92 пути, снимок в `docs/openapi.json` |
 | Схема БД | 2 миграции (`InitialCreate`, `AddPersonalVenues`), 31 таблица + `__EFMigrationsHistory` |
 | Проверено вживую | веб-кабинет игрока (каталог, запись/отмена, создание игры, профиль, подписка), админ-разделы, блокировки, жалобы, аудит |
 
@@ -370,6 +377,20 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 ### HTTPS
 
 ![HTTPS-дашборд](docs/screenshots/46-web-https-dashboard.png)
+### Карта площадок
+
+![Выбор точки на карте](docs/screenshots/47-web-map-picker.png)
+
+![Площадка на карте](docs/screenshots/49-web-venue-map-modal.png)
+
+![Карта в карточке игры](docs/screenshots/50-web-game-venue-map.png)
+
+Карта общая для кабинета игрока и админки (`MapView` + `MapPickerModal`): координаты хранятся
+в площадке (`latitude`/`longitude`), форма создания/редактирования зала позволяет поставить метку
+кликом, а карточки игр и списки площадок показывают кнопку «Показать на карте». Настройки прокси —
+секция `Map` в `appsettings.json` (`TileUrlTemplate`, `MinZoom`/`MaxZoom`, `CacheDirectory`,
+`TimeoutSeconds`); для работы в корпоративной сети backend берёт `HTTPS_PROXY` из окружения
+(см. `scripts/run-api.ps1` / `.local/start-api.ps1`).
 
 ### Многоязычность
 

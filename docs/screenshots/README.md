@@ -57,6 +57,11 @@
 | `43-mobile-ru-settings.png` | Мобильный клиент: настройки (ru) |
 | `44-mobile-en-settings.png` | Мобильный клиент: настройки (en) |
 | `45-mobile-en-feed.png` | Мобильный клиент: лента игр (en) |`r`n| `46-web-https-dashboard.png` | HTTPS-only: дашборд открыт по https://127.0.0.1:5173 |
+| `47-web-map-picker.png` | Выбор площадки на карте кликом |
+| `48-web-venue-with-map.png` | Личный зал с координатами и мини-картой |
+| `49-web-venue-map-modal.png` | Площадка на карте (модальное окно) |
+| `50-web-game-venue-map.png` | Карта площадки в карточке игры |
+| `51-web-admin-map-picker.png` | Админка: площадка на карте |
 
 ## Мобильный клиент в браузере (Expo web)
 

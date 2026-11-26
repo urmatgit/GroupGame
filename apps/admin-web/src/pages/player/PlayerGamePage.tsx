@@ -18,6 +18,7 @@ import { PageHeader, BackLink } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorState, ErrorBanner } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { MapModal } from '@/components/map/MapModals';
 import { formatDateTime, formatDuration, formatMoney } from '@/lib/format';
 import {
   canJoinGame,
@@ -41,6 +42,7 @@ export function PlayerGamePage() {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [mapOpen, setMapOpen] = useState(false);
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, AttendanceMarkPayload['status']>>({});
   const [ratingsOpen, setRatingsOpen] = useState(false);
@@ -277,6 +279,13 @@ export function PlayerGamePage() {
                     {game.venueName ?? ru.common.notSpecified}
                     {game.address ? <div className="text-sm muted">{game.address}</div> : null}
                     {game.cityName ? <div className="text-sm muted">{game.cityName}</div> : null}
+                    {game.latitude != null && game.longitude != null ? (
+                      <div>
+                        <Button size="sm" variant="ghost" onClick={() => setMapOpen(true)} icon={<MapPin size={14} />}>
+                          {ru.map.showOnMap}
+                        </Button>
+                      </div>
+                    ) : null}
                   </span>
                 </div>
                 <div className="info-row">
@@ -594,6 +603,16 @@ export function PlayerGamePage() {
           rows={3}
         />
       </Modal>
+
+      {game.latitude != null && game.longitude != null ? (
+        <MapModal
+          open={mapOpen}
+          onClose={() => setMapOpen(false)}
+          title={game.venueName ?? ru.map.showOnMap}
+          subtitle={[game.address, game.cityName].filter(Boolean).join(', ') || null}
+          point={{ lat: game.latitude, lng: game.longitude }}
+        />
+      ) : null}
 
       <div className="row-gap player-game__back">
         <Button variant="ghost" onClick={() => navigate('/play')} icon={<ArrowLeft size={16} />}>

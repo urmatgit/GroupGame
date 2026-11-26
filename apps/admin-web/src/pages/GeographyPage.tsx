@@ -9,6 +9,9 @@ import type {
   UpsertVenueRequest,
   VenueDto,
 } from '@/api/types';
+import { MapView } from '@/components/map/MapView';
+import { MapModal, MapPickerModal } from '@/components/map/MapModals';
+import { isValidLatLng, type LatLng } from '@/lib/map';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
@@ -81,6 +84,9 @@ export function GeographyPage() {
   const [venueForm, setVenueForm] = useState<VenueFormState>(EMPTY_VENUE);
   const [venueError, setVenueError] = useState<string | null>(null);
   const [deleteVenue, setDeleteVenue] = useState<VenueDto | null>(null);
+  const [venueMapOpen, setVenueMapOpen] = useState(false);
+  const [venueMapTarget, setVenueMapTarget] = useState<VenueDto | null>(null);
+  const [venuePickerOpen, setVenuePickerOpen] = useState(false);
 
   const citiesQuery = useQuery({ queryKey: ['admin', 'cities'], queryFn: adminApi.cities.list });
   const venuesQuery = useQuery({
@@ -195,6 +201,13 @@ export function GeographyPage() {
     setVenueError(null);
     setVenueModalOpen(true);
   };
+
+  const venueFormPoint = (): LatLng | null => {
+    if (venueForm.latitude.trim() === '' || venueForm.longitude.trim() === '') return null;
+    const point = { lat: Number(venueForm.latitude), lng: Number(venueForm.longitude) };
+    return isValidLatLng(point) ? point : null;
+  };
+  const venueFormMapPoint = venueFormPoint();
 
   const submitCity = () => {
     if (!cityForm.name.trim()) {
@@ -312,9 +325,21 @@ export function GeographyPage() {
       header: ru.pages.geography.columnCoordinates,
       render: (venue) =>
         venue.latitude !== null && venue.longitude !== null ? (
-          <span className="mono text-sm">
-            {venue.latitude.toFixed(4)}, {venue.longitude.toFixed(4)}
-          </span>
+          <div className="row-gap" style={{ gap: 6 }}>
+            <span className="mono text-sm">
+              {venue.latitude.toFixed(4)}, {venue.longitude.toFixed(4)}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<MapPin size={14} />}
+              aria-label={`${ru.map.showOnMap}: ${venue.name}`}
+              onClick={() => {
+                setVenueMapTarget(venue);
+                setVenueMapOpen(true);
+              }}
+            />
+          </div>
         ) : (
           <span className="muted">—</span>
         ),
@@ -619,6 +644,21 @@ export function GeographyPage() {
               value={venueForm.longitude}
               onChange={(event) => setVenueForm((form) => ({ ...form, longitude: event.target.value }))}
             />
+            <div className="form-grid--full row-gap">
+              <Button variant="secondary" onClick={() => setVenuePickerOpen(true)}>
+                {ru.map.pickOnMap}
+              </Button>
+              {venueFormMapPoint ? (
+                <span className="venue-card__coords">
+                  {ru.map.coordinates}: {venueFormMapPoint.lat.toFixed(5)}, {venueFormMapPoint.lng.toFixed(5)}
+                </span>
+              ) : null}
+            </div>
+            {venueFormMapPoint ? (
+              <div className="form-grid--full game-form__map">
+                <MapView center={venueFormMapPoint} marker={venueFormMapPoint} zoom={15} height={200} interactive={false} />
+              </div>
+            ) : null}
             <TextAreaField
               className="form-grid--full"
               label={ru.pages.geography.venueDescription}
@@ -635,6 +675,29 @@ export function GeographyPage() {
           </div>
         </div>
       </Modal>
+
+      <MapPickerModal
+        open={venuePickerOpen}
+        onClose={() => setVenuePickerOpen(false)}
+        initial={venueFormMapPoint}
+        title={ru.map.pickTitle}
+        onApply={(point) => {
+          setVenueForm((form) => ({ ...form, latitude: point.lat.toFixed(6), longitude: point.lng.toFixed(6) }));
+          setVenuePickerOpen(false);
+        }}
+      />
+
+      <MapModal
+        open={venueMapOpen}
+        onClose={() => setVenueMapOpen(false)}
+        title={venueMapTarget?.name ?? ru.map.showOnMap}
+        subtitle={[venueMapTarget?.cityName, venueMapTarget?.address].filter(Boolean).join(', ') || null}
+        point={
+          venueMapTarget?.latitude != null && venueMapTarget?.longitude != null
+            ? { lat: venueMapTarget.latitude, lng: venueMapTarget.longitude }
+            : null
+        }
+      />
 
       <ConfirmDialog
         open={Boolean(deleteCity)}

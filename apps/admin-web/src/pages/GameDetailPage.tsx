@@ -16,6 +16,7 @@ import { BackLink, PageHeader } from '@/components/ui/PageHeader';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
+import { MapModal } from '@/components/map/MapModals';
 import { ru } from '@/i18n';
 import { usePageTitle } from '@/hooks/useUi';
 import { formatDateTime, formatDuration, formatMoney, formatNumber } from '@/lib/format';
@@ -28,6 +29,7 @@ export function GameDetailPage() {
   const queryClient = useQueryClient();
 
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -355,10 +357,15 @@ export function GameDetailPage() {
                 </div>
               </div>
               {game.venueId ? (
-                <div className="row" style={{ marginTop: 12 }}>
+                <div className="row" style={{ marginTop: 12, gap: 8 }}>
                   <Badge tone="neutral" dot>
                     <MapPin size={12} aria-hidden="true" /> {game.venueName}
                   </Badge>
+                  {game.latitude != null && game.longitude != null ? (
+                    <Button size="sm" variant="secondary" onClick={() => setMapOpen(true)}>
+                      {ru.map.showOnMap}
+                    </Button>
+                  ) : null}
                 </div>
               ) : null}
             </CardBody>
@@ -420,6 +427,16 @@ export function GameDetailPage() {
           />
         </div>
       </Modal>
+
+      {game.latitude != null && game.longitude != null ? (
+        <MapModal
+          open={mapOpen}
+          onClose={() => setMapOpen(false)}
+          title={game.venueName ?? ru.map.showOnMap}
+          subtitle={[game.address, game.cityName].filter(Boolean).join(', ') || null}
+          point={{ lat: game.latitude, lng: game.longitude }}
+        />
+      ) : null}
     </div>
   );
 }

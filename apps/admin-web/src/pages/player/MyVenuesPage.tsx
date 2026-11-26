@@ -16,6 +16,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
+import { MapView } from '@/components/map/MapView';
+import { MapModal, MapPickerModal } from '@/components/map/MapModals';
+import { isValidLatLng, type LatLng } from '@/lib/map';
 
 interface VenueDraft {
   cityId: string;
@@ -126,6 +129,16 @@ export function MyVenuesPage() {
   const cities = citiesQuery.data ?? [];
   const canSave = Boolean(draft.cityId && draft.name.trim() && draft.address.trim());
 
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [mapVenue, setMapVenue] = useState<VenueDto | null>(null);
+
+  const draftPoint = (): LatLng | null => {
+    if (draft.latitude.trim() === '' || draft.longitude.trim() === '') return null;
+    const point = { lat: Number(draft.latitude), lng: Number(draft.longitude) };
+    return isValidLatLng(point) ? point : null;
+  };
+  const draftMapPoint = draftPoint();
+
   return (
     <>
       <PageHeader
@@ -166,12 +179,30 @@ export function MyVenuesPage() {
                 {venue.description ? <p className="text-sm muted">{venue.description}</p> : null}
                 <div className="venue-card__meta">
                   {venue.latitude != null && venue.longitude != null ? (
-                    <span className="text-sm muted">
+                    <span className="venue-card__coords">
                       {venue.latitude.toFixed(4)}, {venue.longitude.toFixed(4)}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="venue-card__coords">{ru.map.noCoordinates}</span>
+                  )}
                 </div>
+                {venue.latitude != null && venue.longitude != null ? (
+                  <div className="venue-card__map">
+                    <MapView
+                      center={{ lat: venue.latitude, lng: venue.longitude }}
+                      marker={{ lat: venue.latitude, lng: venue.longitude }}
+                      zoom={15}
+                      height={150}
+                      interactive={false}
+                    />
+                  </div>
+                ) : null}
                 <div className="venue-card__actions">
+                  {venue.latitude != null && venue.longitude != null ? (
+                    <Button variant="ghost" size="sm" onClick={() => setMapVenue(venue)}>
+                      {ru.map.showOnMap}
+                    </Button>
+                  ) : null}
                   <Button variant="secondary" size="sm" onClick={() => openEdit(venue)}>
                     {ru.player.venues.edit}
                   </Button>
@@ -230,6 +261,21 @@ export function MyVenuesPage() {
             onChange={setField('longitude')}
           />
         </div>
+        <div className="row-gap">
+          <Button variant="secondary" onClick={() => setPickerOpen(true)}>
+            {ru.map.pickOnMap}
+          </Button>
+          {draftMapPoint ? (
+            <span className="venue-card__coords">
+              {ru.map.coordinates}: {draftMapPoint.lat.toFixed(5)}, {draftMapPoint.lng.toFixed(5)}
+            </span>
+          ) : null}
+        </div>
+        {draftMapPoint ? (
+          <div className="game-form__map">
+            <MapView center={draftMapPoint} marker={draftMapPoint} zoom={15} height={200} interactive={false} />
+          </div>
+        ) : null}
         <TextField label={ru.player.venues.description} value={draft.description} onChange={setField('description')} />
       </Modal>
 
@@ -242,6 +288,33 @@ export function MyVenuesPage() {
         loading={deleteMutation.isPending}
         onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <MapPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        initial={draftMapPoint}
+        title={ru.map.pickTitle}
+        onApply={(point) => {
+          setDraft((current) => ({
+            ...current,
+            latitude: point.lat.toFixed(6),
+            longitude: point.lng.toFixed(6),
+          }));
+          setPickerOpen(false);
+        }}
+      />
+
+      <MapModal
+        open={Boolean(mapVenue)}
+        onClose={() => setMapVenue(null)}
+        title={mapVenue?.name ?? ru.map.showOnMap}
+        subtitle={[mapVenue?.cityName, mapVenue?.address].filter(Boolean).join(', ') || null}
+        point={
+          mapVenue?.latitude != null && mapVenue?.longitude != null
+            ? { lat: mapVenue.latitude, lng: mapVenue.longitude }
+            : null
+        }
       />
     </>
   );

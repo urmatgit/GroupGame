@@ -89,6 +89,7 @@
 | R53 | Организатор может вести личные залы (`Venue.OwnerUserId`); они видны только владельцу и администраторам и недоступны в чужих играх | `VenueService`, `CatalogQueries`, `VenueRules.CanUse` | `PersonalVenuesTests.PersonalVenue_VisibleOnlyToOwner`, `ForeignPersonalVenue_CannotBeUsed` |
 | R54 | На одной площадке нельзя провести две игры с пересечением интервалов `[start, start+duration)`; проверка выполняется сервером при создании и изменении игры (409 `VENUE_TIME_CONFLICT`), касание границами допустимо | `VenueAvailabilityGuard`, `CreateGameHandler`, `UpdateGameHandler` | `PersonalVenuesTests.CreateGame_OnBusyVenue_*`, `UpdateGame_ToBusyTime_*`, `VenueRulesTests` |
 | R55 | Изменение игры организатором фиксируется в истории и уведомляет всех участников (`GameChanged`, основной состав и резерв), отмена — `GameCancelled`; оба уведомления содержат `data.gameId` | `UpdateGameHandler`, `CancelGameHandler` | `PersonalVenuesTests.UpdateGame_NotifiesAllParticipants` |
+| R56 | Координаты площадки опциональны; при создании/редактировании площадки их можно указать кликом по карте. Если координаты заданы, они валидируются диапазоном широты/долготы и используются только для отображения карты (не влияют на доступность зала); карта — визуализация, бронирование остаётся по интервалам `[start, start+duration)` (R54) | `UpsertVenueRequest`/`VenueService`, веб `MapPickerModal` | `verify-map.mjs`, web `map.test.ts` |
 
 ## 9. Безопасность и приватность (сквозные)
 

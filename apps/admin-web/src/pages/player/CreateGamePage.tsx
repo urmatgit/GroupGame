@@ -113,6 +113,7 @@ export function CreateGamePage() {
             levels={levelsQuery.data ?? []}
             cities={citiesQuery.data ?? []}
             venues={venuesQuery.data ?? []}
+            selectedVenue={(venuesQuery.data ?? []).find((venue) => venue.id === form.venueId) ?? null}
             currentUserId={user?.id}
           />
 

@@ -1,6 +1,7 @@
 import type { CityDto, SportDto, SportLevelDto, VenueDto } from '@/api/types';
 import { ru } from '@/i18n';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { MapView } from '@/components/map/MapView';
 import type { GameFormState } from './gameForm';
 
 interface GameFormFieldsProps {
@@ -11,6 +12,8 @@ interface GameFormFieldsProps {
   cities: CityDto[];
   venues: VenueDto[];
   currentUserId?: string | null;
+  /** Выбранная площадка: если у неё есть координаты — показываем мини-карту. */
+  selectedVenue?: VenueDto | null;
   /** В редактировании вид спорта не меняется — показываем только чтение. */
   lockSport?: boolean;
 }
@@ -26,6 +29,7 @@ export function GameFormFields({
   levels,
   cities,
   venues,
+  selectedVenue,
   currentUserId,
   lockSport = false,
 }: GameFormFieldsProps) {
@@ -82,6 +86,18 @@ export function GameFormFields({
             ...venues.map((venue) => ({ value: venue.id, label: venueLabel(venue) })),
           ]}
         />
+
+        {selectedVenue && selectedVenue.latitude != null && selectedVenue.longitude != null ? (
+          <div className="game-form__map">
+            <MapView
+              center={{ lat: selectedVenue.latitude, lng: selectedVenue.longitude }}
+              marker={{ lat: selectedVenue.latitude, lng: selectedVenue.longitude }}
+              zoom={15}
+              height={180}
+              interactive={false}
+            />
+          </div>
+        ) : null}
         <TextField
           label={ru.player.create.address}
           value={state.customAddress}

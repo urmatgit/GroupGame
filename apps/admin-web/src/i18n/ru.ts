@@ -1035,6 +1035,21 @@ export const ru = {
       perPlayer: 'за игрока',
     },
   },
+  map: {
+    showOnMap: 'Показать на карте',
+    pickOnMap: 'Указать на карте',
+    pickTitle: 'Выберите точку на карте',
+    pickHint: 'Нажмите на карту, чтобы поставить метку',
+    apply: 'Применить',
+    coordinates: 'Координаты',
+    noCoordinates: 'Координаты не указаны',
+    attribution: '© OpenStreetMap contributors',
+    zoomIn: 'Приблизить',
+    zoomOut: 'Отдалить',
+    resetView: 'Сбросить вид',
+    map: 'Карта',
+  },
+
   errors: {
     forbidden: 'Недостаточно прав для этого действия',
     notFound: 'Запись не найдена',
