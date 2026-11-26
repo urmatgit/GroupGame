@@ -401,3 +401,14 @@ Write-Output ''
 Write-Output 'Установка на телефон (USB-отладка включена):'
 Write-Output "  adb install -r `"$target`""
 Write-Output '  adb reverse tcp:5443 tcp:5443   # чтобы APK достучался до API по https://127.0.0.1:5443'
+
+# Возвращаем node_modules в обычный каталог, иначе dev-серверы (Expo web 8081/8082,
+# `expo prebuild`) плохо работают с junction — сборка APK больше в нём не нуждается.
+try {
+    Restore-RealNodeModules
+    Write-Output ''
+    Write-Output 'node_modules возвращён в apps\mobile\node_modules (dev-серверы снова работают).'
+}
+catch {
+    Write-Output "ВНИМАНИЕ: не удалось вернуть node_modules из короткого пути: $($_.Exception.Message)"
+}
