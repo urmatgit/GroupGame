@@ -1,7 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Image } from 'react-native';
 import { StyleSheet, View } from 'react-native';
-import { Volleyball } from 'lucide-react-native';
 
 import { colors, gradients, radius, spacing } from '@/design/tokens';
 import { AppText } from '@/components/ui/AppText';
@@ -17,7 +16,11 @@ export function SplashScreen() {
       style={styles.container}
     >
       <View style={styles.logo}>
-        <Volleyball size={48} color={colors.white} strokeWidth={1.8} />
+        <Image
+          source={require('../../../assets/splash-icon.png')}
+          style={styles.logoImage}
+          accessibilityIgnoresInvertColors
+        />
       </View>
       <AppText variant="display" color={colors.white} align="center">
         {strings.app.name}
@@ -39,15 +42,25 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   logo: {
-    width: 96,
-    height: 96,
+    width: 112,
+    height: 112,
     borderRadius: radius.xxl,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.24)',
+    borderColor: 'rgba(255,255,255,0.28)',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.25,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
   spinner: {
     marginTop: spacing.xl,

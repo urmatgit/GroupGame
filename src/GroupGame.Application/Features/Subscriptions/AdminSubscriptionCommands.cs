@@ -227,7 +227,7 @@ public sealed class GetUserSubscriptionsQueryHandler
                 subscription.User.FirstName + " " + subscription.User.LastName, subscription.User.Email,
                 subscription.PlanId, subscription.Plan.Name, subscription.Status, subscription.StartedAt,
                 subscription.CurrentPeriodStart, subscription.CurrentPeriodEnd, subscription.CancelledAt,
-                subscription.AutoRenew, subscription.Provider, subscription.ExternalId, subscription.CreatedAt))
+                subscription.AutoRenew, subscription.Provider, subscription.ExternalId, subscription.CreatedAt, subscription.PaidAt, subscription.ConfirmedAt, subscription.ConfirmedByUserId))
             .ToListAsync(cancellationToken);
 }
 
@@ -242,7 +242,7 @@ internal static class AdminSubscriptionReads
                 subscription.User.FirstName + " " + subscription.User.LastName, subscription.User.Email,
                 subscription.PlanId, subscription.Plan.Name, subscription.Status, subscription.StartedAt,
                 subscription.CurrentPeriodStart, subscription.CurrentPeriodEnd, subscription.CancelledAt,
-                subscription.AutoRenew, subscription.Provider, subscription.ExternalId, subscription.CreatedAt))
+                subscription.AutoRenew, subscription.Provider, subscription.ExternalId, subscription.CreatedAt, subscription.PaidAt, subscription.ConfirmedAt, subscription.ConfirmedByUserId))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw AppExceptions.NotFound("Подписка не найдена.");
 }

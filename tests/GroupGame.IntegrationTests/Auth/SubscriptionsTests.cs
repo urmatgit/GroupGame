@@ -81,34 +81,88 @@ public sealed class SubscriptionsTests : ApiTestBase
     }
 
     [Fact]
-    public async Task Checkout_ActivatesPlanForFreeUser()
+    public async Task Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval()
     {
         var session = await CreateUserDirectAsync();
         using var client = CreateApiClient(session.AccessToken);
 
         using var checkout = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, provider = "manual" }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
         await AssertSuccessAsync(checkout, HttpStatusCode.OK);
 
         var subscription = await TestJson.ReadRootAsync(checkout);
-        Assert.Equal("Active", subscription.Text("status"));
-        Assert.True(subscription.BoolOr("autoRenew", false));
+        Assert.Equal("Pending", subscription.Text("status"));
+        Assert.Equal("Simulated", subscription.Text("provider"));
+        var subscriptionId = subscription.GuidId("id");
 
-        var entitlements = subscription.Element("entitlements").EnumerateArray()
-            .Select(item => item.Text("code"))
-            .ToList();
-        Assert.Contains(EntitlementCodes.CreateGame, entitlements);
-
-        // The IEntitlementService now grants the right.
-        var hasRight = await Fixture.WithScopeAsync(services =>
+        // До оплаты и подтверждения права не выдаются.
+        var hasRightBeforePayment = await Fixture.WithScopeAsync(services =>
             services.GetRequiredService<IEntitlementService>()
                 .HasEntitlementAsync(session.UserId, EntitlementCodes.CreateGame));
-        Assert.True(hasRight);
+        Assert.False(hasRightBeforePayment);
 
-        // And the entitlement is visible through the API.
-        using var meResponse = await client.GetAsync("/api/subscriptions/me");
-        var me = await TestJson.ReadRootAsync(meResponse);
-        Assert.Equal(TestDataSeeder.PremiumPlanCode, me.Element("subscription").Text("planCode"));
+        // «Оплата» на странице-симуляторе внешнего сервиса: подписка ждёт администратора.
+        using var simulated = await client.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+        await AssertSuccessAsync(simulated, HttpStatusCode.OK);
+        var afterPayment = await TestJson.ReadRootAsync(simulated);
+        Assert.Equal("PendingApproval", afterPayment.Text("status"));
+
+        var hasRightWhilePendingApproval = await Fixture.WithScopeAsync(services =>
+            services.GetRequiredService<IEntitlementService>()
+                .HasEntitlementAsync(session.UserId, EntitlementCodes.CreateGame));
+        Assert.False(hasRightWhilePendingApproval);
+
+        // Повторная симуляция идемпотентна.
+        using var repeat = await client.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+        await AssertSuccessAsync(repeat, HttpStatusCode.OK);
+        Assert.Equal("PendingApproval", (await TestJson.ReadRootAsync(repeat)).Text("status"));
+
+        // Симулятор привязан к провайдеру и оставил идентификатор платежа.
+        await Fixture.WithDbAsync(async db =>
+        {
+            var stored = await db.Subscriptions.AsNoTracking()
+                .SingleAsync(item => item.Id == subscriptionId);
+            Assert.Equal(PaymentProvider.Simulated, stored.Provider);
+            Assert.StartsWith("sim_", stored.ExternalId);
+            Assert.NotNull(stored.PaidAt);
+        });
+    }
+
+    [Fact]
+    public async Task Checkout_SamePendingPlan_ReturnsSameSubscription()
+    {
+        var session = await CreateUserDirectAsync();
+        using var client = CreateApiClient(session.AccessToken);
+
+        using var first = await client.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+        var firstDto = await TestJson.ReadRootAsync(first);
+
+        using var second = await client.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+        var secondDto = await TestJson.ReadRootAsync(second);
+
+        Assert.Equal(firstDto.GuidId("id"), secondDto.GuidId("id"));
+        Assert.Equal("Pending", secondDto.Text("status"));
+    }
+
+    [Fact]
+    public async Task SimulatePayment_DoesNotAllowOtherUsersSubscription()
+    {
+        var owner = await CreateUserDirectAsync();
+        using var ownerClient = CreateApiClient(owner.AccessToken);
+        using var checkout = await ownerClient.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+        var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
+
+        var stranger = await CreateUserDirectAsync();
+        using var strangerClient = CreateApiClient(stranger.AccessToken);
+        using var response = await strangerClient.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
     }
 
     [Fact]

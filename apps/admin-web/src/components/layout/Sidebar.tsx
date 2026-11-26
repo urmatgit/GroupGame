@@ -170,7 +170,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
     <aside className="sidebar" aria-label={ru.app.panel}>
       <div className="sidebar__brand">
         <div className="sidebar__logo" aria-hidden="true">
-          GG
+          <img src="/brand/logo-64.png" alt="" />
         </div>
         <div className="sidebar__brand-text">
           <span className="sidebar__brand-name">{ru.app.brand}</span>

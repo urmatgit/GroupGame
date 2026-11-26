@@ -247,10 +247,14 @@ Completed / Cancelled`, история изменений, уведомлени�
 Premium: создание и организация игр.
 
 **Оплата подписки (заменяемый провайдер).** Checkout проходит через интерфейс `IPaymentGateway`;
-в демо подключён `SimulatedPaymentGateway` — оплата подтверждается без реального списания
-(`Payments:Provider=Simulated`, `Payments:SimulatedAutoApprove`). Реальный сервис (ЮKassa, Stripe,
-Google Play) подключается новой реализацией интерфейса в `PaymentsModule`, без изменения
-обработчиков и API; идемпотентный `POST /api/billing/webhook` уже поддерживается.
+в демо подключён `SimulatedPaymentGateway` (`Payments:Provider=Simulated`), который имитирует
+внешний платёжный сервис без реального списания. Флоу Premium: «Подключить» → checkout создаёт
+подписку `Pending` и платёж → открывается страница-симулятор оплаты (GroupPay, демо-карта) →
+«Оплатить» переводит подписку в `PendingApproval` → администратор подтверждает оплату, и подписка
+становится `Active` с выдачей прав (либо отклоняет — `Cancelled`). До подтверждения администратором
+права не действуют. Реальный сервис (ЮKassa, Stripe, Google Play) подключается новой реализацией
+интерфейса в `PaymentsModule`, без изменения обработчиков и API; идемпотентный
+`POST /api/billing/webhook` уже поддерживается.
 
 **Ручное управление подписками (админ).** Администратор активирует подписку пользователю без оплаты
 (срок в месяцах), приостанавливает (статус `Suspended` — права не действуют), возобновляет и удаляет
@@ -274,6 +278,19 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 (12-часовое уведомление приходит записанному игроку заранее), переходы статусов игр, открытие окна
 рейтингов, доставка push с ретраями. Часы напоминаний настраиваются (`notifications.reminder_hours`).
 Обоснование выбора — [`docs/adr/0001-background-jobs-quartz.md`](docs/adr/0001-background-jobs-quartz.md).
+
+## Логотип и брендинг
+
+Единый логотип Group Games используется в обоих клиентах:
+
+* веб-панель: `apps/admin-web/public/brand/` — `logo-64/192/512.png`, `favicon-32.png`,
+  `apple-touch-icon.png`, `manifest.webmanifest`; встроен в сайдбар, экран входа, загрузочный экран
+  и favicon;
+* мобильный клиент: `apps/mobile/assets/` — `icon.png` (1024), `adaptive-icon.png` (Android),
+  `splash-icon.png`, `logo.png`, `favicon.png`; используется как иконка приложения, splash,
+  шапка экранов авторизации и брендинг онбординга;
+* сборка мобильного клиента — **только вручную**: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1`
+  (см. раздел «Сборка APK для установки на телефон»).
 
 ## Архитектура и документация
 

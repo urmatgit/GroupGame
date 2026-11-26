@@ -33,6 +33,7 @@ import type {
   SportLevelDto,
   SubmitAttendanceRequest,
   SubmitRatingsRequest,
+  SubscriptionDto,
   SubscriptionPlanDto,
   UnreadCountDto,
   UpdateGameRequest,
@@ -326,8 +327,19 @@ export const subscriptionsApi = {
   me(): Promise<MySubscriptionDto> {
     return apiRequest<MySubscriptionDto>('/api/subscriptions/me');
   },
-  checkout(payload: CheckoutRequest): Promise<void> {
-    return apiRequest<void>('/api/subscriptions/checkout', { method: 'POST', body: payload });
+  /** Создаёт подписку в статусе Pending: оплата ещё не проведена, права не выданы. */
+  checkout(planCode: string): Promise<SubscriptionDto> {
+    return apiRequest<SubscriptionDto>('/api/subscriptions/checkout', {
+      method: 'POST',
+      body: { planCode } satisfies CheckoutRequest,
+    });
+  },
+  /** Симулятор внешнего платёжного сервиса: Pending -> PendingApproval. */
+  simulatePayment(subscriptionId: string): Promise<SubscriptionDto> {
+    return apiRequest<SubscriptionDto>(
+      `/api/subscriptions/${encodeURIComponent(subscriptionId)}/simulate-payment`,
+      { method: 'POST' },
+    );
   },
   cancel(): Promise<void> {
     return apiRequest<void>('/api/subscriptions/cancel', { method: 'POST' });

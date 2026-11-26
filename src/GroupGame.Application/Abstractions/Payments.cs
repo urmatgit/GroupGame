@@ -48,12 +48,6 @@ public sealed class PaymentOptions
 
     /// <summary>Имя зарегистрированного провайдера. По умолчанию — встроенный симулятор.</summary>
     public string Provider { get; set; } = "Simulated";
-
-    /// <summary>
-    /// Симулятор: сразу подтверждать платёж (true). Если false — платёж остаётся Pending и
-    /// завершается вебхуком/ручным подтверждением, что имитирует редирект-флоу реального провайдера.
-    /// </summary>
-    public bool SimulatedAutoApprove { get; set; } = true;
 }
 
 /// <summary>Стабильные имена встроенных платёжных провайдеров.</summary>

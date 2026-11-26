@@ -550,6 +550,66 @@
                                                                                           }
                                                                         }
                                                            },
+                  "/api/admin/subscriptions/{id}/confirm-payment":  {
+                                                                        "post":  {
+                                                                                     "tags":  [
+                                                                                                  "Админ: подписки"
+                                                                                              ],
+                                                                                     "summary":  "Подтвердить оплату подписки и активировать её",
+                                                                                     "operationId":  "AdminSubscriptionsConfirmPayment",
+                                                                                     "parameters":  [
+                                                                                                        {
+                                                                                                            "name":  "id",
+                                                                                                            "in":  "path",
+                                                                                                            "required":  true,
+                                                                                                            "schema":  {
+                                                                                                                           "type":  "string",
+                                                                                                                           "format":  "uuid"
+                                                                                                                       }
+                                                                                                        }
+                                                                                                    ],
+                                                                                     "responses":  {
+                                                                                                       "200":  {
+                                                                                                                   "description":  "OK"
+                                                                                                               }
+                                                                                                   }
+                                                                                 }
+                                                                    },
+                  "/api/admin/subscriptions/{id}/reject-payment":  {
+                                                                       "post":  {
+                                                                                    "tags":  [
+                                                                                                 "Админ: подписки"
+                                                                                             ],
+                                                                                    "summary":  "Отклонить оплату подписки",
+                                                                                    "operationId":  "AdminSubscriptionsRejectPayment",
+                                                                                    "parameters":  [
+                                                                                                       {
+                                                                                                           "name":  "id",
+                                                                                                           "in":  "path",
+                                                                                                           "required":  true,
+                                                                                                           "schema":  {
+                                                                                                                          "type":  "string",
+                                                                                                                          "format":  "uuid"
+                                                                                                                      }
+                                                                                                       }
+                                                                                                   ],
+                                                                                    "requestBody":  {
+                                                                                                        "content":  {
+                                                                                                                        "application/json":  {
+                                                                                                                                                 "schema":  {
+                                                                                                                                                                "$ref":  "#/components/schemas/RejectSubscriptionPaymentCommand"
+                                                                                                                                                            }
+                                                                                                                                             }
+                                                                                                                    },
+                                                                                                        "required":  true
+                                                                                                    },
+                                                                                    "responses":  {
+                                                                                                      "200":  {
+                                                                                                                  "description":  "OK"
+                                                                                                              }
+                                                                                                  }
+                                                                                }
+                                                                   },
                   "/api/admin/subscriptions/{id}":  {
                                                         "delete":  {
                                                                        "tags":  [
@@ -3369,6 +3429,31 @@
                                                                                }
                                                              }
                                                 },
+                  "/api/subscriptions/{id}/simulate-payment":  {
+                                                                   "post":  {
+                                                                                "tags":  [
+                                                                                             "Subscriptions"
+                                                                                         ],
+                                                                                "summary":  "Симулировать оплату подписки (демо-провайдер, ждёт подтверждения админа)",
+                                                                                "operationId":  "SubscriptionsSimulatePayment",
+                                                                                "parameters":  [
+                                                                                                   {
+                                                                                                       "name":  "id",
+                                                                                                       "in":  "path",
+                                                                                                       "required":  true,
+                                                                                                       "schema":  {
+                                                                                                                      "type":  "string",
+                                                                                                                      "format":  "uuid"
+                                                                                                                  }
+                                                                                                   }
+                                                                                               ],
+                                                                                "responses":  {
+                                                                                                  "200":  {
+                                                                                                              "description":  "OK"
+                                                                                                          }
+                                                                                              }
+                                                                            }
+                                                               },
                   "/api/billing/webhook":  {
                                                "post":  {
                                                             "tags":  [
@@ -5230,6 +5315,24 @@
                                                                                                          }
                                                                                         }
                                                                      },
+                                       "RejectSubscriptionPaymentCommand":  {
+                                                                                "required":  [
+                                                                                                 "subscriptionId"
+                                                                                             ],
+                                                                                "type":  "object",
+                                                                                "properties":  {
+                                                                                                   "subscriptionId":  {
+                                                                                                                          "type":  "string",
+                                                                                                                          "format":  "uuid"
+                                                                                                                      },
+                                                                                                   "reason":  {
+                                                                                                                  "type":  [
+                                                                                                                               "null",
+                                                                                                                               "string"
+                                                                                                                           ]
+                                                                                                              }
+                                                                                               }
+                                                                            },
                                        "RemoveGameParticipantCommand":  {
                                                                             "required":  [
                                                                                              "gameId",
@@ -5391,6 +5494,7 @@
                                                                                "Cancelled",
                                                                                "Expired",
                                                                                "Suspended",
+                                                                               "PendingApproval",
                                                                                null
                                                                            ]
                                                               },

@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { mockRequest } from './mock';
-import type { AuthResponse, DashboardDto, PagedResult, UserDto } from './types';
+import type { AuthResponse, DashboardDto, PagedResult, PlayerSubscriptionDto, UserDto } from './types';
 
 const query = (params: Record<string, string | string[]> = {}) => params;
 
-async function loginAsAdmin(): Promise<AuthResponse> {
+async function loginAs(email: string, password: string): Promise<AuthResponse> {
   return mockRequest<AuthResponse>({
     method: 'POST',
     path: '/auth/login',
     query: query(),
-    body: { email: 'admin@groupgame.local', password: 'Admin123!' },
+    body: { email, password },
   });
+}
+
+async function loginAsAdmin(): Promise<AuthResponse> {
+  return loginAs('admin@groupgame.local', 'Admin123!');
 }
 
 describe('встроенный mock API (демо-режим)', () => {
@@ -213,5 +217,82 @@ describe('встроенный mock API (демо-режим)', () => {
       body: undefined,
     });
     expect(afterDelete.some((item) => item.id === created.id)).toBe(false);
+  });
+
+  it('проводит оплату через симулятор и активирует подписку подтверждением администратора', async () => {
+    await loginAs('player2@groupgame.local', 'Player123!');
+
+    const checkout = await mockRequest<PlayerSubscriptionDto>({
+      method: 'POST',
+      path: '/subscriptions/checkout',
+      query: query(),
+      body: { planCode: 'premium' },
+    });
+    expect(checkout.status).toBe('Pending');
+    expect(checkout.provider).toBe('Simulated');
+
+    const paid = await mockRequest<PlayerSubscriptionDto>({
+      method: 'POST',
+      path: `/subscriptions/${checkout.id}/simulate-payment`,
+      query: query(),
+      body: undefined,
+    });
+    expect(paid.status).toBe('PendingApproval');
+
+    const me = await mockRequest<{ subscription: { id: string; status: string } | null }>({
+      method: 'GET',
+      path: '/subscriptions/me',
+      query: query(),
+      body: undefined,
+    });
+    expect(me.subscription?.id).toBe(checkout.id);
+    expect(me.subscription?.status).toBe('PendingApproval');
+
+    await loginAsAdmin();
+    const confirmed = await mockRequest<{ id: string; status: string; confirmedAt: string | null }>({
+      method: 'POST',
+      path: `/admin/subscriptions/${checkout.id}/confirm-payment`,
+      query: query(),
+      body: undefined,
+    });
+    expect(confirmed.status).toBe('Active');
+    expect(confirmed.confirmedAt).toBeTruthy();
+
+    await mockRequest<undefined>({
+      method: 'DELETE',
+      path: `/admin/subscriptions/${checkout.id}`,
+      query: query(),
+      body: undefined,
+    });
+  });
+
+  it('отклоняет оплату с причиной — подписка становится Cancelled', async () => {
+    await loginAs('player3@groupgame.local', 'Player123!');
+
+    const checkout = await mockRequest<PlayerSubscriptionDto>({
+      method: 'POST',
+      path: '/subscriptions/checkout',
+      query: query(),
+      body: { planCode: 'premium' },
+    });
+    expect(checkout.status).toBe('Pending');
+
+    const paid = await mockRequest<PlayerSubscriptionDto>({
+      method: 'POST',
+      path: `/subscriptions/${checkout.id}/simulate-payment`,
+      query: query(),
+      body: undefined,
+    });
+    expect(paid.status).toBe('PendingApproval');
+
+    await loginAsAdmin();
+    const rejected = await mockRequest<{ status: string; cancelledAt: string | null }>({
+      method: 'POST',
+      path: `/admin/subscriptions/${checkout.id}/reject-payment`,
+      query: query(),
+      body: { reason: 'smoke reject' },
+    });
+    expect(rejected.status).toBe('Cancelled');
+    expect(rejected.cancelledAt).toBeTruthy();
   });
 });

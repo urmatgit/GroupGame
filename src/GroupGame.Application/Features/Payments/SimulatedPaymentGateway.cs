@@ -1,21 +1,17 @@
 using GroupGame.Application.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace GroupGame.Application.Features.Payments;
 
 /// <summary>
-/// Встроенный симулятор платёжного сервиса: подтверждает оплату подписки без внешнего вызова.
-/// Легко заменяется реальным провайдером (ЮKassa, Stripe, Google Play, ...) — см. <see cref="PaymentsModule"/>.
+/// Встроенный симулятор внешнего платёжного сервиса: создаёт платёж в статусе <c>Pending</c>,
+/// который пользователь «оплачивает» на странице-симуляторе. После симуляции оплаты подписка
+/// переходит в <c>PendingApproval</c> и активируется только после подтверждения администратором.
 /// </summary>
 public sealed class SimulatedPaymentGateway : IPaymentGateway
 {
     public const string ProviderCode = "Simulated";
-
-    private readonly PaymentOptions _options;
-
-    public SimulatedPaymentGateway(PaymentOptions options) => _options = options;
 
     public string ProviderName => ProviderCode;
 
@@ -23,14 +19,11 @@ public sealed class SimulatedPaymentGateway : IPaymentGateway
         CancellationToken cancellationToken = default)
     {
         var paymentId = $"sim_{Guid.NewGuid():N}";
-        var status = _options.SimulatedAutoApprove
-            ? PaymentResultStatus.Succeeded
-            : PaymentResultStatus.Pending;
-        var confirmationUrl = status == PaymentResultStatus.Pending
-            ? $"/payments/simulated/{paymentId}"
-            : null;
 
-        return Task.FromResult(new PaymentSession(ProviderCode, paymentId, status, confirmationUrl));
+        // Платёж всегда создаётся неподтверждённым: «оплату» проводит симулятор на стороне UI,
+        // а финальную активацию подтверждает администратор.
+        return Task.FromResult(new PaymentSession(ProviderCode, paymentId, PaymentResultStatus.Pending,
+            $"/payments/simulated/{paymentId}"));
     }
 }
 
@@ -49,10 +42,7 @@ public sealed class PaymentsModule : IDependencyModule
         if (string.IsNullOrWhiteSpace(provider) ||
             string.Equals(provider, SimulatedPaymentGateway.ProviderCode, StringComparison.OrdinalIgnoreCase))
         {
-            services.AddScoped<SimulatedPaymentGateway>(serviceProvider =>
-                new SimulatedPaymentGateway(serviceProvider.GetRequiredService<IOptions<PaymentOptions>>().Value));
-            services.AddScoped<IPaymentGateway>(serviceProvider =>
-                serviceProvider.GetRequiredService<SimulatedPaymentGateway>());
+            services.AddScoped<IPaymentGateway, SimulatedPaymentGateway>();
             return;
         }
 

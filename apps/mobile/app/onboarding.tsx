@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Search, Trophy, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, gradients, radius, shadows, spacing } from '@/design/tokens';
@@ -38,7 +38,7 @@ export default function OnboardingScreen() {
     <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topRow}>
         <View style={styles.brand}>
-          <Trophy size={18} color={colors.primary} strokeWidth={2.2} />
+          <Image source={require('../assets/logo.png')} style={styles.brandLogo} accessibilityIgnoresInvertColors />
           <AppText variant="bodyStrong" color={colors.primary}>
             {strings.app.name}
           </AppText>
@@ -118,6 +118,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: spacing.md,
+  },
+  brandLogo: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
   },
   brand: {
     flexDirection: 'row',

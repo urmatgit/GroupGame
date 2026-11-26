@@ -1,4 +1,5 @@
-import type { EntitlementUsageDto, MySubscriptionDto } from '@/api/types';
+import type { EntitlementUsageDto, MySubscriptionDto, SubscriptionStatus } from '@/api/types';
+import type { Tone } from '@/design/tokens';
 import { strings } from '@/i18n';
 
 export const ENTITLEMENT_LABELS: Record<string, string> = {
@@ -58,15 +59,107 @@ export function getPlanDisplayName(subscription: MySubscriptionDto | null | unde
   return strings.subscription.free;
 }
 
+// --- Статусы подписки -----------------------------------------------------------
+
+const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
+  'Pending',
+  'PendingApproval',
+  'Active',
+  'Suspended',
+  'Cancelled',
+  'Expired',
+];
+
+export function normalizeSubscriptionStatus(
+  value: string | null | undefined,
+): SubscriptionStatus | 'Unknown' {
+  const raw = String(value ?? '').trim();
+  if (raw.length === 0) return 'Unknown';
+  const normalizedKey = raw.toLowerCase().replace(/[\s_-]/g, '');
+  const match = SUBSCRIPTION_STATUSES.find(
+    (status) => status.toLowerCase() === normalizedKey,
+  );
+  return match ?? 'Unknown';
+}
+
+export type SubscriptionStatusView = {
+  label: string;
+  hint: string;
+  tone: Tone;
+};
+
+/** Pending — ждёт оплаты, PendingApproval — ждёт подтверждения администратором. */
+export function getSubscriptionStatusView(
+  status: string | null | undefined,
+): SubscriptionStatusView {
+  switch (normalizeSubscriptionStatus(status)) {
+    case 'Pending':
+      return {
+        label: strings.subscription.statusPending,
+        hint: strings.subscription.pendingHint,
+        tone: 'warning',
+      };
+    case 'PendingApproval':
+      return {
+        label: strings.subscription.statusPendingApproval,
+        hint: strings.subscription.pendingApprovalHint,
+        tone: 'primary',
+      };
+    case 'Active':
+      return {
+        label: strings.subscription.statusActive,
+        hint: strings.subscription.activeHint,
+        tone: 'success',
+      };
+    case 'Suspended':
+      return {
+        label: strings.subscription.statusSuspended,
+        hint: strings.subscription.suspendedHint,
+        tone: 'danger',
+      };
+    case 'Cancelled':
+      return {
+        label: strings.subscription.statusCancelled,
+        hint: strings.subscription.cancelledHint,
+        tone: 'neutral',
+      };
+    case 'Expired':
+      return {
+        label: strings.subscription.statusExpired,
+        hint: strings.subscription.expiredHint,
+        tone: 'neutral',
+      };
+    default:
+      return {
+        label: strings.subscription.free,
+        hint: strings.subscription.noActive,
+        tone: 'neutral',
+      };
+  }
+}
+
+/** Активной считается только подписка в статусе Active (права уже выданы). */
+export function isSubscriptionActive(
+  subscription: MySubscriptionDto | null | undefined,
+): boolean {
+  return normalizeSubscriptionStatus(subscription?.status) === 'Active';
+}
+
+export function isSubscriptionPending(
+  subscription: MySubscriptionDto | null | undefined,
+): boolean {
+  return normalizeSubscriptionStatus(subscription?.status) === 'Pending';
+}
+
+export function isSubscriptionAwaitingApproval(
+  subscription: MySubscriptionDto | null | undefined,
+): boolean {
+  return normalizeSubscriptionStatus(subscription?.status) === 'PendingApproval';
+}
+
 export function isPremiumSubscription(subscription: MySubscriptionDto | null | undefined): boolean {
   const name = getPlanDisplayName(subscription).toLowerCase();
   return name.includes('premium') || canCreateGame(subscription);
-}
-
-export function isSubscriptionActive(subscription: MySubscriptionDto | null | undefined): boolean {
-  const status = String(subscription?.status ?? '').toLowerCase();
-  if (status.length === 0) return getSubscriptionEntitlements(subscription).length > 0;
-  return status === 'active' || status === 'canceledatperiodend' || status === 'canceled';
 }
 
 export function formatEntitlementUsage(entitlement: EntitlementUsageDto): string {

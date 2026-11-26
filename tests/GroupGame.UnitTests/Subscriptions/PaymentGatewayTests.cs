@@ -5,8 +5,8 @@ using Xunit;
 namespace GroupGame.UnitTests.Subscriptions;
 
 /// <summary>
-/// Заменяемый платёжный слой: симулятор подтверждает оплату подписки без внешнего сервиса,
-/// а интерфейс <see cref="IPaymentGateway"/> позволяет подключить реального провайдера.
+/// Заменяемый платёжный слой: симулятор внешнего сервиса создаёт неподтверждённый платёж и
+/// страницу-симулятор оплаты; активацию выполняет администратор после подтверждения.
 /// </summary>
 public sealed class PaymentGatewayTests
 {
@@ -14,35 +14,25 @@ public sealed class PaymentGatewayTests
         new(Guid.NewGuid(), "premium", 499m, "RUB", "Подписка «Premium»");
 
     [Fact]
-    public async Task SimulatedGateway_AutoApprove_ReturnsSucceededWithPaymentId()
+    public async Task SimulatedGateway_CreatesPendingPaymentWithSimulatorPage()
     {
-        var gateway = new SimulatedPaymentGateway(new PaymentOptions { SimulatedAutoApprove = true });
+        var gateway = new SimulatedPaymentGateway();
 
         var session = await gateway.CreatePaymentAsync(Request());
 
         Assert.Equal(SimulatedPaymentGateway.ProviderCode, session.ProviderName);
-        Assert.Equal(PaymentResultStatus.Succeeded, session.Status);
-        Assert.StartsWith("sim_", session.ProviderPaymentId);
-        Assert.Null(session.ConfirmationUrl);
-        Assert.Null(session.FailureReason);
-    }
-
-    [Fact]
-    public async Task SimulatedGateway_WithoutAutoApprove_ReturnsPendingWithConfirmationUrl()
-    {
-        var gateway = new SimulatedPaymentGateway(new PaymentOptions { SimulatedAutoApprove = false });
-
-        var session = await gateway.CreatePaymentAsync(Request());
-
         Assert.Equal(PaymentResultStatus.Pending, session.Status);
+        Assert.StartsWith("sim_", session.ProviderPaymentId);
         Assert.NotNull(session.ConfirmationUrl);
+        Assert.Contains("/payments/simulated/", session.ConfirmationUrl);
         Assert.Contains(session.ProviderPaymentId, session.ConfirmationUrl);
+        Assert.Null(session.FailureReason);
     }
 
     [Fact]
     public async Task SimulatedGateway_GeneratesUniquePaymentIds()
     {
-        var gateway = new SimulatedPaymentGateway(new PaymentOptions());
+        var gateway = new SimulatedPaymentGateway();
 
         var first = await gateway.CreatePaymentAsync(Request());
         var second = await gateway.CreatePaymentAsync(Request());

@@ -81,6 +81,8 @@ public sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscri
         builder.Property(subscription => subscription.CurrentPeriodEnd).IsRequired();
         builder.Property(subscription => subscription.Provider).EnumAsString();
         builder.Property(subscription => subscription.ExternalId).OptionalText(256);
+        builder.Property(subscription => subscription.PaidAt);
+        builder.Property(subscription => subscription.ConfirmedAt);
 
         builder.HasOne(subscription => subscription.User)
             .WithMany()
@@ -89,6 +91,10 @@ public sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscri
         builder.HasOne(subscription => subscription.Plan)
             .WithMany()
             .HasForeignKey(subscription => subscription.PlanId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(subscription => subscription.ConfirmedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(subscription => subscription.UserId).HasDatabaseName("IX_Subscriptions_UserId");
@@ -100,6 +106,9 @@ public sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscri
             .HasDatabaseName("IX_Subscriptions_Status_CurrentPeriodEnd");
         // Provider callbacks are matched by the external payment identifier.
         builder.HasIndex(subscription => subscription.ExternalId).HasDatabaseName("IX_Subscriptions_ExternalId");
+        // Admin queue of payments awaiting confirmation.
+        builder.HasIndex(subscription => new { subscription.Status, subscription.PaidAt })
+            .HasDatabaseName("IX_Subscriptions_Status_PaidAt");
     }
 }
 

@@ -14,6 +14,7 @@ import type {
   CreatePlanRequest,
   DashboardDto,
   EntitlementDto,
+  EntitlementStateDto,
   GameDto,
   GameHistoryEntryDto,
   GameParticipantsDto,
@@ -28,6 +29,8 @@ import type {
   AdminSubscriptionDto,
   ActivateSubscriptionRequest,
   PauseSubscriptionRequest,
+  PlayerSubscriptionDto,
+  RejectSubscriptionPaymentRequest,
   SubscriptionPlanDto,
   SubscriptionStatus,
   SportDto,
@@ -419,6 +422,7 @@ function normalizeAuditPage(data: unknown): PagedResult<AuditLogDto> {
 
 const ADMIN_SUBSCRIPTION_STATUSES: readonly SubscriptionStatus[] = [
   'Pending',
+  'PendingApproval',
   'Active',
   'Suspended',
   'Cancelled',
@@ -464,6 +468,9 @@ function normalizeAdminSubscription(raw: unknown): AdminSubscriptionDto {
     provider: normalizePaymentProvider(item.provider),
     externalId: toNullableText(item.externalId),
     createdAt: toText(item.createdAt) || toText(item.startedAt),
+    paidAt: toNullableText(item.paidAt),
+    confirmedAt: toNullableText(item.confirmedAt),
+    confirmedByUserId: toNullableText(item.confirmedByUserId),
   };
 }
 
@@ -794,6 +801,17 @@ export const adminApi = {
       ),
     delete: (id: string): Promise<void> =>
       request<void>(`/admin/subscriptions/${id}`, { method: 'DELETE' }),
+    confirmPayment: async (id: string): Promise<AdminSubscriptionDto> =>
+      normalizeAdminSubscription(
+        await request<unknown>(`/admin/subscriptions/${id}/confirm-payment`, { method: 'POST' }),
+      ),
+    rejectPayment: async (id: string, reason?: string | null): Promise<AdminSubscriptionDto> =>
+      normalizeAdminSubscription(
+        await request<unknown>(`/admin/subscriptions/${id}/reject-payment`, {
+          method: 'POST',
+          body: { reason: reason?.trim() || null } satisfies RejectSubscriptionPaymentRequest,
+        }),
+      ),
     plans: async (): Promise<SubscriptionPlanDto[]> =>
       asArray(await request<unknown>('/admin/plans')).map(normalizePlan),
     createPlan: (payload: CreatePlanRequest) =>
@@ -980,34 +998,41 @@ function normalizePreferences(data: unknown): NotificationPreferencesDto {
   };
 }
 
+function normalizeEntitlementState(raw: unknown): EntitlementStateDto {
+  const item = asRecord(raw);
+  return {
+    code: toText(item.code),
+    name: toText(item.name),
+    usedCount: toNumber(item.usedCount),
+    limitValue: typeof item.limitValue === 'number' ? item.limitValue : null,
+    periodDays: typeof item.periodDays === 'number' ? item.periodDays : null,
+    remaining: typeof item.remaining === 'number' ? item.remaining : null,
+  };
+}
+
+function normalizePlayerSubscription(raw: unknown): PlayerSubscriptionDto {
+  const item = asRecord(raw);
+  return {
+    id: toText(item.id),
+    planCode: toText(item.planCode),
+    planName: toText(item.planName),
+    status: normalizeSubscriptionStatus(item.status),
+    startedAt: toText(item.startedAt),
+    currentPeriodStart: toText(item.currentPeriodStart),
+    currentPeriodEnd: toText(item.currentPeriodEnd),
+    autoRenew: item.autoRenew !== false,
+    cancelledAt: toNullableText(item.cancelledAt),
+    provider: normalizePaymentProvider(item.provider),
+    entitlements: asArray(item.entitlements).map(normalizeEntitlementState),
+  };
+}
+
 function normalizeMySubscription(data: unknown): MySubscriptionDto {
   const record = asRecord(data);
   const subscription = record.subscription ? asRecord(record.subscription) : null;
-  const entitlements = asArray(record.entitlements).map((entry) => {
-    const item = asRecord(entry);
-    return {
-      code: toText(item.code),
-      name: toText(item.name),
-      usedCount: toNumber(item.usedCount),
-      limitValue: typeof item.limitValue === 'number' ? item.limitValue : null,
-    };
-  });
   return {
-    subscription: subscription
-      ? {
-          id: toText(subscription.id),
-          planCode: toText(subscription.planCode),
-          planName: toText(subscription.planName),
-          status: normalizeSubscriptionStatus(subscription.status),
-          startedAt: toText(subscription.startedAt),
-          currentPeriodStart: toText(subscription.currentPeriodStart),
-          currentPeriodEnd: toText(subscription.currentPeriodEnd),
-          autoRenew: subscription.autoRenew !== false,
-          provider: toText(subscription.provider),
-          entitlements,
-        }
-      : null,
-    entitlements,
+    subscription: subscription ? normalizePlayerSubscription(subscription) : null,
+    entitlements: asArray(record.entitlements).map(normalizeEntitlementState),
   };
 }
 
@@ -1098,11 +1123,22 @@ export const playerApi = {
       asArray(await request<unknown>('/subscriptions/plans')).map(normalizePlan),
     me: async (): Promise<MySubscriptionDto> =>
       normalizeMySubscription(await request<unknown>('/subscriptions/me')),
-    checkout: (planCode: string): Promise<unknown> =>
-      request<unknown>('/subscriptions/checkout', {
-        method: 'POST',
-        body: { planCode, provider: 'Manual' },
-      }),
-    cancel: (): Promise<unknown> => request<unknown>('/subscriptions/cancel', { method: 'POST', body: {} }),
+    checkout: async (planCode: string): Promise<PlayerSubscriptionDto> =>
+      normalizePlayerSubscription(
+        await request<unknown>('/subscriptions/checkout', {
+          method: 'POST',
+          body: { planCode },
+        }),
+      ),
+    simulatePayment: async (subscriptionId: string): Promise<PlayerSubscriptionDto> =>
+      normalizePlayerSubscription(
+        await request<unknown>(`/subscriptions/${subscriptionId}/simulate-payment`, {
+          method: 'POST',
+        }),
+      ),
+    cancel: async (): Promise<PlayerSubscriptionDto> =>
+      normalizePlayerSubscription(
+        await request<unknown>('/subscriptions/cancel', { method: 'POST', body: {} }),
+      ),
   },
 };

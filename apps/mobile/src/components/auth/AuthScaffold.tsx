@@ -1,7 +1,7 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowLeft, Volleyball } from 'lucide-react-native';
+import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, gradients, radius, spacing } from '@/design/tokens';
+import { colors, radius, spacing } from '@/design/tokens';
 import { AppText } from '@/components/ui/AppText';
 import { strings } from '@/i18n';
 
@@ -48,14 +48,13 @@ export function AuthScaffold({ title, subtitle, children, footer, onBack }: Auth
                 <ArrowLeft size={22} color={colors.ink} strokeWidth={2.2} />
               </Pressable>
             ) : null}
-            <LinearGradient
-              colors={gradients.primary}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.logo}
-            >
-              <Volleyball size={28} color={colors.white} strokeWidth={2} />
-            </LinearGradient>
+            <View style={styles.logo}>
+              <Image
+                source={require('../../../assets/logo.png')}
+                style={styles.logoImage}
+                accessibilityIgnoresInvertColors
+              />
+            </View>
             <View style={styles.brandText}>
               <AppText variant="h3" color={colors.ink}>
                 {strings.app.name}
@@ -118,8 +117,16 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
   },
   brandText: {
     flex: 1,

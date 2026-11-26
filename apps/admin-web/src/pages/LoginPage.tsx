@@ -92,7 +92,7 @@ export function LoginPage() {
       <aside className="auth-page__aside">
         <div className="auth-page__brand">
           <span className="auth-page__brand-logo" aria-hidden="true">
-            GG
+            <img src="/brand/logo-192.png" alt="" />
           </span>
           {ru.app.brand}
         </div>

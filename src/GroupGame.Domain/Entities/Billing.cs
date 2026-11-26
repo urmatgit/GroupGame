@@ -53,6 +53,15 @@ public class Subscription : AuditableEntity
     public PaymentProvider Provider { get; set; } = PaymentProvider.Manual;
     public string? ExternalId { get; set; }
 
+    /// <summary>Когда внешний (в MVP — симулированный) платёж был подтверждён платёжным сервисом.</summary>
+    public DateTimeOffset? PaidAt { get; set; }
+
+    /// <summary>Когда администратор подтвердил оплату и активировал подписку.</summary>
+    public DateTimeOffset? ConfirmedAt { get; set; }
+
+    /// <summary>Администратор, подтвердивший оплату (аудит ручного подтверждения).</summary>
+    public Guid? ConfirmedByUserId { get; set; }
+
     public ICollection<SubscriptionUsage> Usages { get; set; } = new List<SubscriptionUsage>();
 
     public bool IsActiveOn(DateTimeOffset now) => Status == SubscriptionStatus.Active && CurrentPeriodEnd > now;

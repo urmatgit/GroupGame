@@ -67,8 +67,23 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
             return await SubscriptionSupport.MapSubscriptionAsync(_db, current, cancellationToken);
         }
 
-        // Платёж проходит через заменяемый IPaymentGateway: в MVP это симулятор,
-        // реальный провайдер подключается без изменения этого обработчика.
+        // Идемпотентность: уже созданный и ещё не оплаченный/не подтверждённый платёж по этому
+        // тарифу переиспользуется — клиент снова покажет симулятор оплаты.
+        var awaitingPayment = await _db.Subscriptions
+            .Where(subscription => subscription.UserId == userId
+                                   && subscription.PlanId == plan.Id
+                                   && (subscription.Status == SubscriptionStatus.Pending
+                                       || subscription.Status == SubscriptionStatus.PendingApproval))
+            .OrderByDescending(subscription => subscription.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (awaitingPayment is not null)
+        {
+            return await SubscriptionSupport.MapSubscriptionAsync(_db, awaitingPayment, cancellationToken);
+        }
+
+        // Платёж создаёт заменяемый IPaymentGateway: в MVP — симулятор внешнего сервиса.
+        // Подписка остаётся неоплаченной (Pending) до «оплаты» на странице-симуляторе,
+        // а активируется только после подтверждения администратором.
         var payment = await _paymentGateway.CreatePaymentAsync(
             new PaymentRequest(userId, plan.Code, plan.PriceAmount, plan.Currency,
                 $"Подписка «{plan.Name}»"), cancellationToken);
@@ -84,43 +99,30 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
             : command.Provider;
 
         await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        if (payment.Status == PaymentResultStatus.Pending)
+        var pending = new Domain.Entities.Subscription
         {
-            // Редирект-флоу реального провайдера: подписка ждёт подтверждения вебхуком.
-            var pending = new Domain.Entities.Subscription
-            {
-                UserId = userId,
-                PlanId = plan.Id,
-                Status = SubscriptionStatus.Pending,
-                StartedAt = now,
-                CurrentPeriodStart = now,
-                CurrentPeriodEnd = plan.BillingPeriod == BillingPeriod.Year
-                    ? now.AddYears(1)
-                    : now.AddMonths(1),
-                AutoRenew = true,
-                Provider = provider,
-                ExternalId = payment.ProviderPaymentId,
-                CreatedAt = now,
-                UpdatedAt = now
-            };
-            _db.Subscriptions.Add(pending);
-            await _db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            _logger.LogInformation("Checkout pending: user {UserId} plan {PlanCode}, payment {PaymentId}",
-                userId, plan.Code, payment.ProviderPaymentId);
-            return await SubscriptionSupport.MapSubscriptionAsync(_db, pending, cancellationToken);
-        }
-
-        var subscription = await SubscriptionSupport.ActivatePlanCoreAsync(_db, userId, plan,
-            provider, payment.ProviderPaymentId, now, cancellationToken);
+            UserId = userId,
+            PlanId = plan.Id,
+            Status = SubscriptionStatus.Pending,
+            StartedAt = now,
+            CurrentPeriodStart = now,
+            CurrentPeriodEnd = plan.BillingPeriod == BillingPeriod.Year
+                ? now.AddYears(1)
+                : now.AddMonths(1),
+            AutoRenew = true,
+            Provider = provider,
+            ExternalId = payment.ProviderPaymentId,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+        _db.Subscriptions.Add(pending);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        _logger.LogInformation("Checkout paid via {Provider}: user {UserId} activated plan {PlanCode}",
-            payment.ProviderName, userId, plan.Code);
+        _logger.LogInformation("Checkout created: user {UserId} plan {PlanCode}, payment {PaymentId} ({Provider})",
+            userId, plan.Code, payment.ProviderPaymentId, payment.ProviderName);
 
-        return await SubscriptionSupport.MapSubscriptionAsync(_db, subscription, cancellationToken);
+        return await SubscriptionSupport.MapSubscriptionAsync(_db, pending, cancellationToken);
     }
 }
 

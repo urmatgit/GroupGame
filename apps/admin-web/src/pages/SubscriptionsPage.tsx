@@ -58,6 +58,7 @@ const EMPTY_PLAN: PlanFormState = {
 
 const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
   'Pending',
+  'PendingApproval',
   'Active',
   'Suspended',
   'Cancelled',
@@ -258,9 +259,17 @@ export function SubscriptionsPage() {
       header: ru.pages.subscriptions.columnStatus,
       sortValue: (item) => item.status,
       render: (item) => (
-        <Badge tone={subscriptionStatusTone(item.status)} dot>
-          {ru.statuses.subscription[item.status]}
-        </Badge>
+        <div>
+          <Badge tone={subscriptionStatusTone(item.status)} dot>
+            {ru.statuses.subscription[item.status]}
+          </Badge>
+          {item.status === 'Pending' ? (
+            <div className="table__cell-sub">{ru.pages.subscriptions.pendingPaymentHint}</div>
+          ) : null}
+          {item.status === 'PendingApproval' ? (
+            <div className="table__cell-sub">{ru.pages.subscriptions.pendingApprovalHint}</div>
+          ) : null}
+        </div>
       ),
     },
     {
@@ -271,6 +280,16 @@ export function SubscriptionsPage() {
         <div>
           <div>{formatDate(item.currentPeriodStart || item.startedAt)}</div>
           <div className="table__cell-sub">→ {formatDate(item.currentPeriodEnd)}</div>
+          {item.paidAt ? (
+            <div className="table__cell-sub">
+              {ru.pages.subscriptions.paidAt}: {formatDate(item.paidAt)}
+            </div>
+          ) : null}
+          {item.confirmedAt ? (
+            <div className="table__cell-sub">
+              {ru.pages.subscriptions.confirmedAt}: {formatDate(item.confirmedAt)}
+            </div>
+          ) : null}
         </div>
       ),
     },
@@ -301,7 +320,7 @@ export function SubscriptionsPage() {
       key: 'actions',
       header: ru.pages.subscriptions.subscriptionActions,
       align: 'right',
-      render: (item) => <AdminSubscriptionActions subscription={item} compact />,
+      render: (item) => <AdminSubscriptionActions subscription={item} />,
     });
   }
 

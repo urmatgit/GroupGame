@@ -38,8 +38,9 @@
 | A11 | Роли админ-панели: модератор не может менять роли, администратор может | `IntegrationTests/Auth`/`Admin` |
 | A12 | Посещаемость и рейтинги: только организатор после завершения, только участники | `IntegrationTests/Games` |
 | A13 | Администратор вручную активирует / приостанавливает / возобновляет / удаляет подписку пользователя; модератор получает 403; действия попадают в аудит | `IntegrationTests/Admin/AdminSubscriptionsTests` |
-| A14 | Оплата подписки проходит через заменяемый `IPaymentGateway`: checkout в демо-режиме подтверждается симулятором (`provider: Simulated`, `externalId: sim_*`) | `UnitTests/Subscriptions/PaymentGatewayTests`, `AdminSubscriptionsTests.Checkout_GoesThroughSimulatedPaymentGateway` |
+| A14 | Оплата подписки проходит через заменяемый `IPaymentGateway`: checkout создаёт `Pending`-подписку и платёж симулятора (`provider: Simulated`, `externalId: sim_*`); активация — только после подтверждения администратора | `UnitTests/Subscriptions/PaymentGatewayTests`, `SubscriptionsTests.Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval` |
 | A15 | За 12 часов до игры участнику основного состава приходит `Reminder12h`; повторно не отправляется | `IntegrationTests/Games/GameJobsTests.Reminders_Send12hNoticeWhenGameStartsInTenHours` |
+| A16 | Premium: checkout → `Pending`, оплата на странице-симуляторе → `PendingApproval`, подтверждение администратором → `Active` и права; отклонение → `Cancelled`; до подтверждения прав нет | `IntegrationTests/Admin/AdminSubscriptionsTests.PaymentFlow_*`, `SubscriptionsTests.Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval` |
 
 ## Запуск
 

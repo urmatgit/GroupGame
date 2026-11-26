@@ -45,6 +45,17 @@ public sealed class SubscriptionEndpoints : IEndpointGroup
             .WithName("SubscriptionsCancel")
             .WithSummary("Отмена автопродления подписки");
 
+        // Демо-оплата на странице-симуляторе внешнего сервиса: переводит подписку в
+        // PendingApproval — финально активирует администратор подтверждением.
+        group.MapPost("/{id:guid}/simulate-payment",
+                async (Guid id, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.SendAsync<SimulateSubscriptionPaymentCommand, SubscriptionDto>(
+                        new SimulateSubscriptionPaymentCommand(id), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .RequireRateLimiting(ServiceRegistration.RateLimitAuth)
+            .WithName("SubscriptionsSimulatePayment")
+            .WithSummary("Симулировать оплату подписки (демо-провайдер, ждёт подтверждения админа)");
+
         // Callback платёжного провайдера: аутентификация — HMAC-подпись, а не JWT.
         var billing = app.MapApiGroup("billing", "Billing");
         billing.MapPost("/webhook",

@@ -151,7 +151,7 @@ public sealed class GetAdminSubscriptionsQueryHandler
             .Select(item => new AdminSubscriptionDto(item.Id, item.UserId,
                 item.User.FirstName + " " + item.User.LastName, item.User.Email, item.PlanId,
                 item.Plan.Name, item.Status, item.StartedAt, item.CurrentPeriodStart, item.CurrentPeriodEnd,
-                item.CancelledAt, item.AutoRenew, item.Provider, item.ExternalId, item.CreatedAt))
+                item.CancelledAt, item.AutoRenew, item.Provider, item.ExternalId, item.CreatedAt, item.PaidAt, item.ConfirmedAt, item.ConfirmedByUserId))
             .ToListAsync(cancellationToken);
 
         return PagedResult<AdminSubscriptionDto>.Create(items, total, page);

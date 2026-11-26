@@ -74,6 +74,32 @@ const fixtures: Record<string, unknown> = {
     emailEnabled: true,
     perType: { GameCancelled: { push: false, email: false, inApp: true } },
   },
+  '/api/subscriptions/checkout': {
+    id: 'sub-pending',
+    planCode: 'premium',
+    planName: 'Premium',
+    status: 'Pending',
+    startedAt: '2026-11-26T10:00:00+00:00',
+    currentPeriodStart: '2026-11-26T10:00:00+00:00',
+    currentPeriodEnd: '2026-12-26T10:00:00+00:00',
+    autoRenew: true,
+    cancelledAt: null,
+    provider: 'Simulated',
+    entitlements: [],
+  },
+  '/api/subscriptions/sub-pending/simulate-payment': {
+    id: 'sub-pending',
+    planCode: 'premium',
+    planName: 'Premium',
+    status: 'PendingApproval',
+    startedAt: '2026-11-26T10:00:00+00:00',
+    currentPeriodStart: '2026-11-26T10:00:00+00:00',
+    currentPeriodEnd: '2026-12-26T10:00:00+00:00',
+    autoRenew: true,
+    cancelledAt: null,
+    provider: 'Simulated',
+    entitlements: [],
+  },
   '/api/subscriptions/me': {
     subscription: {
       id: 'sub-1',
@@ -185,6 +211,29 @@ describe('player API', () => {
 
     expect(subscription.subscription?.planCode).toBe('premium');
     expect(subscription.entitlements[0].code).toBe('CREATE_GAME');
+  });
+
+  it('creates a Pending subscription on checkout and passes the plan code', async () => {
+    const subscription = await playerApi.subscriptions.checkout('premium');
+
+    expect(subscription.id).toBe('sub-pending');
+    expect(subscription.status).toBe('Pending');
+    expect(subscription.provider).toBe('Simulated');
+    expect(subscription.entitlements).toEqual([]);
+    const [url, init] = fetchMock.mock.calls[0] as [RequestInfo | URL, RequestInit];
+    expect(String(url)).toBe('/api/subscriptions/checkout');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ planCode: 'premium' });
+  });
+
+  it('simulates payment and returns PendingApproval with paid state', async () => {
+    const subscription = await playerApi.subscriptions.simulatePayment('sub-pending');
+
+    expect(subscription.status).toBe('PendingApproval');
+    expect(subscription.provider).toBe('Simulated');
+    const [url, init] = fetchMock.mock.calls[0] as [RequestInfo | URL, RequestInit];
+    expect(String(url)).toBe('/api/subscriptions/sub-pending/simulate-payment');
+    expect(init.method).toBe('POST');
   });
 
   it('normalizes ratings and attendance summary', async () => {

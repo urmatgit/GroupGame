@@ -364,7 +364,7 @@ export function UserDetailPage() {
                             {ru.statuses.subscription[subscription.status]}
                           </Badge>
                         </span>
-                        <AdminSubscriptionActions subscription={subscription} compact />
+                        <AdminSubscriptionActions subscription={subscription} />
                       </div>
                       <div className="detail-grid" style={{ marginTop: 10 }}>
                         <div className="detail-item">
@@ -387,6 +387,28 @@ export function UserDetailPage() {
                             ) : null}
                           </div>
                         </div>
+                        {subscription.paidAt ? (
+                          <div className="detail-item">
+                            <div className="detail-item__label">{ru.pages.subscriptions.paidAt}</div>
+                            <div className="detail-item__value">{formatDate(subscription.paidAt)}</div>
+                          </div>
+                        ) : null}
+                        {subscription.confirmedAt ? (
+                          <div className="detail-item">
+                            <div className="detail-item__label">{ru.pages.subscriptions.confirmedAt}</div>
+                            <div className="detail-item__value">{formatDate(subscription.confirmedAt)}</div>
+                          </div>
+                        ) : null}
+                        {subscription.status === 'Pending' ? (
+                          <div className="detail-item detail-item--full">
+                            <div className="alert alert--info">{ru.pages.subscriptions.pendingPaymentHint}</div>
+                          </div>
+                        ) : null}
+                        {subscription.status === 'PendingApproval' ? (
+                          <div className="detail-item detail-item--full">
+                            <div className="alert alert--warning">{ru.pages.subscriptions.pendingApprovalHint}</div>
+                          </div>
+                        ) : null}
                         {subscription.status === 'Suspended' ? (
                           <div className="detail-item detail-item--full">
                             <div className="alert alert--warning">{ru.pages.subscriptions.suspendedHint}</div>

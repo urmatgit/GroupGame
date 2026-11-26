@@ -154,8 +154,10 @@ function Ensure-Ninja([string]$Sdk) {
     $url = "https://github.com/ninja-build/ninja/releases/download/v$ninjaVersion/ninja-win.zip"
     $args = @('-L', '--fail', '-s', '-S', '-o', $zip, $url)
     if ($proxy) { $args = @('-x', $proxy.AbsoluteUri) + $args }
-    if (-not (Test-Path $zip)) { & curl.exe @args }
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ninja.' }
+    if (-not (Test-Path $zip)) {
+        & curl.exe @args
+        if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ninja.' }
+    }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $extract = Join-Path $localBuild 'ninja-win'
@@ -187,6 +189,23 @@ function Ensure-NodeModulesJunction {
     Move-Item $nm $short
     & cmd /c mklink /J "$nm" "$short" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать junction node_modules.' }
+}
+
+# expo prebuild плохо переносит node_modules-junction (обходит её как каталог и зависает),
+# поэтому перед prebuild возвращаем настоящий каталог, а после — снова укорачиваем путь.
+function Restore-RealNodeModules {
+    $nm = Join-Path $mobile 'node_modules'
+    $short = Join-Path $root 'n\node_modules'
+    if (Test-Path $nm) {
+        $attributes = (Get-Item $nm -ErrorAction SilentlyContinue).Attributes
+        if ($attributes -band [IO.FileAttributes]::ReparsePoint) {
+            & cmd /c rmdir "$nm" | Out-Null
+        }
+    }
+    if (Test-Path $short) { Move-Item $short $nm }
+    if (-not (Test-Path (Join-Path $nm 'expo\package.json'))) {
+        throw "Не найдено $nm — выполните npm install в apps\mobile."
+    }
 }
 
 function Write-Utf8([string]$Path, [string]$Content) {
@@ -298,7 +317,6 @@ $jdk = Resolve-JdkHome
 Import-WindowsCaIntoJdk $jdk
 $sdk = Resolve-AndroidSdk
 Ensure-Ninja $sdk
-Ensure-NodeModulesJunction
 Write-Step "JDK: $jdk"
 Write-Step "Android SDK: $sdk"
 Write-Step "API URL для APK: $ApiUrl"
@@ -311,7 +329,9 @@ if ($Clean -and (Test-Path $android)) {
     Remove-Item $android -Recurse -Force
 }
 
-if (-not $NoPrebuild -and (-not (Test-Path (Join-Path $android 'gradlew.bat')))) {
+$needsPrebuild = -not $NoPrebuild -and (-not (Test-Path (Join-Path $android 'gradlew.bat')))
+if ($needsPrebuild) {
+    Restore-RealNodeModules
     Write-Step 'Генерирую Android-проект (expo prebuild) ...'
     Push-Location $mobile
     try {
@@ -324,6 +344,8 @@ if (-not $NoPrebuild -and (-not (Test-Path (Join-Path $android 'gradlew.bat'))))
 if (-not (Test-Path (Join-Path $android 'gradlew.bat'))) {
     throw 'Не найден android\gradlew.bat — запустите с -Clean.'
 }
+
+Ensure-NodeModulesJunction
 
 Apply-PrebuildPatches $sdk
 

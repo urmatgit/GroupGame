@@ -133,7 +133,10 @@ public enum SubscriptionStatus
     Expired = 3,
 
     /// <summary>Приостановлена вручную администратором: права не действуют, период сохраняется.</summary>
-    Suspended = 4
+    Suspended = 4,
+
+    /// <summary>Оплата симулирована/проведена, ожидает подтверждения администратора.</summary>
+    PendingApproval = 5
 }
 
 public enum BillingPeriod

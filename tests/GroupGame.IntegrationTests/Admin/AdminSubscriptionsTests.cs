@@ -144,26 +144,96 @@ public sealed class AdminSubscriptionsTests : ApiTestBase
     }
 
     [Fact]
-    public async Task Checkout_GoesThroughSimulatedPaymentGateway()
+    public async Task PaymentFlow_SimulatedPayment_RequiresAdminConfirmation()
     {
-        var session = await CreateUserDirectAsync();
-        using var client = CreateApiClient(session.AccessToken);
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+        var user = await CreateUserDirectAsync();
+        using var userClient = CreateApiClient(user.AccessToken);
 
-        using var response = await client.PostAsync("/api/subscriptions/checkout",
+        // 1. Пользователь нажимает «Подключить»: создаётся неподтверждённый платёж.
+        using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
             TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
-        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        await AssertSuccessAsync(checkout, HttpStatusCode.OK);
+        var pending = await TestJson.ReadRootAsync(checkout);
+        Assert.Equal("Pending", pending.Text("status"));
+        Assert.Equal("Simulated", pending.Text("provider"));
+        var subscriptionId = pending.GuidId("id");
 
-        var dto = await TestJson.ReadRootAsync(response);
-        Assert.Equal("Active", dto.Text("status"));
-        Assert.Equal("Simulated", dto.Text("provider"));
+        // 2. «Оплата» на странице-симуляторе внешнего сервиса.
+        using var simulated = await userClient.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+        await AssertSuccessAsync(simulated, HttpStatusCode.OK);
+        Assert.Equal("PendingApproval", (await TestJson.ReadRootAsync(simulated)).Text("status"));
+
+        // 3. Подтверждение администратором активирует подписку и выдаёт права.
+        var confirmed = await SendAndReadAsync(HttpMethod.Post,
+            $"/api/admin/subscriptions/{subscriptionId}/confirm-payment", null, admin.AccessToken);
+        Assert.Equal("Active", confirmed.Text("status"));
+        Assert.NotEqual(JsonValueKind.Null, confirmed.Element("confirmedAt").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, confirmed.Element("confirmedByUserId").ValueKind);
+
+        var hasRight = await Fixture.WithScopeAsync(services =>
+            services.GetRequiredService<IEntitlementService>()
+                .HasEntitlementAsync(user.UserId, EntitlementCodes.CreateGame));
+        Assert.True(hasRight);
 
         await Fixture.WithDbAsync(async db =>
         {
-            var subscription = await db.Subscriptions.AsNoTracking()
-                .SingleAsync(item => item.UserId == session.UserId);
-            Assert.Equal(PaymentProvider.Simulated, subscription.Provider);
-            Assert.StartsWith("sim_", subscription.ExternalId);
+            var stored = await db.Subscriptions.AsNoTracking()
+                .SingleAsync(item => item.Id == subscriptionId);
+            Assert.Equal(SubscriptionStatus.Active, stored.Status);
+            Assert.NotNull(stored.PaidAt);
+            Assert.NotNull(stored.ConfirmedAt);
+            Assert.True(await db.AuditLogs.AnyAsync(log =>
+                log.Action == "subscription.payment_confirm" && log.EntityId == subscriptionId));
         });
+    }
+
+    [Fact]
+    public async Task PaymentFlow_AdminRejectsSimulatedPayment_CancelsSubscription()
+    {
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+        var user = await CreateUserDirectAsync();
+        using var userClient = CreateApiClient(user.AccessToken);
+
+        using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+        var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
+        using var simulated = await userClient.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+        await AssertSuccessAsync(simulated, HttpStatusCode.OK);
+
+        var rejected = await SendAndReadAsync(HttpMethod.Post,
+            $"/api/admin/subscriptions/{subscriptionId}/reject-payment",
+            new { reason = "Оплата не подтверждена" }, admin.AccessToken);
+        Assert.Equal("Cancelled", rejected.Text("status"));
+
+        var hasRight = await Fixture.WithScopeAsync(services =>
+            services.GetRequiredService<IEntitlementService>()
+                .HasEntitlementAsync(user.UserId, EntitlementCodes.CreateGame));
+        Assert.False(hasRight);
+
+        await Fixture.WithDbAsync(async db => Assert.True(await db.AuditLogs.AnyAsync(log =>
+            log.Action == "subscription.payment_reject" && log.EntityId == subscriptionId)));
+    }
+
+    [Fact]
+    public async Task PaymentFlow_ConfirmationRequiresAdministrator()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+        var user = await CreateUserDirectAsync();
+        using var userClient = CreateApiClient(user.AccessToken);
+
+        using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+        var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
+        using var simulated = await userClient.PostAsync(
+            $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
+        await AssertSuccessAsync(simulated, HttpStatusCode.OK);
+
+        using var confirm = await PostAsync(
+            $"/api/admin/subscriptions/{subscriptionId}/confirm-payment", null, moderator.AccessToken);
+        await AssertProblemAsync(confirm, HttpStatusCode.Forbidden);
     }
 
     private Task<Guid> GetActiveSubscriptionIdAsync(Guid userId) =>

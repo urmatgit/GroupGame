@@ -74,6 +74,8 @@ export function subscriptionStatusTone(status: SubscriptionStatus | string): Ton
       return 'success';
     case 'Pending':
       return 'info';
+    case 'PendingApproval':
+      return 'warning';
     case 'Suspended':
       return 'warning';
     case 'Cancelled':

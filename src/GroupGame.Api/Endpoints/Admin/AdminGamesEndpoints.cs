@@ -85,6 +85,24 @@ public sealed class AdminGamesEndpoints : IEndpointGroup
             .WithName("AdminSubscriptionsResume")
             .WithSummary("Снять приостановку подписки");
 
+        // Подтверждение/отклонение оплаты, прошедшей через симулятор внешнего платёжного сервиса.
+        subscriptions.MapPost("/{id:guid}/confirm-payment", async (Guid id, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<ConfirmSubscriptionPaymentCommand, AdminSubscriptionDto>(
+                new ConfirmSubscriptionPaymentCommand(id), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsConfirmPayment")
+            .WithSummary("Подтвердить оплату подписки и активировать её");
+
+        subscriptions.MapPost("/{id:guid}/reject-payment", async (Guid id,
+                RejectSubscriptionPaymentCommand command, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<RejectSubscriptionPaymentCommand, AdminSubscriptionDto>(
+                command with { SubscriptionId = id }, cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsRejectPayment")
+            .WithSummary("Отклонить оплату подписки");
+
         subscriptions.MapDelete("/{id:guid}", async (Guid id, ICommandDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
             {

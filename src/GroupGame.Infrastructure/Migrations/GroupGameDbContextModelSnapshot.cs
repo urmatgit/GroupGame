@@ -1212,6 +1212,12 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("CancelledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ConfirmedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1224,6 +1230,9 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<string>("ExternalId")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uuid");
@@ -1249,6 +1258,8 @@ namespace GroupGame.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConfirmedByUserId");
+
                     b.HasIndex("ExternalId")
                         .HasDatabaseName("IX_Subscriptions_ExternalId");
 
@@ -1260,6 +1271,9 @@ namespace GroupGame.Infrastructure.Migrations
 
                     b.HasIndex("Status", "CurrentPeriodEnd")
                         .HasDatabaseName("IX_Subscriptions_Status_CurrentPeriodEnd");
+
+                    b.HasIndex("Status", "PaidAt")
+                        .HasDatabaseName("IX_Subscriptions_Status_PaidAt");
 
                     b.HasIndex("UserId", "Status")
                         .HasDatabaseName("IX_Subscriptions_UserId_Status");
@@ -2098,6 +2112,11 @@ namespace GroupGame.Infrastructure.Migrations
 
             modelBuilder.Entity("GroupGame.Domain.Entities.Subscription", b =>
                 {
+                    b.HasOne("GroupGame.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("GroupGame.Domain.Entities.SubscriptionPlan", "Plan")
                         .WithMany()
                         .HasForeignKey("PlanId")

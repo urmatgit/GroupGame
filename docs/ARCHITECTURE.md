@@ -187,10 +187,13 @@ sequenceDiagram
 
 * Реальные платежи (Google Play Billing / Apple IAP / web) не подключены. Платёжный слой вынесен за
   заменяемый интерфейс `IPaymentGateway` (`GroupGame.Application/Features/Payments`): в MVP
-  зарегистрирован `SimulatedPaymentGateway` (настройки `Payments:Provider`, `Payments:SimulatedAutoApprove`),
-  а `HandleBillingWebhookCommand` уже принимает подписанные callback-и. Подключение реального
-  провайдера — новая реализация интерфейса + ветка регистрации в `PaymentsModule`, без изменения
-  обработчиков подписок.
+  зарегистрирован `SimulatedPaymentGateway` (`Payments:Provider=Simulated`). Демо-флоу Premium:
+  checkout создаёт подписку `Pending` и платёж → клиент открывает страницу-симулятор оплаты и вызывает
+  `simulate-payment` (подписка `PendingApproval`, деньги не списываются) → администратор подтверждает
+  оплату (`confirm-payment`), подписка становится `Active` и выдаёт права; до подтверждения права
+  не действуют. `HandleBillingWebhookCommand` принимает подписанные callback-и реальных провайдеров.
+  Подключение реального сервиса — новая реализация интерфейса + ветка регистрации в `PaymentsModule`,
+  без изменения обработчиков подписок.
 * Подписками можно управлять вручную из админ-панели (`/api/admin/subscriptions/*`, только
   `Administrator`): активация без оплаты (`provider: Manual`), приостановка (`Suspended`),
   возобновление, удаление; каждое действие пишется в `AuditLog`.

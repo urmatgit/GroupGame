@@ -37,6 +37,9 @@ function subscription(overrides: Record<string, unknown> = {}): Record<string, u
     provider: 'Simulated',
     externalId: 'ext-1',
     createdAt: '2026-11-15T10:00:00+00:00',
+    paidAt: null,
+    confirmedAt: null,
+    confirmedByUserId: null,
     ...overrides,
   };
 }
@@ -65,6 +68,25 @@ function respond(url: string, init: RequestInit): Response {
   }
   if (/^\/api\/admin\/subscriptions\/[^/]+\/resume$/.test(path) && method === 'POST') {
     return jsonResponse(subscription({ status: 'Active' }));
+  }
+  if (/^\/api\/admin\/subscriptions\/[^/]+\/confirm-payment$/.test(path) && method === 'POST') {
+    return jsonResponse(
+      subscription({
+        status: 'Active',
+        paidAt: '2026-11-26T10:00:00+00:00',
+        confirmedAt: '2026-11-26T10:05:00+00:00',
+        confirmedByUserId: 'admin-1',
+      }),
+    );
+  }
+  if (/^\/api\/admin\/subscriptions\/[^/]+\/reject-payment$/.test(path) && method === 'POST') {
+    return jsonResponse(
+      subscription({
+        status: 'Cancelled',
+        paidAt: '2026-11-26T10:00:00+00:00',
+        cancelledAt: '2026-11-26T10:06:00+00:00',
+      }),
+    );
   }
   if (/^\/api\/admin\/subscriptions\/[^/]+$/.test(path) && method === 'DELETE') {
     return new Response(null, { status: 204 });
@@ -154,6 +176,27 @@ describe('admin subscriptions API', () => {
     expect(calls[1]?.init.method).toBe('POST');
   });
 
+  it('подтверждает оплату и нормализует paidAt/confirmedAt', async () => {
+    const confirmed = await adminApi.subscriptions.confirmPayment('sub-awaits');
+
+    expect(confirmed.status).toBe('Active');
+    expect(confirmed.paidAt).toBe('2026-11-26T10:00:00+00:00');
+    expect(confirmed.confirmedAt).toBe('2026-11-26T10:05:00+00:00');
+    expect(confirmed.confirmedByUserId).toBe('admin-1');
+    expect(calls[0]?.url).toBe('/api/admin/subscriptions/sub-awaits/confirm-payment');
+    expect(calls[0]?.init.method).toBe('POST');
+  });
+
+  it('отклоняет оплату с причиной и возвращает Cancelled', async () => {
+    const rejected = await adminApi.subscriptions.rejectPayment('sub-awaits', 'оплата не поступила');
+
+    expect(rejected.status).toBe('Cancelled');
+    expect(rejected.cancelledAt).toBe('2026-11-26T10:06:00+00:00');
+    expect(calls[0]?.url).toBe('/api/admin/subscriptions/sub-awaits/reject-payment');
+    const body = JSON.parse(String(calls[0]?.init.body)) as Record<string, unknown>;
+    expect(body).toEqual({ reason: 'оплата не поступила' });
+  });
+
   it('удаляет подписку (204)', async () => {
     await expect(adminApi.subscriptions.delete('sub1')).resolves.toBeUndefined();
     expect(calls[0]?.url).toBe('/api/admin/subscriptions/sub1');
@@ -167,7 +210,7 @@ describe('admin subscriptions API', () => {
         jsonResponse({
           items: [
             subscription({ status: 'suspended', provider: 'simulated' }),
-            subscription({ id: 'sub2', status: 'pending', provider: 'googlePlay' }),
+            subscription({ id: 'sub2', status: 'pendingApproval', provider: 'googlePlay' }),
           ],
           page: 1,
           pageSize: 20,
@@ -181,7 +224,7 @@ describe('admin subscriptions API', () => {
 
     expect(page.items[0]?.status).toBe('Suspended');
     expect(page.items[0]?.provider).toBe('Simulated');
-    expect(page.items[1]?.status).toBe('Pending');
+    expect(page.items[1]?.status).toBe('PendingApproval');
     expect(page.items[1]?.provider).toBe('GooglePlay');
   });
 });

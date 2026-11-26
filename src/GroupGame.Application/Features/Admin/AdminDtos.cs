@@ -87,7 +87,8 @@ public sealed record UpdatePlanEntitlementsRequest(IReadOnlyList<PlanEntitlement
 public sealed record AdminSubscriptionDto(Guid Id, Guid UserId, string UserDisplayName, string UserEmail,
     Guid PlanId, string PlanName, SubscriptionStatus Status, DateTimeOffset StartedAt,
     DateTimeOffset CurrentPeriodStart, DateTimeOffset CurrentPeriodEnd, DateTimeOffset? CancelledAt,
-    bool AutoRenew, PaymentProvider Provider, string? ExternalId, DateTimeOffset CreatedAt);
+    bool AutoRenew, PaymentProvider Provider, string? ExternalId, DateTimeOffset CreatedAt,
+    DateTimeOffset? PaidAt = null, DateTimeOffset? ConfirmedAt = null, Guid? ConfirmedByUserId = null);
 
 // ------------------------------------------------------------------ settings
 

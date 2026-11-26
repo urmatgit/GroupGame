@@ -72,6 +72,7 @@ export function getNotificationVisual(type: string | null | undefined): Notifica
     case 'GameChanged':
       return { label, tone: 'primary', icon: 'change' };
     case 'Reminder24h':
+    case 'Reminder12h':
     case 'Reminder3h':
       return { label, tone: 'primary', icon: 'reminder' };
     case 'RatingsOpen':
@@ -193,6 +194,7 @@ export const NOTIFICATION_PREFERENCE_TYPES: NotificationType[] = [
   'GameCancelled',
   'GameChanged',
   'Reminder24h',
+  'Reminder12h',
   'Reminder3h',
   'RatingsOpen',
   'NewRating',

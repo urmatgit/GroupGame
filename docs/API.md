@@ -184,21 +184,34 @@ maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",gener
 |---|---|---|
 | GET | `/api/subscriptions/plans` | тарифы с правами |
 | GET | `/api/subscriptions/me` | текущая подписка, права, использование |
-| POST | `/api/subscriptions/checkout` | активация плана через платёжный сервис `{planCode}`; в MVP оплату имитирует симулятор (`provider: "Simulated"`) |
+| POST | `/api/subscriptions/checkout` | создаёт подписку в статусе `Pending` и платёж во внешнем сервисе `{planCode}` (в MVP — симулятор, `provider: "Simulated"`) |
+| POST | `/api/subscriptions/{id}/simulate-payment` | «оплата» на странице-симуляторе внешнего сервиса: подписка → `PendingApproval` (ждёт подтверждения администратора) |
 | POST | `/api/subscriptions/cancel` | отмена автопродления |
 | POST | `/api/billing/webhook` | заглушка платёжного callback (идемпотентно, требует подписи); ответ `{status: "Activated"|"Cancelled"|"Duplicate"|"Ignored", duplicate, subscriptionId}` |
 
 Платёжный слой заменяемый: checkout вызывает `IPaymentGateway`, реализация выбирается в
 `appsettings.json` по ключу `Payments:Provider` (по умолчанию `Simulated` — встроенный симулятор
-оплаты, `Payments:SimulatedAutoApprove: false` оставляет платёж `Pending` до вебхука).
+внешнего сервиса). Полный демо-флоу Premium:
+
+1. `POST /api/subscriptions/checkout {planCode}` → подписка `Pending`, платёж создан;
+2. клиент открывает страницу-симулятор оплаты и вызывает `POST /api/subscriptions/{id}/simulate-payment`;
+   подписка переходит в `PendingApproval` (деньги не списываются);
+3. администратор подтверждает оплату `POST /api/admin/subscriptions/{id}/confirm-payment` —
+   подписка становится `Active` и права выдаются (или отклоняет оплату
+   `POST /api/admin/subscriptions/{id}/reject-payment {reason?}` → `Cancelled`).
+
+До подтверждения администратором права **не действуют**. Повторный checkout того же тарифа
+возвращает уже созданную `Pending`/`PendingApproval` подписку (можно снова открыть симулятор).
 Для подключения реального провайдера (ЮKassa/Stripe/Google Play) достаточно добавить реализацию
 `IPaymentGateway` и зарегистрировать её в `PaymentsModule` — контракты API не меняются.
 
 `SubscriptionPlanDto`: `{id,code,name,description,priceAmount,currency,billingPeriod:"Month|Year",
 isActive,entitlements:[{code,name,limitValue,period}]}`.
 Права: `CREATE_GAME`, `CREATE_RECURRING_GAME`, `ADVANCED_SEARCH`, `ADVANCED_STATISTICS`.
-Статусы подписки: `Pending|Active|Suspended|Cancelled|Expired` (`Suspended` — приостановлена
-администратором, права не действуют). Провайдеры: `Manual|GooglePlay|Apple|Web|Simulated`.
+Статусы подписки: `Pending|PendingApproval|Active|Suspended|Cancelled|Expired`
+(`Pending` — ожидает оплаты, `PendingApproval` — оплачена и ждёт подтверждения администратора,
+`Suspended` — приостановлена администратором; во всех трёх права не действуют).
+Провайдеры: `Manual|GooglePlay|Apple|Web|Simulated`.
 
 ## Уведомления
 
@@ -246,6 +259,8 @@ ParticipantJoined|ParticipantLeft`.
 | POST | `/api/admin/subscriptions/activate` | вручную активировать подписку `{userId,planCode,durationMonths?,reason?}` (Administrator) |
 | POST | `/api/admin/subscriptions/{id}/pause` | приостановить подписку `{reason?}` (Administrator) |
 | POST | `/api/admin/subscriptions/{id}/resume` | снять приостановку (Administrator) |
+| POST | `/api/admin/subscriptions/{id}/confirm-payment` | подтвердить симулированную оплату и активировать подписку (Administrator) |
+| POST | `/api/admin/subscriptions/{id}/reject-payment` | отклонить оплату `{reason?}`, подписка → `Cancelled` (Administrator) |
 | DELETE | `/api/admin/subscriptions/{id}` | удалить подписку пользователя (Administrator) |
 | GET/POST | `/api/admin/plans`, `PUT/DELETE /api/admin/plans/{id}` | CRUD тарифов |
 | PUT | `/api/admin/plans/{id}/entitlements` | набор прав плана |

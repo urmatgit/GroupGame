@@ -33,6 +33,7 @@ import type {
   Role,
   StatsDto,
   AdminSubscriptionDto,
+  PlayerSubscriptionDto,
   SubscriptionPlanDto,
   SportDto,
   SportLevelDto,
@@ -363,6 +364,9 @@ const subscriptions: AdminSubscriptionDto[] = [
     provider: 'Simulated',
     externalId: 'mock-ext-401',
     createdAt: daysAgo(20),
+    paidAt: daysAgo(20),
+    confirmedAt: daysAgo(20),
+    confirmedByUserId: uid(1),
   },
   {
     id: uid(402),
@@ -380,6 +384,9 @@ const subscriptions: AdminSubscriptionDto[] = [
     provider: 'Manual',
     externalId: null,
     createdAt: daysAgo(80),
+    paidAt: null,
+    confirmedAt: daysAgo(80),
+    confirmedByUserId: uid(1),
   },
   {
     id: uid(403),
@@ -397,6 +404,9 @@ const subscriptions: AdminSubscriptionDto[] = [
     provider: 'Simulated',
     externalId: 'mock-ext-403',
     createdAt: daysAgo(60),
+    paidAt: daysAgo(60),
+    confirmedAt: daysAgo(60),
+    confirmedByUserId: uid(1),
   },
   {
     id: uid(404),
@@ -414,8 +424,57 @@ const subscriptions: AdminSubscriptionDto[] = [
     provider: 'Simulated',
     externalId: 'mock-ext-404',
     createdAt: daysAgo(45),
+    paidAt: daysAgo(45),
+    confirmedAt: daysAgo(45),
+    confirmedByUserId: uid(1),
+  },
+  {
+    id: uid(405),
+    userId: uid(6),
+    userDisplayName: 'Елена Волкова',
+    userEmail: 'player4@groupgame.local',
+    planId: uid(302),
+    planName: 'Premium',
+    status: 'PendingApproval',
+    startedAt: daysAgo(1),
+    currentPeriodStart: daysAgo(1),
+    currentPeriodEnd: daysFromNow(29),
+    cancelledAt: null,
+    autoRenew: true,
+    provider: 'Simulated',
+    externalId: 'mock-ext-405',
+    createdAt: daysAgo(1),
+    paidAt: daysAgo(1),
+    confirmedAt: null,
+    confirmedByUserId: null,
   },
 ];
+
+/** Подписка в формате игрока: те же данные, но с кодом тарифа и правами. */
+function playerSubscriptionDto(item: AdminSubscriptionDto): PlayerSubscriptionDto {
+  const plan = plans.find((candidate) => candidate.id === item.planId);
+  return {
+    id: item.id,
+    planCode: plan?.code ?? '',
+    planName: item.planName,
+    status: item.status,
+    startedAt: item.startedAt,
+    currentPeriodStart: item.currentPeriodStart,
+    currentPeriodEnd: item.currentPeriodEnd,
+    autoRenew: item.autoRenew,
+    cancelledAt: item.cancelledAt,
+    provider: item.provider,
+    entitlements:
+      item.status === 'Active' && plan
+        ? plan.entitlements.map((entitlement) => ({
+            code: entitlement.code,
+            name: entitlement.name,
+            usedCount: 0,
+            limitValue: entitlement.limitValue ?? null,
+          }))
+        : [],
+  };
+}
 
 interface GameSeed {
   n: number;
@@ -1451,6 +1510,97 @@ function route(request: MockRequest): unknown {
     return undefined;
   }
 
+  // --- Подписки игрока: checkout → страница-симулятор → подтверждение администратором ---
+  if (path === '/subscriptions/plans' && method === 'GET') {
+    return clone(plans.filter((plan) => plan.isActive));
+  }
+
+  if (path === '/subscriptions/me' && method === 'GET') {
+    const user = currentUser();
+    const activeStatuses: AdminSubscriptionDto['status'][] = [
+      'Active',
+      'Pending',
+      'PendingApproval',
+      'Suspended',
+    ];
+    const ownSubscription =
+      [...subscriptions]
+        .filter((item) => item.userId === user.id && activeStatuses.includes(item.status))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+    return {
+      subscription: ownSubscription ? clone(playerSubscriptionDto(ownSubscription)) : null,
+      entitlements: ownSubscription ? clone(playerSubscriptionDto(ownSubscription).entitlements) : [],
+    };
+  }
+
+  if (path === '/subscriptions/checkout' && method === 'POST') {
+    const user = currentUser();
+    const planCode = text(body, 'planCode');
+    const plan = plans.find((item) => item.code === planCode && item.isActive);
+    if (!plan) throw notFound('Тариф не найден или недоступен');
+
+    const reusable = subscriptions.find(
+      (item) =>
+        item.userId === user.id &&
+        item.planId === plan.id &&
+        (item.status === 'Active' || item.status === 'Pending' || item.status === 'PendingApproval'),
+    );
+    if (reusable) return clone(playerSubscriptionDto(reusable));
+
+    const nowDate = new Date();
+    const periodEnd = new Date(nowDate);
+    if (plan.billingPeriod === 'Year') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+    else periodEnd.setMonth(periodEnd.getMonth() + 1);
+
+    const pending: AdminSubscriptionDto = {
+      id: newId(),
+      userId: user.id,
+      userDisplayName: `${user.firstName} ${user.lastName}`,
+      userEmail: user.email,
+      planId: plan.id,
+      planName: plan.name,
+      status: 'Pending',
+      startedAt: nowDate.toISOString(),
+      currentPeriodStart: nowDate.toISOString(),
+      currentPeriodEnd: periodEnd.toISOString(),
+      cancelledAt: null,
+      autoRenew: true,
+      provider: 'Simulated',
+      externalId: `mock-pay-${Date.now()}`,
+      createdAt: nowDate.toISOString(),
+      paidAt: null,
+      confirmedAt: null,
+      confirmedByUserId: null,
+    };
+    subscriptions.push(pending);
+    pushAudit('subscription.checkout', 'Subscription', pending.id, `${user.email} → ${plan.code}`);
+    return clone(playerSubscriptionDto(pending));
+  }
+
+  if (root === 'subscriptions' && second && third === 'simulate-payment' && method === 'POST') {
+    const user = currentUser();
+    const subscription = subscriptions.find((item) => item.id === second && item.userId === user.id);
+    if (!subscription) throw notFound('Подписка не найдена');
+    if (subscription.status === 'PendingApproval') return clone(playerSubscriptionDto(subscription));
+    if (subscription.status !== 'Pending') {
+      throw conflict('status', 'Платёж по этой подписке уже не ожидает оплаты');
+    }
+    subscription.paidAt = new Date().toISOString();
+    subscription.status = 'PendingApproval';
+    pushAudit('subscription.simulate_payment', 'Subscription', subscription.id, user.email);
+    return clone(playerSubscriptionDto(subscription));
+  }
+
+  if (path === '/subscriptions/cancel' && method === 'POST') {
+    const user = currentUser();
+    const subscription = subscriptions.find(
+      (item) => item.userId === user.id && item.status === 'Active',
+    );
+    if (!subscription) throw notFound('Активная подписка не найдена');
+    subscription.autoRenew = false;
+    subscription.cancelledAt = subscription.cancelledAt ?? new Date().toISOString();
+    return clone(playerSubscriptionDto(subscription));
+  }
   // --- Эндпоинты шаблонов и игр (не /admin, но требуют модератора) ---
   if (path === '/game-templates' && method === 'GET') {
     requireModerator();
@@ -1780,6 +1930,9 @@ function route(request: MockRequest): unknown {
       provider: 'Manual',
       externalId: null,
       createdAt: nowDate.toISOString(),
+      paidAt: null,
+      confirmedAt: nowDate.toISOString(),
+      confirmedByUserId: currentUser().id,
     };
     subscriptions.push(subscription);
     pushAudit(
@@ -1819,6 +1972,81 @@ function route(request: MockRequest): unknown {
     return clone(subscription);
   }
 
+  if (
+    root === 'admin' &&
+    second === 'subscriptions' &&
+    third &&
+    fourth === 'confirm-payment' &&
+    method === 'POST'
+  ) {
+    const admin = requireAdministrator();
+    const subscription = subscriptions.find((item) => item.id === third);
+    if (!subscription) throw notFound('Подписка не найдена');
+    if (subscription.status !== 'PendingApproval') {
+      throw conflict('status', 'Оплата не ожидает подтверждения администратора');
+    }
+    const plan = plans.find((item) => item.id === subscription.planId);
+    if (!plan) throw notFound('Тариф подписки не найден');
+    const nowDate = new Date();
+    for (const previous of subscriptions) {
+      if (
+        previous.userId === subscription.userId &&
+        previous.id !== subscription.id &&
+        previous.status === 'Active'
+      ) {
+        previous.status = 'Cancelled';
+        previous.cancelledAt = previous.cancelledAt ?? nowDate.toISOString();
+        previous.autoRenew = false;
+      }
+    }
+    const periodEnd = new Date(nowDate);
+    if (plan.billingPeriod === 'Year') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+    else periodEnd.setMonth(periodEnd.getMonth() + 1);
+    subscription.status = 'Active';
+    subscription.startedAt = nowDate.toISOString();
+    subscription.currentPeriodStart = nowDate.toISOString();
+    subscription.currentPeriodEnd = periodEnd.toISOString();
+    subscription.confirmedAt = nowDate.toISOString();
+    subscription.confirmedByUserId = admin.id;
+    subscription.autoRenew = true;
+    pushAudit('subscription.payment_confirm', 'Subscription', subscription.id, subscription.userEmail);
+    pushNotification({
+      type: 'SubscriptionChanged',
+      title: 'Подписка активирована',
+      message: `Оплата подтверждена администратором: тариф «${plan.name}» активен.`,
+      userId: subscription.userId,
+    });
+    return clone(subscription);
+  }
+
+  if (
+    root === 'admin' &&
+    second === 'subscriptions' &&
+    third &&
+    fourth === 'reject-payment' &&
+    method === 'POST'
+  ) {
+    requireAdministrator();
+    const subscription = subscriptions.find((item) => item.id === third);
+    if (!subscription) throw notFound('Подписка не найдена');
+    if (subscription.status !== 'Pending' && subscription.status !== 'PendingApproval') {
+      throw conflict('status', 'Оплата по этой подписке не ожидает рассмотрения');
+    }
+    const reason = text(body, 'reason');
+    subscription.status = 'Cancelled';
+    subscription.cancelledAt = new Date().toISOString();
+    subscription.autoRenew = false;
+    pushAudit('subscription.payment_reject', 'Subscription', subscription.id, reason);
+    pushNotification({
+      type: 'SubscriptionChanged',
+      title: 'Оплата отклонена',
+      message: reason
+        ? `Администратор отклонил оплату подписки: ${reason}`
+        : 'Администратор отклонил оплату подписки.',
+      userId: subscription.userId,
+    });
+    return clone(subscription);
+  }
   if (root === 'admin' && second === 'subscriptions' && third && segments.length === 3 && method === 'DELETE') {
     requireAdministrator();
     const index = subscriptions.findIndex((item) => item.id === third);

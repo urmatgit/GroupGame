@@ -1,157 +1,166 @@
 import type { GameDto } from '@/api/types';
 import {
-  canManageGame,
   getGameStatusView,
   getJoinAvailability,
+  getJoinResultMessage,
   getLeaveAvailability,
   getOccupancy,
+  getParticipationView,
+  getPrimaryAction,
   getQueueLabel,
-  isOrganizer,
+  getVisibilityLabel,
   normalizeGameStatus,
   normalizeParticipationStatus,
+  normalizeVisibility,
   sortWaitlist,
 } from '@/lib/participation';
 
-const NOW = new Date('2026-11-25T12:00:00.000Z');
-
-function makeGame(overrides: Partial<Record<string, unknown>> = {}): GameDto {
+function makeGame(overrides: Partial<GameDto> = {}): GameDto {
   return {
     id: 'game-1',
-    name: 'Волейбол',
+    name: 'Волейбол на закате',
+    sportName: 'Волейбол',
     status: 'Open',
-    maxPlayers: 8,
-    occupiedPlaces: 3,
-    freePlaces: 5,
+    startDateTimeUtc: '2026-12-01T15:00:00Z',
+    endDateTimeUtc: '2026-12-01T17:00:00Z',
+    maxPlayers: 12,
+    occupiedPlaces: 10,
+    freePlaces: 2,
     waitlistCount: 0,
-    startDateTimeUtc: '2026-11-26T15:00:00.000Z',
-    endDateTimeUtc: '2026-11-26T17:00:00.000Z',
     priceAmount: 500,
-    organizer: { id: 'organizer-1', displayName: 'Организатор' },
-    myParticipation: null,
+    currency: 'RUB',
     cancellationDeadlineHours: 3,
+    visibility: 'Public',
+    organizer: { id: 'organizer-1', displayName: 'Организатор', rating: 4.8, ratingCount: 12 },
+    myParticipation: null,
     ...overrides,
-  } as unknown as GameDto;
+  };
 }
 
-describe('status normalization', () => {
-  it('accepts any casing of the server enum', () => {
+const NOW = new Date('2026-11-25T12:00:00Z');
+
+describe('маппинг статусов участия и игры', () => {
+  it('нормализует статусы в PascalCase и camelCase', () => {
     expect(normalizeGameStatus('open')).toBe('Open');
-    expect(normalizeGameStatus('INPROGRESS')).toBe('InProgress');
-    expect(normalizeGameStatus(null)).toBe('Unknown');
-    expect(normalizeParticipationStatus('main')).toBe('Main');
-    expect(normalizeParticipationStatus('Waitlist')).toBe('Waitlist');
-    expect(normalizeParticipationStatus('weird')).toBe('Unknown');
+    expect(normalizeGameStatus('Cancelled')).toBe('Cancelled');
+    expect(normalizeGameStatus('unknown')).toBe('Unknown');
+    expect(normalizeParticipationStatus('waitlist')).toBe('Waitlist');
+    expect(normalizeParticipationStatus('MAIN')).toBe('Main');
+    expect(normalizeVisibility('private')).toBe('Private');
+    expect(getVisibilityLabel('Unlisted')).toBe('По ссылке');
   });
 
-  it('maps statuses to semantic tones for badges', () => {
-    expect(getGameStatusView('Open').tone).toBe('primary');
+  it('отдаёт подписи и tone для статусов игры', () => {
+    expect(getGameStatusView('Open')).toEqual({ label: 'Открыт набор', tone: 'primary' });
     expect(getGameStatusView('Full').tone).toBe('warning');
     expect(getGameStatusView('Cancelled').tone).toBe('danger');
-    expect(getGameStatusView(undefined).tone).toBe('neutral');
+    expect(getGameStatusView('Completed').tone).toBe('neutral');
   });
-});
 
-describe('occupancy', () => {
-  it('computes free places and fill ratio', () => {
+  it('маппит Main/Waitlist/Cancelled/Removed на подписи', () => {
+    expect(getParticipationView('Main')).toMatchObject({
+      label: 'Вы записаны',
+      tone: 'success',
+    });
+    expect(getParticipationView('Waitlist')).toMatchObject({
+      label: 'В резерве',
+      tone: 'warning',
+    });
+    expect(getParticipationView('Cancelled').tone).toBe('neutral');
+    expect(getParticipationView('Removed').tone).toBe('danger');
+    expect(getParticipationView(null).label).toBe('');
+  });
+
+  it('показывает позицию в резерве', () => {
+    expect(getQueueLabel(2)).toBe('Резерв №2');
+    expect(getQueueLabel(null)).toBe('Резерв');
+  });
+
+  it('считает занятость и остаток мест', () => {
     const occupancy = getOccupancy(makeGame());
-
-    expect(occupancy.occupied).toBe(3);
-    expect(occupancy.maxPlayers).toBe(8);
-    expect(occupancy.freePlaces).toBe(5);
-    expect(occupancy.percent).toBeCloseTo(0.375);
-  });
-
-  it('never reports negative free places', () => {
-    const occupancy = getOccupancy(makeGame({ maxPlayers: 4, occupiedPlaces: 4, freePlaces: 0 }));
-    expect(occupancy.freePlaces).toBe(0);
-    expect(occupancy.percent).toBe(1);
+    expect(occupancy).toMatchObject({
+      occupied: 10,
+      maxPlayers: 12,
+      freePlaces: 2,
+      percent: 10 / 12,
+    });
+    const derived = getOccupancy(makeGame({ freePlaces: undefined, occupiedPlaces: 12 }));
+    expect(derived.freePlaces).toBe(0);
   });
 });
 
-describe('join availability', () => {
-  it('allows joining an open game with free places into the main list', () => {
+describe('правила записи и отмены (клиентская проекция серверных правил)', () => {
+  it('разрешает запись в основной состав при свободных местах', () => {
     const availability = getJoinAvailability(makeGame(), NOW);
-
-    expect(availability.allowed).toBe(true);
-    expect(availability.mode).toBe('main');
+    expect(availability).toMatchObject({ allowed: true, mode: 'main', label: 'Записаться' });
   });
 
-  it('offers the waitlist when there are no free places', () => {
+  it('предлагает резерв, когда мест нет', () => {
     const availability = getJoinAvailability(
-      makeGame({ maxPlayers: 4, occupiedPlaces: 4, freePlaces: 0, status: 'Full', waitlistCount: 2 }),
+      makeGame({ occupiedPlaces: 12, freePlaces: 0, status: 'Full' }),
       NOW,
     );
-
-    expect(availability.allowed).toBe(true);
-    expect(availability.mode).toBe('waitlist');
+    expect(availability).toMatchObject({ allowed: true, mode: 'waitlist', label: 'Встать в резерв' });
   });
 
-  it('forbids joining a cancelled or already finished game', () => {
+  it('запрещает запись в отменённую/завершённую игру и дубль участия', () => {
     expect(getJoinAvailability(makeGame({ status: 'Cancelled' }), NOW).allowed).toBe(false);
     expect(getJoinAvailability(makeGame({ status: 'Completed' }), NOW).allowed).toBe(false);
-    expect(getJoinAvailability(makeGame({ status: 'InProgress' }), NOW).allowed).toBe(false);
+    expect(
+      getJoinAvailability(makeGame({ myParticipation: { status: 'Main' } }), NOW).allowed,
+    ).toBe(false);
+    expect(
+      getJoinAvailability(makeGame({ myParticipation: { status: 'Waitlist' } }), NOW).allowed,
+    ).toBe(false);
+    expect(
+      getJoinAvailability(makeGame({ startDateTimeUtc: '2026-11-24T15:00:00Z' }), NOW).allowed,
+    ).toBe(false);
   });
 
-  it('forbids a second participation and games that already started', () => {
-    expect(getJoinAvailability(makeGame({ myParticipation: { status: 'Main' } }), NOW).allowed)
-      .toBe(false);
-    expect(getJoinAvailability(makeGame({ startDateTimeUtc: '2026-11-25T10:00:00.000Z' }), NOW).allowed)
-      .toBe(false);
-  });
-});
-
-describe('leave availability', () => {
-  it('allows a participant to leave before the cancellation deadline', () => {
-    const availability = getLeaveAvailability(
+  it('учитывает дедлайн отмены', () => {
+    const beforeDeadline = getLeaveAvailability(
       makeGame({ myParticipation: { status: 'Main' } }),
       NOW,
     );
+    expect(beforeDeadline).toMatchObject({ allowed: true, deadlinePassed: false });
 
-    expect(availability.allowed).toBe(true);
-    expect(availability.deadlinePassed).toBe(false);
-  });
-
-  it('blocks leaving after the deadline and for non-participants', () => {
-    const late = getLeaveAvailability(
-      makeGame({
-        myParticipation: { status: 'Main' },
-        startDateTimeUtc: '2026-11-25T13:00:00.000Z', // через час, дедлайн 3 часа
-      }),
-      NOW,
+    const afterDeadline = getLeaveAvailability(
+      makeGame({ myParticipation: { status: 'Main' } }),
+      new Date('2026-12-01T13:00:00Z'),
     );
-    expect(late.allowed).toBe(false);
-    expect(late.deadlinePassed).toBe(true);
-
-    const outsider = getLeaveAvailability(makeGame(), NOW);
-    expect(outsider.allowed).toBe(false);
-    expect(outsider.deadlinePassed).toBe(false);
+    expect(afterDeadline).toMatchObject({ allowed: false, deadlinePassed: true });
+    expect(afterDeadline.disabledReason).toBe('Отмена после дедлайна недоступна');
   });
-});
 
-describe('queue ordering', () => {
-  it('sorts the waitlist by FIFO position and falls back to join time', () => {
+  it('нельзя отменить, если не записан', () => {
+    expect(getLeaveAvailability(makeGame(), NOW).allowed).toBe(false);
+  });
+
+  it('определяет основное действие для организатора и игрока', () => {
+    expect(getPrimaryAction(makeGame(), 'organizer-1', NOW).kind).toBe('manage');
+    expect(getPrimaryAction(makeGame(), 'player-1', NOW).kind).toBe('join');
+    expect(
+      getPrimaryAction(makeGame({ myParticipation: { status: 'Main' } }), 'player-1', NOW).kind,
+    ).toBe('leave');
+    expect(getPrimaryAction(makeGame({ status: 'Cancelled' }), 'player-1', NOW).disabled).toBe(
+      true,
+    );
+  });
+
+  it('формирует сообщение о результате записи', () => {
+    expect(getJoinResultMessage({ status: 'Main', queuePosition: null })).toContain('записаны');
+    expect(getJoinResultMessage({ status: 'Waitlist', queuePosition: 3 })).toContain('3');
+    expect(getJoinResultMessage({ status: 'Waitlist', queuePosition: null })).toContain(
+      'Место перейдёт',
+    );
+  });
+
+  it('сортирует резерв по позиции очереди', () => {
     const sorted = sortWaitlist([
-      { id: 'c', queuePosition: 3, joinedAt: '2026-11-25T10:00:00Z' },
-      { id: 'a', queuePosition: 1, joinedAt: '2026-11-25T12:00:00Z' },
-      { id: 'b', queuePosition: 2, joinedAt: '2026-11-25T11:00:00Z' },
-    ]);
-
-    expect(sorted.map((item) => item.id)).toEqual(['a', 'b', 'c']);
-  });
-
-  it('label for a queue position contains the position', () => {
-    expect(getQueueLabel(2)).toContain('2');
-    expect(getQueueLabel(null)).toBeTruthy();
-  });
-});
-
-describe('organizer rights', () => {
-  it('only the organizer can manage the game', () => {
-    const game = makeGame();
-
-    expect(isOrganizer(game, 'organizer-1')).toBe(true);
-    expect(isOrganizer(game, 'someone-else')).toBe(false);
-    expect(canManageGame(game, 'organizer-1')).toBe(true);
-    expect(canManageGame(game, null)).toBe(false);
+      { userId: 'c', queuePosition: 3, joinedAt: '2026-01-03' },
+      { userId: 'a', queuePosition: 1, joinedAt: '2026-01-01' },
+      { userId: 'b', queuePosition: 2, joinedAt: '2026-01-02' },
+    ] as never);
+    expect(sorted.map((item) => (item as { userId: string }).userId)).toEqual(['a', 'b', 'c']);
   });
 });

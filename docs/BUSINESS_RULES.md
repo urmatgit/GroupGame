@@ -75,7 +75,7 @@
 | R36 | Права не сводятся к флагу `IsPremium`: `SubscriptionPlan`, `Subscription`, `Entitlement`, `PlanEntitlement`, `SubscriptionUsage` | модель БД + `IEntitlementService` | `EntitlementTests.*` |
 | R37 | На каждом защищённом действии право проверяется на сервере | `EnsureEntitlementAsync` в handler'ах | `GamesTests.CreateGame_WithoutEntitlement_403` |
 | R38 | Free: просмотр/поиск/запись/отмена в рамках правил. Premium: создание игр и доп. функции | сиды планов + handler'ы | `EntitlementTests.Free_CannotCreateGame` |
-| R39 | Платёжные callback идемпотентны, привязка к провайдеру (`Manual/GooglePlay/Apple/Web/Simulated`); оплата подписки идёт через заменяемый `IPaymentGateway` (в MVP — симулятор) | `BillingWebhookHandler`, `CheckoutCommandHandler`, `PaymentsModule` | `SubscriptionsTests.Webhook_*`, `PaymentGatewayTests.*` |
+| R39 | Платёжные callback идемпотентны, привязка к провайдеру (`Manual/GooglePlay/Apple/Web/Simulated`); оплата подписки идёт через заменяемый `IPaymentGateway` (в MVP — симулятор внешнего сервиса) | `BillingWebhookHandler`, `CheckoutCommandHandler`, `PaymentsModule` | `SubscriptionsTests.Webhook_*`, `PaymentGatewayTests.*` |
 
 ## 8. Уведомления
 
@@ -94,6 +94,7 @@
 | R58 | Если у площадки/игры задан только адрес, точка для карты определяется серверным геокодированием (Nominatim через прокси, кэш); при недоступности геокодера карта показывает координатную сетку/сообщение, запись в игру не блокируется | `MapGeocodeService`, веб `useGeocode` | `MapGeocodeTests`, веб E2E `verify-map.mjs` |
 | R59 | Администратор вручную управляет подписками пользователя: активация без оплаты (`provider: Manual`, срок в месяцах), приостановка (`Suspended` — права не действуют, период сохраняется), возобновление (при истёкшем периоде начинается новый) и удаление; доступно только роли Administrator, каждое действие пишется в `AuditLog` | `AdminSubscriptionCommands`, `/api/admin/subscriptions/*` | `AdminSubscriptionsTests.*` |
 | R60 | За 12 часов до начала игры каждому участнику основного состава отправляется напоминание `Reminder12h` (часы задаются настройкой `notifications.reminder_hours`, по умолчанию `24,12,3`); повторно не отправляется, для отменённых/начавшихся игр не создаётся | `GameReminderProcessor`/`GameReminderJob` | `GameJobsTests.Reminders_Send12hNoticeWhenGameStartsInTenHours` |
+| R61 | Оплата Premium — двухшаговый демо-флоу: checkout создаёт подписку `Pending`; клиент «оплачивает» на странице-симуляторе внешнего сервиса (`simulate-payment` → `PendingApproval`, деньги не списываются); администратор подтверждает оплату (`confirm-payment` → `Active` и права выдаются) или отклоняет (`reject-payment` → `Cancelled`). До подтверждения администратором права не действуют; решение администратора пишется в `AuditLog` и уведомляет игрока | `CheckoutCommandHandler`, `SimulateSubscriptionPaymentCommand`, `ConfirmSubscriptionPaymentCommand`, `/api/subscriptions/{id}/simulate-payment`, `/api/admin/subscriptions/{id}/confirm-payment` | `SubscriptionsTests.Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval`, `AdminSubscriptionsTests.PaymentFlow_*` |
 
 ## 9. Безопасность и приватность (сквозные)
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pause, Play, Trash2 } from 'lucide-react';
+import { CheckCircle2, Pause, Play, Trash2, XCircle } from 'lucide-react';
 import { getErrorMessage } from '@/api/errors';
 import { adminApi } from '@/api/endpoints';
 import type { AdminSubscriptionDto } from '@/api/types';
@@ -18,8 +18,9 @@ export interface AdminSubscriptionActionsProps {
 }
 
 /**
- * Ручные операции администратора с подпиской: пауза, возобновление, удаление.
- * Кнопки доступны только роли Administrator (backend проверяет права независимо).
+ * Ручные операции администратора с подпиской: подтверждение/отклонение оплаты,
+ * пауза, возобновление и удаление. Кнопки доступны только роли Administrator
+ * (backend проверяет права независимо).
  */
 export function AdminSubscriptionActions({ subscription, compact = false }: AdminSubscriptionActionsProps) {
   const { isAdministrator } = useAuth();
@@ -29,6 +30,9 @@ export function AdminSubscriptionActions({ subscription, compact = false }: Admi
   const [pauseOpen, setPauseOpen] = useState(false);
   const [pauseReason, setPauseReason] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
 
   const invalidate = async () => {
     await Promise.all([
@@ -36,6 +40,27 @@ export function AdminSubscriptionActions({ subscription, compact = false }: Admi
       queryClient.invalidateQueries({ queryKey: ['admin', 'users'] }),
     ]);
   };
+
+  const confirmMutation = useMutation({
+    mutationFn: () => adminApi.subscriptions.confirmPayment(subscription.id),
+    onSuccess: async () => {
+      toast.success(ru.pages.subscriptions.confirmPaymentDone);
+      setConfirmOpen(false);
+      await invalidate();
+    },
+    onError: (error) => toast.error(ru.toast.error, getErrorMessage(error)),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: () => adminApi.subscriptions.rejectPayment(subscription.id, rejectReason.trim() || null),
+    onSuccess: async () => {
+      toast.success(ru.pages.subscriptions.rejectPaymentDone);
+      setRejectOpen(false);
+      setRejectReason('');
+      await invalidate();
+    },
+    onError: (error) => toast.error(ru.toast.error, getErrorMessage(error)),
+  });
 
   const pauseMutation = useMutation({
     mutationFn: () =>
@@ -72,10 +97,44 @@ export function AdminSubscriptionActions({ subscription, compact = false }: Admi
 
   if (!isAdministrator) return null;
 
-  const busy = pauseMutation.isPending || resumeMutation.isPending || deleteMutation.isPending;
+  const busy =
+    confirmMutation.isPending ||
+    rejectMutation.isPending ||
+    pauseMutation.isPending ||
+    resumeMutation.isPending ||
+    deleteMutation.isPending;
+
+  const awaitingApproval = subscription.status === 'PendingApproval';
+  const awaitingPayment = subscription.status === 'Pending';
 
   return (
     <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+      {awaitingApproval ? (
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<CheckCircle2 size={14} />}
+          onClick={() => setConfirmOpen(true)}
+          disabled={busy}
+          aria-label={ru.pages.subscriptions.confirmPayment}
+        >
+          {compact ? null : ru.pages.subscriptions.confirmPayment}
+        </Button>
+      ) : null}
+
+      {awaitingApproval || awaitingPayment ? (
+        <Button
+          size="sm"
+          variant="danger-soft"
+          icon={<XCircle size={14} />}
+          onClick={() => setRejectOpen(true)}
+          disabled={busy}
+          aria-label={ru.pages.subscriptions.rejectPayment}
+        >
+          {compact ? null : ru.pages.subscriptions.rejectPayment}
+        </Button>
+      ) : null}
+
       {subscription.status === 'Active' ? (
         <Button
           size="sm"
@@ -112,6 +171,34 @@ export function AdminSubscriptionActions({ subscription, compact = false }: Admi
       >
         {compact ? null : ru.pages.subscriptions.deleteSubscription}
       </Button>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={ru.pages.subscriptions.confirmPaymentTitle}
+        description={ru.pages.subscriptions.confirmPaymentText}
+        confirmLabel={ru.pages.subscriptions.confirmPayment}
+        tone="primary"
+        loading={confirmMutation.isPending}
+        onConfirm={() => confirmMutation.mutate()}
+        onClose={() => setConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={rejectOpen}
+        title={ru.pages.subscriptions.rejectPaymentTitle}
+        description={ru.pages.subscriptions.rejectPaymentText}
+        confirmLabel={ru.pages.subscriptions.rejectPayment}
+        loading={rejectMutation.isPending}
+        onConfirm={() => rejectMutation.mutate()}
+        onClose={() => setRejectOpen(false)}
+      >
+        <TextAreaField
+          label={ru.pages.subscriptions.rejectPaymentReasonLabel}
+          placeholder={ru.pages.subscriptions.rejectPaymentReasonPlaceholder}
+          value={rejectReason}
+          onChange={(event) => setRejectReason(event.target.value)}
+        />
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={pauseOpen}

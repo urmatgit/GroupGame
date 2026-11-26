@@ -209,7 +209,19 @@ export function useDeleteTemplate(templateId: string | undefined) {
 export function useCheckout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (planCode: string) => subscriptionsApi.checkout({ planCode, provider: 'Mock' }),
+    mutationFn: (planCode: string) => subscriptionsApi.checkout(planCode),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.me });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.plans });
+    },
+  });
+}
+
+/** Демо-платёж: Pending -> PendingApproval (права выдаст администратор). */
+export function useSimulatePayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (subscriptionId: string) => subscriptionsApi.simulatePayment(subscriptionId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.me });
       void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.plans });

@@ -313,21 +313,12 @@ export interface EntitlementStateDto {
   name: string;
   usedCount: number;
   limitValue?: number | null;
+  periodDays?: number | null;
+  remaining?: number | null;
 }
 
 export interface MySubscriptionDto {
-  subscription: {
-    id: string;
-    planCode: string;
-    planName: string;
-    status: SubscriptionStatus;
-    startedAt: string;
-    currentPeriodStart: string;
-    currentPeriodEnd: string;
-    autoRenew: boolean;
-    provider: string;
-    entitlements: EntitlementStateDto[];
-  } | null;
+  subscription: PlayerSubscriptionDto | null;
   entitlements: EntitlementStateDto[];
 }
 
@@ -474,7 +465,13 @@ export interface BlacklistEntryDto {
 // ---------- Подписки ----------
 
 export type BillingPeriod = 'Month' | 'Year';
-export type SubscriptionStatus = 'Pending' | 'Active' | 'Suspended' | 'Cancelled' | 'Expired';
+export type SubscriptionStatus =
+  | 'Pending'
+  | 'PendingApproval'
+  | 'Active'
+  | 'Suspended'
+  | 'Cancelled'
+  | 'Expired';
 /** Платёжный провайдер. Simulated — встроенный симулятор оплаты (демо-режим). */
 export type PaymentProvider = 'Manual' | 'GooglePlay' | 'Apple' | 'Web' | 'Simulated';
 
@@ -490,7 +487,10 @@ export interface SubscriptionPlanDto {
   entitlements: EntitlementDto[];
 }
 
-/** Подписка пользователя в админ-разделе (GET /api/admin/subscriptions). */
+/**
+ * Подписка пользователя в админ-разделе (GET /api/admin/subscriptions).
+ * paidAt/confirmedAt — отметки симулированной оплаты и подтверждения администратором.
+ */
 export interface AdminSubscriptionDto {
   id: string;
   userId: string;
@@ -507,6 +507,24 @@ export interface AdminSubscriptionDto {
   provider: PaymentProvider;
   externalId: string | null;
   createdAt: string;
+  paidAt: string | null;
+  confirmedAt: string | null;
+  confirmedByUserId: string | null;
+}
+
+/** Подписка с точки зрения игрока: ответ checkout, simulate-payment, me и cancel. */
+export interface PlayerSubscriptionDto {
+  id: string;
+  planCode: string;
+  planName: string;
+  status: SubscriptionStatus;
+  startedAt: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  autoRenew: boolean;
+  cancelledAt: string | null;
+  provider: PaymentProvider;
+  entitlements: EntitlementStateDto[];
 }
 
 /** @deprecated Используйте AdminSubscriptionDto — поля приведены к контракту backend. */
@@ -520,6 +538,10 @@ export interface ActivateSubscriptionRequest {
 }
 
 export interface PauseSubscriptionRequest {
+  reason?: string | null;
+}
+
+export interface RejectSubscriptionPaymentRequest {
   reason?: string | null;
 }
 

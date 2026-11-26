@@ -37,6 +37,13 @@ export type GameSort = 'startAt' | 'distance' | 'createdAt' | 'popularity';
 export type TemplateRecurrence = 'Daily' | 'Weekly' | 'SelectedDays';
 export type TemplateStatus = 'Active' | 'Paused' | 'Archived';
 export type BillingPeriod = 'Month' | 'Year';
+export type SubscriptionStatus =
+  | 'Pending'
+  | 'PendingApproval'
+  | 'Active'
+  | 'Suspended'
+  | 'Cancelled'
+  | 'Expired';
 export type ComplaintTargetType = 'User' | 'Game';
 export type ComplaintCategory =
   | 'NoShow'
@@ -438,14 +445,32 @@ export type MySubscriptionDto = {
   id?: string | null;
   planCode?: string | null;
   planName?: string | null;
-  status?: string | null;
+  status?: SubscriptionStatus | string | null;
+  provider?: string | null;
   currentPeriodEndUtc?: IsoDateTime | null;
   autoRenew?: boolean | null;
   entitlements?: EntitlementUsageDto[];
   usage?: EntitlementUsageDto[];
+  priceAmount?: number | null;
+  currency?: string | null;
 };
 
-export type CheckoutRequest = { planCode: string; provider: string };
+/** Ответ checkout / simulate-payment. */
+export type SubscriptionDto = {
+  id: string;
+  planCode?: string | null;
+  planName?: string | null;
+  status: SubscriptionStatus;
+  provider?: string | null;
+  priceAmount?: number | null;
+  currency?: string | null;
+  currentPeriodEndUtc?: IsoDateTime | null;
+  autoRenew?: boolean | null;
+  createdAtUtc?: IsoDateTime | null;
+  entitlements?: EntitlementUsageDto[];
+};
+
+export type CheckoutRequest = { planCode: string };
 
 // --- Уведомления ------------------------------------------------------------------
 

@@ -67,7 +67,11 @@ internal static class SubscriptionSupport
             ?? throw new GroupGame.Application.Common.AppException(
                 GroupGame.Application.Common.ErrorCodes.Internal, "Тариф подписки не найден.", 500);
 
-        var entitlements = await BuildEntitlementStatesAsync(db, subscription, cancellationToken);
+        // Права действуют только у активной подписки: для Pending/PendingApproval/Suspended
+        // список пустой, чтобы клиенты не показывали недоступные возможности.
+        var entitlements = subscription.Status == SubscriptionStatus.Active
+            ? await BuildEntitlementStatesAsync(db, subscription, cancellationToken)
+            : Array.Empty<EntitlementStateDto>();
 
         return new SubscriptionDto(subscription.Id, plan.Code, plan.Name, subscription.Status,
             subscription.StartedAt, subscription.CurrentPeriodStart, subscription.CurrentPeriodEnd,
