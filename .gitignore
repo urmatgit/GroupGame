@@ -55,3 +55,9 @@ Desktop.ini
 
 # Кэш тайлов карты (серверный прокси)
 map-cache/
+
+# Gradle user home (short path for Windows long-path safety)
+gh/
+
+# Short node_modules path (junction) used by scripts\build-apk.ps1
+n/

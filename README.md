@@ -138,6 +138,28 @@ npx tsc --noEmit        # проверка типов
 
 Адрес API — `EXPO_PUBLIC_API_URL` (по умолчанию `https://127.0.0.1:5443`;
 для эмулятора Android используйте `https://10.0.2.2:5443`; для физического устройства — LAN-адрес с доверенным сертификатом или reverse-proxy).
+#### Сборка APK для установки на телефон
+
+```powershell
+# из корня репозитория (JDK 17, Android SDK и ninja скрипт доставит сам)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
+# готовый файл: apps\mobile\dist\groupgame-mobile-<version>-arm64-v8a.apk
+
+# установка (USB-отладка включена):
+adb install -r apps\mobile\dist\groupgame-mobile-0.1.0-arm64-v8a.apk
+adb reverse tcp:5443 tcp:5443   # телефон 127.0.0.1:5443 -> API на ПК
+```
+
+- `-ApiUrl https://<LAN-IP>:5443` — собрать APK под другой адрес API (по умолчанию `https://127.0.0.1:5443`,
+  что работает через `adb reverse`; для Wi-Fi нужен сертификат с SAN этого IP и backend на LAN-интерфейсе).
+- `-Clean` — заново сгенерировать нативный проект (`expo prebuild`); `-Arch` — архитектура (по умолчанию `arm64-v8a`,
+  для старых телефонов `armeabi-v7a` или `arm64-v8a,armeabi-v7a`).
+- APK **release** с встроенным JS-бандлом, подписан debug-ключом: ставится на телефон вручную, но не для Google Play.
+- Скрипт патчит сгенерированный `android/`: фиксирует compileSdk 37 / build-tools 37 / NDK 27.1, включает
+  in-process Kotlin, доверяет dev-сертификату (для локального HTTPS API) и обходит Windows-ограничение
+  MAX_PATH (короткий путь `node_modules` через junction + свежий ninja ≥ 1.12 + короткий `GRADLE_USER_HOME`).
+- Требования: Android SDK с `platforms;android-37`, `build-tools;36.0.0` (или 37.0.0), `ndk;27.1.12297006`,
+  CMake (проверяются скриптом), Node.js 20+ и `npm install` в `apps\mobile`.
 
 ### 5. Тесты
 
