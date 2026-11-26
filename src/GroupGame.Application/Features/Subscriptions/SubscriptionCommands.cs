@@ -32,16 +32,19 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
     private readonly IValidator<CheckoutCommand> _validator;
+    private readonly IPaymentGateway _paymentGateway;
     private readonly ILogger<CheckoutCommandHandler> _logger;
 
     public CheckoutCommandHandler(IAppDbContext db, IUnitOfWork unitOfWork, ICurrentUser currentUser,
-        IClock clock, IValidator<CheckoutCommand> validator, ILogger<CheckoutCommandHandler> logger)
+        IClock clock, IValidator<CheckoutCommand> validator, IPaymentGateway paymentGateway,
+        ILogger<CheckoutCommandHandler> logger)
     {
         _db = db;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _clock = clock;
         _validator = validator;
+        _paymentGateway = paymentGateway;
         _logger = logger;
     }
 
@@ -64,13 +67,58 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
             return await SubscriptionSupport.MapSubscriptionAsync(_db, current, cancellationToken);
         }
 
+        // Платёж проходит через заменяемый IPaymentGateway: в MVP это симулятор,
+        // реальный провайдер подключается без изменения этого обработчика.
+        var payment = await _paymentGateway.CreatePaymentAsync(
+            new PaymentRequest(userId, plan.Code, plan.PriceAmount, plan.Currency,
+                $"Подписка «{plan.Name}»"), cancellationToken);
+        if (payment.Status == PaymentResultStatus.Failed)
+        {
+            throw new AppException(ErrorCodes.Conflict,
+                payment.FailureReason ?? "Платёж отклонён платёжным провайдером.", 402);
+        }
+
+        var provider = string.Equals(payment.ProviderName, PaymentGatewayNames.Simulated,
+            StringComparison.OrdinalIgnoreCase)
+            ? PaymentProvider.Simulated
+            : command.Provider;
+
         await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        if (payment.Status == PaymentResultStatus.Pending)
+        {
+            // Редирект-флоу реального провайдера: подписка ждёт подтверждения вебхуком.
+            var pending = new Domain.Entities.Subscription
+            {
+                UserId = userId,
+                PlanId = plan.Id,
+                Status = SubscriptionStatus.Pending,
+                StartedAt = now,
+                CurrentPeriodStart = now,
+                CurrentPeriodEnd = plan.BillingPeriod == BillingPeriod.Year
+                    ? now.AddYears(1)
+                    : now.AddMonths(1),
+                AutoRenew = true,
+                Provider = provider,
+                ExternalId = payment.ProviderPaymentId,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            _db.Subscriptions.Add(pending);
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            _logger.LogInformation("Checkout pending: user {UserId} plan {PlanCode}, payment {PaymentId}",
+                userId, plan.Code, payment.ProviderPaymentId);
+            return await SubscriptionSupport.MapSubscriptionAsync(_db, pending, cancellationToken);
+        }
+
         var subscription = await SubscriptionSupport.ActivatePlanCoreAsync(_db, userId, plan,
-            command.Provider, null, now, cancellationToken);
+            provider, payment.ProviderPaymentId, now, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        _logger.LogInformation("Test checkout: user {UserId} activated plan {PlanCode}", userId, plan.Code);
+        _logger.LogInformation("Checkout paid via {Provider}: user {UserId} activated plan {PlanCode}",
+            payment.ProviderName, userId, plan.Code);
 
         return await SubscriptionSupport.MapSubscriptionAsync(_db, subscription, cancellationToken);
     }

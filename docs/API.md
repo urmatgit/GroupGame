@@ -184,13 +184,21 @@ maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",gener
 |---|---|---|
 | GET | `/api/subscriptions/plans` | тарифы с правами |
 | GET | `/api/subscriptions/me` | текущая подписка, права, использование |
-| POST | `/api/subscriptions/checkout` | тестовая активация плана (MVP) `{planCode,provider}` |
+| POST | `/api/subscriptions/checkout` | активация плана через платёжный сервис `{planCode}`; в MVP оплату имитирует симулятор (`provider: "Simulated"`) |
 | POST | `/api/subscriptions/cancel` | отмена автопродления |
 | POST | `/api/billing/webhook` | заглушка платёжного callback (идемпотентно, требует подписи); ответ `{status: "Activated"|"Cancelled"|"Duplicate"|"Ignored", duplicate, subscriptionId}` |
+
+Платёжный слой заменяемый: checkout вызывает `IPaymentGateway`, реализация выбирается в
+`appsettings.json` по ключу `Payments:Provider` (по умолчанию `Simulated` — встроенный симулятор
+оплаты, `Payments:SimulatedAutoApprove: false` оставляет платёж `Pending` до вебхука).
+Для подключения реального провайдера (ЮKassa/Stripe/Google Play) достаточно добавить реализацию
+`IPaymentGateway` и зарегистрировать её в `PaymentsModule` — контракты API не меняются.
 
 `SubscriptionPlanDto`: `{id,code,name,description,priceAmount,currency,billingPeriod:"Month|Year",
 isActive,entitlements:[{code,name,limitValue,period}]}`.
 Права: `CREATE_GAME`, `CREATE_RECURRING_GAME`, `ADVANCED_SEARCH`, `ADVANCED_STATISTICS`.
+Статусы подписки: `Pending|Active|Suspended|Cancelled|Expired` (`Suspended` — приостановлена
+администратором, права не действуют). Провайдеры: `Manual|GooglePlay|Apple|Web|Simulated`.
 
 ## Уведомления
 
@@ -203,9 +211,14 @@ isActive,entitlements:[{code,name,limitValue,period}]}`.
 | GET/PUT | `/api/notification-preferences` | настройки: `{pushEnabled, emailEnabled, perType:{...}}` |
 
 Типы уведомлений: `JoinConfirmed|WaitlistJoined|PromotedFromWaitlist|GameCancelled|
-GameChanged|Reminder24h|Reminder3h|RatingsOpen|NewRating|SubscriptionChanged|
+GameChanged|Reminder24h|Reminder12h|Reminder3h|RatingsOpen|NewRating|SubscriptionChanged|
 ModerationAction|ComplaintResolved|GameFull|RemovedFromGame|AttendanceMarked|
 ParticipantJoined|ParticipantLeft`.
+
+Напоминания рассылает Quartz-задача `GameReminderJob` (каждые 10 минут) участникам основного
+состава; часы напоминаний задаются настройкой `notifications.reminder_hours` (по умолчанию
+`24,12,3`). Уведомление за 12 часов приходит зарегистрированному игроку заранее, никогда не
+дублируется и не отправляется, если игра уже началась/отменена.
 
 Уведомление содержит `data` (JSON) для перехода к связанной сущности: для игровых событий —
 `{"gameId":"..."}`; для `ParticipantJoined`/`ParticipantLeft` дополнительно
@@ -228,7 +241,12 @@ ParticipantJoined|ParticipantLeft`.
 | GET | `/api/admin/complaints` | `?status=&category=&page=` |
 | GET | `/api/admin/complaints/{id}` | жалоба с контекстом |
 | PUT | `/api/admin/complaints/{id}` | `{status,resolution:"Warning|Restriction|TemporaryBlock|PermanentBlock|GameCancelled|None",resolutionNote}` |
-| GET | `/api/admin/subscriptions` | подписки пользователей |
+| GET | `/api/admin/subscriptions` | подписки пользователей `?status=&planId=&userId=&page=&pageSize=` |
+| GET | `/api/admin/subscriptions/users/{userId}` | все подписки пользователя (Moderator+) |
+| POST | `/api/admin/subscriptions/activate` | вручную активировать подписку `{userId,planCode,durationMonths?,reason?}` (Administrator) |
+| POST | `/api/admin/subscriptions/{id}/pause` | приостановить подписку `{reason?}` (Administrator) |
+| POST | `/api/admin/subscriptions/{id}/resume` | снять приостановку (Administrator) |
+| DELETE | `/api/admin/subscriptions/{id}` | удалить подписку пользователя (Administrator) |
 | GET/POST | `/api/admin/plans`, `PUT/DELETE /api/admin/plans/{id}` | CRUD тарифов |
 | PUT | `/api/admin/plans/{id}/entitlements` | набор прав плана |
 | GET/POST/PUT/DELETE | `/api/admin/sports{,/{id}}` | виды спорта |

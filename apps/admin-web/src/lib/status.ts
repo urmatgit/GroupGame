@@ -72,8 +72,10 @@ export function subscriptionStatusTone(status: SubscriptionStatus | string): Ton
   switch (status) {
     case 'Active':
       return 'success';
-    case 'Trial':
+    case 'Pending':
       return 'info';
+    case 'Suspended':
+      return 'warning';
     case 'Cancelled':
       return 'warning';
     case 'Expired':

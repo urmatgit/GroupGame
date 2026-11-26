@@ -37,6 +37,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   GameCancelled: strings.notifications.typeGameCancelled,
   GameChanged: strings.notifications.typeGameChanged,
   Reminder24h: strings.notifications.typeReminder24h,
+  Reminder12h: strings.notifications.typeReminder12h,
   Reminder3h: strings.notifications.typeReminder3h,
   RatingsOpen: strings.notifications.typeRatingsOpen,
   NewRating: strings.notifications.typeNewRating,

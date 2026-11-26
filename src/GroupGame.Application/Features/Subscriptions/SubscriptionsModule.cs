@@ -14,5 +14,8 @@ public sealed class SubscriptionsModule : IDependencyModule
 
         services.AddScoped<IValidator<CheckoutCommand>, CheckoutCommandValidator>();
         services.AddScoped<IValidator<CancelSubscriptionCommand>, CancelSubscriptionCommandValidator>();
+        services.AddScoped<IValidator<ActivateUserSubscriptionCommand>,
+            ActivateUserSubscriptionCommandValidator>();
+        services.AddScoped<IValidator<PauseUserSubscriptionCommand>, PauseUserSubscriptionCommandValidator>();
     }
 }

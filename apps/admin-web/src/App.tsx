@@ -62,9 +62,11 @@ export function App() {
 
           {/* Кабинет игрока */}
           <Route path="play" element={<CatalogPage />} />
-          <Route path="play/games/:id" element={<PlayerGamePage />} />`r`n          <Route path="play/games/:id/edit" element={<EditGamePage />} />
+          <Route path="play/games/:id" element={<PlayerGamePage />} />
+          <Route path="play/games/:id/edit" element={<EditGamePage />} />
           <Route path="play/my-games" element={<MyGamesPage />} />
-          <Route path="play/create" element={<CreateGamePage />} />`r`n          <Route path="play/venues" element={<MyVenuesPage />} />
+          <Route path="play/create" element={<CreateGamePage />} />
+          <Route path="play/venues" element={<MyVenuesPage />} />
           <Route path="play/notifications" element={<PlayerNotificationsPage />} />
           <Route path="play/profile" element={<ProfilePage />} />
           <Route path="play/subscription" element={<SubscriptionPage />} />

@@ -75,13 +75,13 @@
 | R36 | Права не сводятся к флагу `IsPremium`: `SubscriptionPlan`, `Subscription`, `Entitlement`, `PlanEntitlement`, `SubscriptionUsage` | модель БД + `IEntitlementService` | `EntitlementTests.*` |
 | R37 | На каждом защищённом действии право проверяется на сервере | `EnsureEntitlementAsync` в handler'ах | `GamesTests.CreateGame_WithoutEntitlement_403` |
 | R38 | Free: просмотр/поиск/запись/отмена в рамках правил. Premium: создание игр и доп. функции | сиды планов + handler'ы | `EntitlementTests.Free_CannotCreateGame` |
-| R39 | Платёжные callback идемпотентны, привязка к провайдеру (`Manual/GooglePlay/Apple/Web`) | `BillingWebhookHandler` | `BillingTests.Webhook_Idempotent` |
+| R39 | Платёжные callback идемпотентны, привязка к провайдеру (`Manual/GooglePlay/Apple/Web/Simulated`); оплата подписки идёт через заменяемый `IPaymentGateway` (в MVP — симулятор) | `BillingWebhookHandler`, `CheckoutCommandHandler`, `PaymentsModule` | `SubscriptionsTests.Webhook_*`, `PaymentGatewayTests.*` |
 
 ## 8. Уведомления
 
 | # | Правило | Где применяется | Тест |
 |---|---|---|---|
-| R40 | In-app уведомления обязательны для событий: запись, резерв, продвижение, отмена игры, изменения, напоминания 24/3 ч, открытие оценок, подписка, модерация | `INotificationService` вызывается из handlers/jobs | `NotificationTests.*` |
+| R40 | In-app уведомления обязательны для событий: запись, резерв, продвижение, отмена игры, изменения, напоминания 24/12/3 ч, открытие оценок, подписка, модерация | `INotificationService` вызывается из handlers/jobs | `NotificationTests.*` |
 | R41 | Push отправляется асинхронно, с ретраями; учитываются пользовательские настройки по типам | `NotificationPreference` + Quartz job | `NotificationTests.RetryAndPreferences` |
 | R42 | Пользователь может отключить push/e-mail по типам, не теряя in-app | `/api/notification-preferences` | `NotificationTests.Preferences` |
 | R51 | Организатор получает in-app уведомление о каждой записи в игру (`ParticipantJoined`, в т.ч. резерв) и об отмене участия (`ParticipantLeft`, с указанием, кто занял место из резерва) | `ParticipationService.JoinAsync/LeaveAsync` | `ParticipationTests.Join_NotifiesOrganizer_*`, `Leave_NotifiesOrganizer_*` |
@@ -92,6 +92,8 @@
 | R56 | Координаты площадки опциональны; при создании/редактировании площадки их можно указать кликом по карте. Если координаты заданы, они валидируются диапазоном широты/долготы и используются только для отображения карты (не влияют на доступность зала); карта — визуализация, бронирование остаётся по интервалам `[start, start+duration)` (R54) | `UpsertVenueRequest`/`VenueService`, веб `MapPickerModal` | `verify-map.mjs`, web `map.test.ts` |
 | R57 | Создание личного зала организатора требует подписки Premium (entitlement `CREATE_GAME`), как и создание игры; Free-пользователь получает 403 `ENTITLEMENT_REQUIRED`. Редактирование/удаление ранее созданных залов остаётся доступным владельцу | `VenueService.CreateAsync` | `PersonalVenuesTests.CreateVenue_FreeUser_ReturnsEntitlementRequired`, веб E2E `verify-theme.mjs` |
 | R58 | Если у площадки/игры задан только адрес, точка для карты определяется серверным геокодированием (Nominatim через прокси, кэш); при недоступности геокодера карта показывает координатную сетку/сообщение, запись в игру не блокируется | `MapGeocodeService`, веб `useGeocode` | `MapGeocodeTests`, веб E2E `verify-map.mjs` |
+| R59 | Администратор вручную управляет подписками пользователя: активация без оплаты (`provider: Manual`, срок в месяцах), приостановка (`Suspended` — права не действуют, период сохраняется), возобновление (при истёкшем периоде начинается новый) и удаление; доступно только роли Administrator, каждое действие пишется в `AuditLog` | `AdminSubscriptionCommands`, `/api/admin/subscriptions/*` | `AdminSubscriptionsTests.*` |
+| R60 | За 12 часов до начала игры каждому участнику основного состава отправляется напоминание `Reminder12h` (часы задаются настройкой `notifications.reminder_hours`, по умолчанию `24,12,3`); повторно не отправляется, для отменённых/начавшихся игр не создаётся | `GameReminderProcessor`/`GameReminderJob` | `GameJobsTests.Reminders_Send12hNoticeWhenGameStartsInTenHours` |
 
 ## 9. Безопасность и приватность (сквозные)
 

@@ -37,6 +37,9 @@
 | A10 | Миграции разворачивают схему с нуля; SQLite отсутствует | CI + `ArchitectureTests` |
 | A11 | Роли админ-панели: модератор не может менять роли, администратор может | `IntegrationTests/Auth`/`Admin` |
 | A12 | Посещаемость и рейтинги: только организатор после завершения, только участники | `IntegrationTests/Games` |
+| A13 | Администратор вручную активирует / приостанавливает / возобновляет / удаляет подписку пользователя; модератор получает 403; действия попадают в аудит | `IntegrationTests/Admin/AdminSubscriptionsTests` |
+| A14 | Оплата подписки проходит через заменяемый `IPaymentGateway`: checkout в демо-режиме подтверждается симулятором (`provider: Simulated`, `externalId: sim_*`) | `UnitTests/Subscriptions/PaymentGatewayTests`, `AdminSubscriptionsTests.Checkout_GoesThroughSimulatedPaymentGateway` |
+| A15 | За 12 часов до игры участнику основного состава приходит `Reminder12h`; повторно не отправляется | `IntegrationTests/Games/GameJobsTests.Reminders_Send12hNoticeWhenGameStartsInTenHours` |
 
 ## Запуск
 

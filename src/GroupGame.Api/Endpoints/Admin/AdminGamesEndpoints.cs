@@ -3,6 +3,7 @@ using GroupGame.Api.Infrastructure;
 using GroupGame.Application.Common;
 using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Admin;
+using GroupGame.Application.Features.Subscriptions;
 using GroupGame.Domain.Enums;
 
 namespace GroupGame.Api.Endpoints.Admin;
@@ -51,5 +52,48 @@ public sealed class AdminGamesEndpoints : IEndpointGroup
             Results.Ok(await dispatcher.QueryAsync<GetAdminSubscriptionsQuery,
                 PagedResult<AdminSubscriptionDto>>(
                 new GetAdminSubscriptionsQuery(page, pageSize, status, planId, userId), cancellationToken)));
+
+        // Ручное управление подписками пользователя — только администратор (ТЗ §15, §14.3).
+        subscriptions.MapGet("/users/{userId:guid}", async (Guid userId, IQueryDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.QueryAsync<GetUserSubscriptionsQuery,
+                IReadOnlyList<AdminSubscriptionDto>>(new GetUserSubscriptionsQuery(userId), cancellationToken)))
+            .WithName("AdminSubscriptionsGetForUser")
+            .WithSummary("Все подписки пользователя");
+
+        subscriptions.MapPost("/activate", async (ActivateUserSubscriptionCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<ActivateUserSubscriptionCommand, AdminSubscriptionDto>(
+                command, cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsActivate")
+            .WithSummary("Вручную активировать подписку пользователю");
+
+        subscriptions.MapPost("/{id:guid}/pause", async (Guid id, PauseUserSubscriptionCommand command,
+                ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<PauseUserSubscriptionCommand, AdminSubscriptionDto>(
+                command with { SubscriptionId = id }, cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsPause")
+            .WithSummary("Приостановить подписку пользователя");
+
+        subscriptions.MapPost("/{id:guid}/resume", async (Guid id, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.SendAsync<ResumeUserSubscriptionCommand, AdminSubscriptionDto>(
+                new ResumeUserSubscriptionCommand(id), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsResume")
+            .WithSummary("Снять приостановку подписки");
+
+        subscriptions.MapDelete("/{id:guid}", async (Guid id, ICommandDispatcher dispatcher,
+                CancellationToken cancellationToken) =>
+            {
+                await dispatcher.SendAsync<DeleteUserSubscriptionCommand>(
+                    new DeleteUserSubscriptionCommand(id), cancellationToken);
+                return Results.NoContent();
+            })
+            .RequireAuthorization(ServiceRegistration.PolicyRequireAdministrator)
+            .WithName("AdminSubscriptionsDelete")
+            .WithSummary("Удалить подписку пользователя");
     }
 }

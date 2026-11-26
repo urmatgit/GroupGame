@@ -142,4 +142,76 @@ describe('встроенный mock API (демо-режим)', () => {
     });
     expect(broadcast.sentCount).toBeGreaterThan(0);
   });
+
+  it('поддерживает ручное управление подписками: список, активация, пауза, resume, удаление', async () => {
+    await loginAsAdmin();
+
+    const list = await mockRequest<{
+      items: Array<{ id: string; status: string; provider: string }>;
+      totalCount: number;
+    }>({
+      method: 'GET',
+      path: '/admin/subscriptions',
+      query: query({ page: '1', pageSize: '10' }),
+      body: undefined,
+    });
+    expect(list.totalCount).toBeGreaterThan(0);
+
+    const users = await mockRequest<{ items: Array<{ id: string; email: string }> }>({
+      method: 'GET',
+      path: '/admin/users',
+      query: query({ search: 'player4', page: '1', pageSize: '5' }),
+      body: undefined,
+    });
+    const target = users.items[0];
+    expect(target).toBeDefined();
+
+    const created = await mockRequest<{ id: string; status: string; provider: string }>({
+      method: 'POST',
+      path: '/admin/subscriptions/activate',
+      query: query(),
+      body: { userId: target!.id, planCode: 'premium', durationMonths: 2, reason: 'smoke' },
+    });
+    expect(created.status).toBe('Active');
+    expect(created.provider).toBe('Manual');
+
+    const userSubscriptions = await mockRequest<Array<{ id: string; status: string }>>({
+      method: 'GET',
+      path: `/admin/subscriptions/users/${target!.id}`,
+      query: query(),
+      body: undefined,
+    });
+    expect(userSubscriptions.some((item) => item.id === created.id)).toBe(true);
+
+    const paused = await mockRequest<{ status: string }>({
+      method: 'POST',
+      path: `/admin/subscriptions/${created.id}/pause`,
+      query: query(),
+      body: { reason: 'smoke pause' },
+    });
+    expect(paused.status).toBe('Suspended');
+
+    const resumed = await mockRequest<{ status: string }>({
+      method: 'POST',
+      path: `/admin/subscriptions/${created.id}/resume`,
+      query: query(),
+      body: undefined,
+    });
+    expect(resumed.status).toBe('Active');
+
+    await mockRequest<undefined>({
+      method: 'DELETE',
+      path: `/admin/subscriptions/${created.id}`,
+      query: query(),
+      body: undefined,
+    });
+
+    const afterDelete = await mockRequest<Array<{ id: string }>>({
+      method: 'GET',
+      path: `/admin/subscriptions/users/${target!.id}`,
+      query: query(),
+      body: undefined,
+    });
+    expect(afterDelete.some((item) => item.id === created.id)).toBe(false);
+  });
 });

@@ -280,7 +280,7 @@ public static class TestDataSeeder
             (SystemSettingKeys.DefaultMaxPlayers, "12", SystemSettingValueType.Integer, "Максимум игроков по умолчанию"),
             (SystemSettingKeys.NoShowLimitPerMonth, "3", SystemSettingValueType.Integer, "Порог неявок в месяц"),
             (SystemSettingKeys.TemplateHorizonDays, "60", SystemSettingValueType.Integer, "Горизонт генерации шаблонов, дни"),
-            (SystemSettingKeys.ReminderHours, "24,3", SystemSettingValueType.String, "Часы напоминаний"),
+            (SystemSettingKeys.ReminderHours, "24,12,3", SystemSettingValueType.String, "Часы напоминаний"),
             (SystemSettingKeys.PushEnabled, "true", SystemSettingValueType.Boolean, "Включить push-уведомления"),
             (SystemSettingKeys.SupportEmail, "support@groupgame.local", SystemSettingValueType.String, "Почта поддержки"),
             (SystemSettingKeys.DefaultCurrency, "RUB", SystemSettingValueType.String, "Валюта по умолчанию"),

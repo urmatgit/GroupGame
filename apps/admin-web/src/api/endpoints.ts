@@ -25,8 +25,11 @@ import type {
   ResolveComplaintRequest,
   Role,
   StatsDto,
-  SubscriptionDto,
+  AdminSubscriptionDto,
+  ActivateSubscriptionRequest,
+  PauseSubscriptionRequest,
   SubscriptionPlanDto,
+  SubscriptionStatus,
   SportDto,
   SportLevelDto,
   SystemSettingDto,
@@ -227,7 +230,9 @@ function normalizeUserDetails(data: unknown): AdminUserDetailsDto {
   return {
     user,
     sessions,
-    subscription: (record.subscription ?? record.currentSubscription ?? null) as AdminUserDetailsDto['subscription'],
+    subscription: record.subscription || record.currentSubscription
+      ? normalizeAdminSubscription(record.subscription ?? record.currentSubscription)
+      : null,
     games: asArray(record.games) as GameDto[],
     complaints: asArray(record.complaints) as ComplaintDto[],
     blacklist: asArray(record.blacklist ?? record.blacklistEntries) as BlacklistEntryDto[],
@@ -412,25 +417,57 @@ function normalizeAuditPage(data: unknown): PagedResult<AuditLogDto> {
   return { ...paged, items: paged.items.map(normalizeAuditEntry) };
 }
 
-function normalizeAdminSubscription(raw: unknown): SubscriptionDto {
+const ADMIN_SUBSCRIPTION_STATUSES: readonly SubscriptionStatus[] = [
+  'Pending',
+  'Active',
+  'Suspended',
+  'Cancelled',
+  'Expired',
+];
+const PAYMENT_PROVIDERS: readonly AdminSubscriptionDto['provider'][] = [
+  'Manual',
+  'GooglePlay',
+  'Apple',
+  'Web',
+  'Simulated',
+];
+
+function normalizeSubscriptionStatus(raw: unknown): SubscriptionStatus {
+  const value = toText(raw).toLowerCase();
+  const match = ADMIN_SUBSCRIPTION_STATUSES.find((status) => status.toLowerCase() === value);
+  return match ?? 'Active';
+}
+
+function normalizePaymentProvider(raw: unknown): AdminSubscriptionDto['provider'] {
+  const value = toText(raw).toLowerCase();
+  const match = PAYMENT_PROVIDERS.find((provider) => provider.toLowerCase() === value);
+  return match ?? 'Manual';
+}
+
+function normalizeAdminSubscription(raw: unknown): AdminSubscriptionDto {
   const item = asRecord(raw);
+  const user = asRecord(item.user);
+  const plan = asRecord(item.plan);
   return {
     id: toText(item.id),
-    userId: toText(item.userId),
-    userName: toText(item.userDisplayName ?? item.userName) || '—',
+    userId: toText(item.userId ?? user.id),
+    userDisplayName: toText(item.userDisplayName ?? item.userName) || '—',
     userEmail: toText(item.userEmail),
-    planCode: toText(item.planCode) || toText(item.planName).toLowerCase(),
-    planName: toText(item.planName),
-    status: (toText(item.status) || 'Active') as SubscriptionDto['status'],
+    planId: toText(item.planId ?? plan.id),
+    planName: toText(item.planName ?? plan.name),
+    status: normalizeSubscriptionStatus(item.status),
     startedAt: toText(item.startedAt),
-    endsAt: toNullableText(item.currentPeriodEnd ?? item.endsAt),
+    currentPeriodStart: toText(item.currentPeriodStart ?? item.startedAt),
+    currentPeriodEnd: toText(item.currentPeriodEnd ?? item.endsAt),
+    cancelledAt: toNullableText(item.cancelledAt),
     autoRenew: item.autoRenew !== false,
-    priceAmount: toNumber(item.priceAmount),
-    currency: (toText(item.currency) || 'RUB') as SubscriptionDto['currency'],
+    provider: normalizePaymentProvider(item.provider),
+    externalId: toNullableText(item.externalId),
+    createdAt: toText(item.createdAt) || toText(item.startedAt),
   };
 }
 
-function normalizeSubscriptions2(data: unknown): PagedResult<SubscriptionDto> {
+function normalizeSubscriptions2(data: unknown): PagedResult<AdminSubscriptionDto> {
   const paged = normalizePaged<unknown>(data);
   return { ...paged, items: paged.items.map(normalizeAdminSubscription) };
 }
@@ -654,9 +691,12 @@ export interface AdminBlacklistQuery extends PageQuery {
 }
 
 export interface AdminSubscriptionsQuery extends PageQuery {
-  search?: string;
-  status?: string;
-  planCode?: string;
+  /** Статус подписки (backend: SubscriptionStatus). */
+  status?: SubscriptionStatus | '';
+  /** Тариф (backend: PlanId). */
+  planId?: string;
+  /** Пользователь (backend: UserId). */
+  userId?: string;
 }
 
 export interface AdminNotificationsQuery extends PageQuery {
@@ -731,8 +771,29 @@ export const adminApi = {
   },
 
   subscriptions: {
-    list: async (query: AdminSubscriptionsQuery): Promise<PagedResult<SubscriptionDto>> =>
+    list: async (query: AdminSubscriptionsQuery): Promise<PagedResult<AdminSubscriptionDto>> =>
       normalizeSubscriptions2(await request<unknown>('/admin/subscriptions', { query })),
+    getForUser: async (userId: string): Promise<AdminSubscriptionDto[]> =>
+      asArray(await request<unknown>(`/admin/subscriptions/users/${userId}`)).map(
+        normalizeAdminSubscription,
+      ),
+    activate: async (payload: ActivateSubscriptionRequest): Promise<AdminSubscriptionDto> =>
+      normalizeAdminSubscription(
+        await request<unknown>('/admin/subscriptions/activate', { method: 'POST', body: payload }),
+      ),
+    pause: async (id: string, payload?: PauseSubscriptionRequest): Promise<AdminSubscriptionDto> =>
+      normalizeAdminSubscription(
+        await request<unknown>(`/admin/subscriptions/${id}/pause`, {
+          method: 'POST',
+          body: payload ?? {},
+        }),
+      ),
+    resume: async (id: string): Promise<AdminSubscriptionDto> =>
+      normalizeAdminSubscription(
+        await request<unknown>(`/admin/subscriptions/${id}/resume`, { method: 'POST' }),
+      ),
+    delete: (id: string): Promise<void> =>
+      request<void>(`/admin/subscriptions/${id}`, { method: 'DELETE' }),
     plans: async (): Promise<SubscriptionPlanDto[]> =>
       asArray(await request<unknown>('/admin/plans')).map(normalizePlan),
     createPlan: (payload: CreatePlanRequest) =>
@@ -937,7 +998,7 @@ function normalizeMySubscription(data: unknown): MySubscriptionDto {
           id: toText(subscription.id),
           planCode: toText(subscription.planCode),
           planName: toText(subscription.planName),
-          status: toText(subscription.status),
+          status: normalizeSubscriptionStatus(subscription.status),
           startedAt: toText(subscription.startedAt),
           currentPeriodStart: toText(subscription.currentPeriodStart),
           currentPeriodEnd: toText(subscription.currentPeriodEnd),

@@ -54,6 +54,7 @@ export type NotificationType =
   | 'GameCancelled'
   | 'GameChanged'
   | 'Reminder24h'
+  | 'Reminder12h'
   | 'Reminder3h'
   | 'RatingsOpen'
   | 'NewRating'

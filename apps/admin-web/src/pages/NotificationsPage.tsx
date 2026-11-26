@@ -30,6 +30,7 @@ const NOTIFICATION_TYPES: NotificationType[] = [
   'GameCancelled',
   'GameChanged',
   'Reminder24h',
+  'Reminder12h',
   'Reminder3h',
   'RatingsOpen',
   'NewRating',

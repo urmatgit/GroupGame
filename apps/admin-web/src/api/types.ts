@@ -320,7 +320,7 @@ export interface MySubscriptionDto {
     id: string;
     planCode: string;
     planName: string;
-    status: string;
+    status: SubscriptionStatus;
     startedAt: string;
     currentPeriodStart: string;
     currentPeriodEnd: string;
@@ -474,7 +474,9 @@ export interface BlacklistEntryDto {
 // ---------- Подписки ----------
 
 export type BillingPeriod = 'Month' | 'Year';
-export type SubscriptionStatus = 'Active' | 'Cancelled' | 'Expired' | 'Trial';
+export type SubscriptionStatus = 'Pending' | 'Active' | 'Suspended' | 'Cancelled' | 'Expired';
+/** Платёжный провайдер. Simulated — встроенный симулятор оплаты (демо-режим). */
+export type PaymentProvider = 'Manual' | 'GooglePlay' | 'Apple' | 'Web' | 'Simulated';
 
 export interface SubscriptionPlanDto {
   id: string;
@@ -488,19 +490,37 @@ export interface SubscriptionPlanDto {
   entitlements: EntitlementDto[];
 }
 
-export interface SubscriptionDto {
+/** Подписка пользователя в админ-разделе (GET /api/admin/subscriptions). */
+export interface AdminSubscriptionDto {
   id: string;
   userId: string;
-  userName: string;
+  userDisplayName: string;
   userEmail: string;
-  planCode: string;
+  planId: string;
   planName: string;
   status: SubscriptionStatus;
   startedAt: string;
-  endsAt: string | null;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  cancelledAt: string | null;
   autoRenew: boolean;
-  priceAmount: number;
-  currency: Currency;
+  provider: PaymentProvider;
+  externalId: string | null;
+  createdAt: string;
+}
+
+/** @deprecated Используйте AdminSubscriptionDto — поля приведены к контракту backend. */
+export type SubscriptionDto = AdminSubscriptionDto;
+
+export interface ActivateSubscriptionRequest {
+  userId: string;
+  planCode: string;
+  durationMonths?: number | null;
+  reason?: string | null;
+}
+
+export interface PauseSubscriptionRequest {
+  reason?: string | null;
 }
 
 // ---------- Уведомления ----------
@@ -512,6 +532,7 @@ export type NotificationType =
   | 'GameCancelled'
   | 'GameChanged'
   | 'Reminder24h'
+  | 'Reminder12h'
   | 'Reminder3h'
   | 'RatingsOpen'
   | 'NewRating'

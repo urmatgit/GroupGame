@@ -271,13 +271,16 @@ describe('admin DTO normalization', () => {
     expect(page.items[0].details).toContain('499');
   });
 
-  it('subscriptions expose user names and plan code', async () => {
+  it('subscriptions expose admin DTO fields (plan, period, provider)', async () => {
     const page = await adminApi.subscriptions.list({ page: 1, pageSize: 20 });
     const subscription = page.items[0];
 
-    expect(subscription.userName).toBe('Павел Игроков');
-    expect(subscription.planCode).toBe('premium');
-    expect(subscription.endsAt).toBe('2026-12-15T10:00:00+00:00');
+    expect(subscription.userDisplayName).toBe('Павел Игроков');
+    expect(subscription.planId).toBe('p1');
+    expect(subscription.planName).toBe('Premium');
+    expect(subscription.status).toBe('Active');
+    expect(subscription.currentPeriodEnd).toBe('2026-12-15T10:00:00+00:00');
+    expect(subscription.provider).toBe('Manual');
   });
 
   it('plans normalize entitlement objects', async () => {

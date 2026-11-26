@@ -441,6 +441,140 @@
                                                                              }
                                                            }
                                                },
+                  "/api/admin/subscriptions/users/{userId}":  {
+                                                                  "get":  {
+                                                                              "tags":  [
+                                                                                           "Админ: подписки"
+                                                                                       ],
+                                                                              "summary":  "Все подписки пользователя",
+                                                                              "operationId":  "AdminSubscriptionsGetForUser",
+                                                                              "parameters":  [
+                                                                                                 {
+                                                                                                     "name":  "userId",
+                                                                                                     "in":  "path",
+                                                                                                     "required":  true,
+                                                                                                     "schema":  {
+                                                                                                                    "type":  "string",
+                                                                                                                    "format":  "uuid"
+                                                                                                                }
+                                                                                                 }
+                                                                                             ],
+                                                                              "responses":  {
+                                                                                                "200":  {
+                                                                                                            "description":  "OK"
+                                                                                                        }
+                                                                                            }
+                                                                          }
+                                                              },
+                  "/api/admin/subscriptions/activate":  {
+                                                            "post":  {
+                                                                         "tags":  [
+                                                                                      "Админ: подписки"
+                                                                                  ],
+                                                                         "summary":  "Вручную активировать подписку пользователю",
+                                                                         "operationId":  "AdminSubscriptionsActivate",
+                                                                         "requestBody":  {
+                                                                                             "content":  {
+                                                                                                             "application/json":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/ActivateUserSubscriptionCommand"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                         },
+                                                                                             "required":  true
+                                                                                         },
+                                                                         "responses":  {
+                                                                                           "200":  {
+                                                                                                       "description":  "OK"
+                                                                                                   }
+                                                                                       }
+                                                                     }
+                                                        },
+                  "/api/admin/subscriptions/{id}/pause":  {
+                                                              "post":  {
+                                                                           "tags":  [
+                                                                                        "Админ: подписки"
+                                                                                    ],
+                                                                           "summary":  "Приостановить подписку пользователя",
+                                                                           "operationId":  "AdminSubscriptionsPause",
+                                                                           "parameters":  [
+                                                                                              {
+                                                                                                  "name":  "id",
+                                                                                                  "in":  "path",
+                                                                                                  "required":  true,
+                                                                                                  "schema":  {
+                                                                                                                 "type":  "string",
+                                                                                                                 "format":  "uuid"
+                                                                                                             }
+                                                                                              }
+                                                                                          ],
+                                                                           "requestBody":  {
+                                                                                               "content":  {
+                                                                                                               "application/json":  {
+                                                                                                                                        "schema":  {
+                                                                                                                                                       "$ref":  "#/components/schemas/PauseUserSubscriptionCommand"
+                                                                                                                                                   }
+                                                                                                                                    }
+                                                                                                           },
+                                                                                               "required":  true
+                                                                                           },
+                                                                           "responses":  {
+                                                                                             "200":  {
+                                                                                                         "description":  "OK"
+                                                                                                     }
+                                                                                         }
+                                                                       }
+                                                          },
+                  "/api/admin/subscriptions/{id}/resume":  {
+                                                               "post":  {
+                                                                            "tags":  [
+                                                                                         "Админ: подписки"
+                                                                                     ],
+                                                                            "summary":  "Снять приостановку подписки",
+                                                                            "operationId":  "AdminSubscriptionsResume",
+                                                                            "parameters":  [
+                                                                                               {
+                                                                                                   "name":  "id",
+                                                                                                   "in":  "path",
+                                                                                                   "required":  true,
+                                                                                                   "schema":  {
+                                                                                                                  "type":  "string",
+                                                                                                                  "format":  "uuid"
+                                                                                                              }
+                                                                                               }
+                                                                                           ],
+                                                                            "responses":  {
+                                                                                              "200":  {
+                                                                                                          "description":  "OK"
+                                                                                                      }
+                                                                                          }
+                                                                        }
+                                                           },
+                  "/api/admin/subscriptions/{id}":  {
+                                                        "delete":  {
+                                                                       "tags":  [
+                                                                                    "Админ: подписки"
+                                                                                ],
+                                                                       "summary":  "Удалить подписку пользователя",
+                                                                       "operationId":  "AdminSubscriptionsDelete",
+                                                                       "parameters":  [
+                                                                                          {
+                                                                                              "name":  "id",
+                                                                                              "in":  "path",
+                                                                                              "required":  true,
+                                                                                              "schema":  {
+                                                                                                             "type":  "string",
+                                                                                                             "format":  "uuid"
+                                                                                                         }
+                                                                                          }
+                                                                                      ],
+                                                                       "responses":  {
+                                                                                         "200":  {
+                                                                                                     "description":  "OK"
+                                                                                                 }
+                                                                                     }
+                                                                   }
+                                                    },
                   "/api/admin/plans":  {
                                            "get":  {
                                                        "tags":  [
@@ -3766,6 +3900,37 @@
                                                                           null
                                                                       ]
                                                          },
+                                       "ActivateUserSubscriptionCommand":  {
+                                                                               "required":  [
+                                                                                                "userId",
+                                                                                                "planCode"
+                                                                                            ],
+                                                                               "type":  "object",
+                                                                               "properties":  {
+                                                                                                  "userId":  {
+                                                                                                                 "type":  "string",
+                                                                                                                 "format":  "uuid"
+                                                                                                             },
+                                                                                                  "planCode":  {
+                                                                                                                   "type":  "string"
+                                                                                                               },
+                                                                                                  "durationMonths":  {
+                                                                                                                         "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                                                                                         "type":  [
+                                                                                                                                      "null",
+                                                                                                                                      "integer",
+                                                                                                                                      "string"
+                                                                                                                                  ],
+                                                                                                                         "format":  "int32"
+                                                                                                                     },
+                                                                                                  "reason":  {
+                                                                                                                 "type":  [
+                                                                                                                              "null",
+                                                                                                                              "string"
+                                                                                                                          ]
+                                                                                                             }
+                                                                                              }
+                                                                           },
                                        "AddBlacklistEntryCommand":  {
                                                                         "required":  [
                                                                                          "blockedUserId",
@@ -4850,6 +5015,7 @@
                                                                              "AttendanceMarked",
                                                                              "ParticipantJoined",
                                                                              "ParticipantLeft",
+                                                                             "Reminder12h",
                                                                              null
                                                                          ]
                                                             },
@@ -4869,12 +5035,31 @@
                                                                                                       }
                                                                                        }
                                                                     },
+                                       "PauseUserSubscriptionCommand":  {
+                                                                            "required":  [
+                                                                                             "subscriptionId"
+                                                                                         ],
+                                                                            "type":  "object",
+                                                                            "properties":  {
+                                                                                               "subscriptionId":  {
+                                                                                                                      "type":  "string",
+                                                                                                                      "format":  "uuid"
+                                                                                                                  },
+                                                                                               "reason":  {
+                                                                                                              "type":  [
+                                                                                                                           "null",
+                                                                                                                           "string"
+                                                                                                                       ]
+                                                                                                          }
+                                                                                           }
+                                                                        },
                                        "PaymentProvider":  {
                                                                "enum":  [
                                                                             "Manual",
                                                                             "GooglePlay",
                                                                             "Apple",
-                                                                            "Web"
+                                                                            "Web",
+                                                                            "Simulated"
                                                                         ],
                                                                "default":  "Manual"
                                                            },
@@ -5205,6 +5390,7 @@
                                                                                "Active",
                                                                                "Cancelled",
                                                                                "Expired",
+                                                                               "Suspended",
                                                                                null
                                                                            ]
                                                               },

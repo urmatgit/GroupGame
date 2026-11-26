@@ -131,7 +131,7 @@ public static class AdminSettingsValidation
         var parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length == 0)
         {
-            throw AppExceptions.Validation("Ожидается список часов напоминаний, например «24,3».");
+            throw AppExceptions.Validation("Ожидается список часов напоминаний, например «24,12,3».");
         }
 
         var hours = new List<int>(parts.Length);

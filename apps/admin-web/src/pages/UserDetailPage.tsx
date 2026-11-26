@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, CreditCard, Flag, MailCheck, ShieldCheck, UserCog } from 'lucide-react';
+import { CalendarClock, CreditCard, Flag, MailCheck, Plus, ShieldCheck, UserCog } from 'lucide-react';
 import { getErrorMessage } from '@/api/errors';
 import { adminApi } from '@/api/endpoints';
 import type { AccountStatus, Role, UpdateUserRolesRequest, UpdateUserStatusRequest } from '@/api/types';
@@ -17,9 +17,11 @@ import { PageHeader, BackLink } from '@/components/ui/PageHeader';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
+import { AdminSubscriptionActions } from '@/components/subscriptions/AdminSubscriptionActions';
+import { ActivateSubscriptionModal } from '@/components/subscriptions/ActivateSubscriptionModal';
 import { ru } from '@/i18n';
 import { usePageTitle } from '@/hooks/useUi';
-import { formatDate, formatDateTime, formatPercent, formatMoney } from '@/lib/format';
+import { formatDate, formatDateTime, formatPercent } from '@/lib/format';
 import { accountStatusTone, complaintStatusTone, gameStatusTone, roleTone, subscriptionStatusTone } from '@/lib/status';
 import type { UserSessionDto } from '@/api/types';
 
@@ -40,9 +42,17 @@ export function UserDetailPage() {
   const [rolesDraft, setRolesDraft] = useState<Role[]>(['User']);
   const [rolesError, setRolesError] = useState<string | null>(null);
 
+  const [activateSubscriptionOpen, setActivateSubscriptionOpen] = useState(false);
+
   const query = useQuery({
     queryKey: ['admin', 'users', id],
     queryFn: () => adminApi.users.get(id),
+    enabled: Boolean(id),
+  });
+
+  const subscriptionsQuery = useQuery({
+    queryKey: ['admin', 'subscriptions', 'user', id],
+    queryFn: () => adminApi.subscriptions.getForUser(id),
     enabled: Boolean(id),
   });
 
@@ -300,42 +310,97 @@ export function UserDetailPage() {
 
         <div className="stack">
           <Card>
-            <CardHeader title={ru.pages.users.subscriptionTitle} />
+            <CardHeader
+              title={ru.pages.subscriptions.userSubscriptionsTitle}
+              subtitle={ru.pages.subscriptions.userSubscriptionsHint}
+              actions={
+                isAdministrator ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Plus size={14} />}
+                    onClick={() => setActivateSubscriptionOpen(true)}
+                  >
+                    {ru.pages.subscriptions.activateManually}
+                  </Button>
+                ) : null
+              }
+            />
             <CardBody>
-              {details.subscription ? (
-                <div className="info-list">
-                  <div className="info-row">
-                    <span className="info-row__label">{ru.pages.users.planLabel}</span>
-                    <span className="info-row__value row" style={{ gap: 6 }}>
-                      {details.subscription.planName}
-                      <Badge tone={subscriptionStatusTone(details.subscription.status)}>
-                        {ru.statuses.subscription[details.subscription.status]}
-                      </Badge>
-                    </span>
-                  </div>
-                  <div className="info-row">
-                    <span className="info-row__label">{ru.pages.users.subscriptionUntil}</span>
-                    <span className="info-row__value">
-                      {details.subscription.endsAt ? formatDate(details.subscription.endsAt) : ru.pages.subscriptions.noEndsAt}
-                    </span>
-                  </div>
-                  <div className="info-row">
-                    <span className="info-row__label">{ru.pages.users.autoRenew}</span>
-                    <span className="info-row__value">
-                      {details.subscription.autoRenew ? ru.common.yes : ru.common.no}
-                    </span>
-                  </div>
-                  <div className="info-row">
-                    <span className="info-row__label">{ru.pages.subscriptions.columnPrice}</span>
-                    <span className="info-row__value">
-                      {formatMoney(details.subscription.priceAmount, details.subscription.currency)}
-                    </span>
-                  </div>
+              {subscriptionsQuery.isLoading ? (
+                <div className="stack">
+                  <span className="skeleton skeleton--text" style={{ height: 52, width: '100%' }} />
+                  <span className="skeleton skeleton--text" style={{ height: 52, width: '100%' }} />
                 </div>
+              ) : subscriptionsQuery.error ? (
+                <ErrorState
+                  error={subscriptionsQuery.error}
+                  title={ru.pages.subscriptions.userSubscriptionsLoadError}
+                  onRetry={() => subscriptionsQuery.refetch()}
+                  compact
+                />
+              ) : (subscriptionsQuery.data ?? []).length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={<CreditCard size={22} />}
+                  title={ru.pages.subscriptions.noUserSubscriptions}
+                  text={ru.pages.subscriptions.activateSubtitle}
+                />
               ) : (
-                <div className="row" style={{ gap: 10, color: 'var(--muted)' }}>
-                  <CreditCard size={18} aria-hidden="true" />
-                  {ru.pages.users.noSubscription}
+                <div className="stack stack--sm">
+                  {(subscriptionsQuery.data ?? []).map((subscription) => (
+                    <div
+                      key={subscription.id}
+                      style={{
+                        border: '1px solid var(--line)',
+                        borderRadius: 12,
+                        padding: 14,
+                      }}
+                    >
+                      <div className="row row--between" style={{ gap: 8 }}>
+                        <span className="row" style={{ gap: 8, minWidth: 0 }}>
+                          <strong>{subscription.planName}</strong>
+                          <Badge tone={subscriptionStatusTone(subscription.status)} dot>
+                            {ru.statuses.subscription[subscription.status]}
+                          </Badge>
+                        </span>
+                        <AdminSubscriptionActions subscription={subscription} compact />
+                      </div>
+                      <div className="detail-grid" style={{ marginTop: 10 }}>
+                        <div className="detail-item">
+                          <div className="detail-item__label">{ru.pages.subscriptions.currentPeriod}</div>
+                          <div className="detail-item__value">
+                            {formatDate(subscription.currentPeriodStart || subscription.startedAt)} —{' '}
+                            {formatDate(subscription.currentPeriodEnd)}
+                          </div>
+                        </div>
+                        <div className="detail-item">
+                          <div className="detail-item__label">{ru.pages.subscriptions.columnProvider}</div>
+                          <div className="detail-item__value row" style={{ gap: 6 }}>
+                            <Badge tone={subscription.provider === 'Simulated' ? 'info' : 'neutral'}>
+                              {ru.statuses.paymentProvider[subscription.provider]}
+                            </Badge>
+                            {subscription.autoRenew ? (
+                              <span className="text-sm muted">
+                                {ru.pages.subscriptions.columnAutoRenew}: {ru.common.on}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                        {subscription.status === 'Suspended' ? (
+                          <div className="detail-item detail-item--full">
+                            <div className="alert alert--warning">{ru.pages.subscriptions.suspendedHint}</div>
+                          </div>
+                        ) : null}
+                        {subscription.cancelledAt ? (
+                          <div className="detail-item">
+                            <div className="detail-item__label">{ru.pages.subscriptions.cancelledAt}</div>
+                            <div className="detail-item__value">{formatDate(subscription.cancelledAt)}</div>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardBody>
@@ -503,6 +568,12 @@ export function UserDetailPage() {
           </div>
         </div>
       </Modal>
+
+      <ActivateSubscriptionModal
+        open={activateSubscriptionOpen}
+        onClose={() => setActivateSubscriptionOpen(false)}
+        presetUser={{ id: user.id, displayName, email: user.email }}
+      />
 
       <p className="text-sm muted row" style={{ gap: 6 }}>
         <MailCheck size={14} aria-hidden="true" />

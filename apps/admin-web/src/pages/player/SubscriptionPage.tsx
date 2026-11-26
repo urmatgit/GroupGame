@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import type { ApiError } from '@/api/errors';
 import { playerApi } from '@/api/endpoints';
-import type { SubscriptionPlanDto } from '@/api/types';
+import type { PaymentProvider, SubscriptionPlanDto } from '@/api/types';
+import { subscriptionStatusTone } from '@/lib/status';
 import { usePageTitle } from '@/hooks/useUi';
 import { ru } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
@@ -80,14 +81,15 @@ export function SubscriptionPage() {
                 </div>
               </div>
               <div className="row-gap">
-                <Badge tone={current.status === 'Active' ? 'success' : 'warning'} dot>
-                  {current.status}
+                <Badge tone={subscriptionStatusTone(current.status)} dot>
+                  {ru.statuses.subscription[current.status]}
                 </Badge>
                 <Badge tone="neutral">
                   {ru.player.subscription.autoRenew}: {current.autoRenew ? ru.common.on : ru.common.off}
                 </Badge>
                 <Badge tone="neutral">
-                  {ru.player.subscription.provider}: {current.provider}
+                  {ru.player.subscription.provider}:{' '}
+                  {ru.statuses.paymentProvider[current.provider as PaymentProvider] ?? current.provider}
                 </Badge>
               </div>
             </div>
@@ -148,7 +150,7 @@ export function SubscriptionPage() {
         })}
       </div>
 
-      <p className="text-sm muted">{ru.player.subscription.paymentsNote}</p>
+      <p className="text-sm muted">{ru.player.subscription.simulatorNote}</p>
     </>
   );
 }

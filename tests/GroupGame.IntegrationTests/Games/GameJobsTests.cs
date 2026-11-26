@@ -78,6 +78,22 @@ public sealed class GameJobsTests : GamesTestBase
     }
 
     [Fact]
+    public async Task Reminders_Send12hNoticeWhenGameStartsInTenHours()
+    {
+        var player2 = await PlayerAsync(2);
+        var gameId = await CreateGameDirectAsync(startUtc: DateTimeOffset.UtcNow.AddHours(10));
+        await AddParticipantDirectAsync(gameId, player2.UserId, ParticipantStatus.Main);
+
+        Assert.Equal(1, await RunRemindersAsync());
+        Assert.Single(await NotificationsAsync(player2.UserId, NotificationType.Reminder12h));
+        Assert.Empty(await NotificationsAsync(player2.UserId, NotificationType.Reminder24h));
+
+        // The same game must never receive a second 12h reminder.
+        Assert.Equal(0, await RunRemindersAsync());
+        Assert.Single(await NotificationsAsync(player2.UserId, NotificationType.Reminder12h));
+    }
+
+    [Fact]
     public async Task Reminders_Send3hNoticeWhenGameIsClose()
     {
         var player2 = await PlayerAsync(2);

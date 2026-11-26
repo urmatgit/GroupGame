@@ -208,7 +208,8 @@ public sealed class RatingsWindowProcessor
 
 /// <summary>
 /// Sends reminders before a game starts. Reminder hours are configurable ("notifications.reminder_hours",
-/// default "24,3"); a reminder is due once the window is reached and is never sent twice for the same game.
+/// default "24,12,3": the 12h reminder notifies a registered player one day ahead); a reminder is due once
+/// the window is reached and is never sent twice for the same game.
 /// </summary>
 public sealed class GameReminderProcessor
 {
@@ -269,8 +270,12 @@ public sealed class GameReminderProcessor
             if (dueHour is null) continue;
 
             var hourValue = dueHour.Value;
-            var type = hourValue >= 12 ? NotificationType.Reminder24h : NotificationType.Reminder3h;
-            var title = hourValue >= 12 ? "Напоминание: игра через 24 часа" : "Напоминание: игра скоро начнётся";
+            var (type, title) = hourValue switch
+            {
+                >= 24 => (NotificationType.Reminder24h, "Напоминание: игра через 24 часа"),
+                >= 12 => (NotificationType.Reminder12h, "Напоминание: игра через 12 часов"),
+                _ => (NotificationType.Reminder3h, "Напоминание: игра скоро начнётся")
+            };
             var message =
                 $"Напоминаем: игра «{game.Name}» начнётся {game.StartDateTimeUtc:u} ({game.TimeZoneId}).";
 
@@ -294,6 +299,7 @@ public sealed class GameReminderProcessor
         var since = _clock.UtcNow.AddDays(-7);
         var notifications = await _db.Notifications.AsNoTracking()
             .Where(notification => (notification.Type == NotificationType.Reminder24h ||
+                                    notification.Type == NotificationType.Reminder12h ||
                                     notification.Type == NotificationType.Reminder3h) &&
                                    notification.CreatedAt >= since)
             .Select(notification => new { notification.UserId, notification.Type, notification.DataJson })
@@ -313,7 +319,7 @@ public sealed class GameReminderProcessor
 
     private static int[] ParseReminderHours(string? configured)
     {
-        if (string.IsNullOrWhiteSpace(configured)) return new[] { 24, 3 };
+        if (string.IsNullOrWhiteSpace(configured)) return new[] { 24, 12, 3 };
         var parsed = configured
             .Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(value => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var hour)
@@ -322,6 +328,6 @@ public sealed class GameReminderProcessor
             .Where(hour => hour is > 0 and <= 24 * 14)
             .Distinct()
             .ToArray();
-        return parsed.Length == 0 ? new[] { 24, 3 } : parsed;
+        return parsed.Length == 0 ? new[] { 24, 12, 3 } : parsed;
     }
 }

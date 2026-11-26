@@ -32,7 +32,7 @@ import type {
   PagedResult,
   Role,
   StatsDto,
-  SubscriptionDto,
+  AdminSubscriptionDto,
   SubscriptionPlanDto,
   SportDto,
   SportLevelDto,
@@ -346,62 +346,74 @@ const plans: SubscriptionPlanDto[] = [
   },
 ];
 
-const subscriptions: SubscriptionDto[] = [
+const subscriptions: AdminSubscriptionDto[] = [
   {
     id: uid(401),
     userId: uid(3),
-    userName: 'Иван Петров',
+    userDisplayName: 'Иван Петров',
     userEmail: 'player1@groupgame.local',
-    planCode: 'premium',
+    planId: uid(302),
     planName: 'Premium',
     status: 'Active',
     startedAt: daysAgo(20),
-    endsAt: daysFromNow(10),
+    currentPeriodStart: daysAgo(20),
+    currentPeriodEnd: daysFromNow(10),
+    cancelledAt: null,
     autoRenew: true,
-    priceAmount: 499,
-    currency: 'RUB',
+    provider: 'Simulated',
+    externalId: 'mock-ext-401',
+    createdAt: daysAgo(20),
   },
   {
     id: uid(402),
     userId: uid(4),
-    userName: 'Анна Смирнова',
+    userDisplayName: 'Анна Смирнова',
     userEmail: 'player2@groupgame.local',
-    planCode: 'free',
+    planId: uid(301),
     planName: 'Free',
     status: 'Active',
     startedAt: daysAgo(80),
-    endsAt: null,
+    currentPeriodStart: daysAgo(80),
+    currentPeriodEnd: daysFromNow(280),
+    cancelledAt: null,
     autoRenew: false,
-    priceAmount: 0,
-    currency: 'RUB',
+    provider: 'Manual',
+    externalId: null,
+    createdAt: daysAgo(80),
   },
   {
     id: uid(403),
     userId: uid(5),
-    userName: 'Дмитрий Козлов',
+    userDisplayName: 'Дмитрий Козлов',
     userEmail: 'player3@groupgame.local',
-    planCode: 'premium',
+    planId: uid(302),
     planName: 'Premium',
     status: 'Expired',
     startedAt: daysAgo(60),
-    endsAt: daysAgo(30),
+    currentPeriodStart: daysAgo(60),
+    currentPeriodEnd: daysAgo(30),
+    cancelledAt: null,
     autoRenew: false,
-    priceAmount: 499,
-    currency: 'RUB',
+    provider: 'Simulated',
+    externalId: 'mock-ext-403',
+    createdAt: daysAgo(60),
   },
   {
     id: uid(404),
     userId: uid(8),
-    userName: 'Ольга Морозова',
+    userDisplayName: 'Ольга Морозова',
     userEmail: 'player6@groupgame.local',
-    planCode: 'premium',
+    planId: uid(302),
     planName: 'Premium',
     status: 'Cancelled',
     startedAt: daysAgo(45),
-    endsAt: daysFromNow(15),
+    currentPeriodStart: daysAgo(45),
+    currentPeriodEnd: daysFromNow(15),
+    cancelledAt: daysAgo(5),
     autoRenew: false,
-    priceAmount: 499,
-    currency: 'RUB',
+    provider: 'Simulated',
+    externalId: 'mock-ext-404',
+    createdAt: daysAgo(45),
   },
 ];
 
@@ -1201,7 +1213,11 @@ function pushNotification(input: {
 
 function dashboard(): DashboardDto {
   const activeSubscriptions = subscriptions.filter((item) => item.status === 'Active');
-  const mrr = activeSubscriptions.reduce((sum, item) => sum + item.priceAmount, 0);
+  const mrr = activeSubscriptions.reduce((sum, item) => {
+    const plan = plans.find((candidate) => candidate.id === item.planId);
+    if (!plan) return sum;
+    return sum + Math.round(plan.billingPeriod === 'Year' ? plan.priceAmount / 12 : plan.priceAmount);
+  }, 0);
   const trends = Array.from({ length: 30 }, (_, index) => {
     const day = new Date(now);
     day.setUTCDate(day.getUTCDate() - (29 - index));
@@ -1690,19 +1706,126 @@ function route(request: MockRequest): unknown {
   }
 
   if (path === '/admin/subscriptions' && method === 'GET') {
-    requireAdministrator();
-    const search = firstQueryValue(query, 'search') ?? '';
+    requireModerator();
     const status = firstQueryValue(query, 'status');
-    const planCode = firstQueryValue(query, 'planCode');
+    const planId = firstQueryValue(query, 'planId');
+    const userId = firstQueryValue(query, 'userId');
     const filtered = [...subscriptions]
       .filter(
         (item) =>
-          includesText([item.userName, item.userEmail, item.planName], search) &&
           (!status || item.status === status) &&
-          (!planCode || item.planCode === planCode),
+          (!planId || item.planId === planId) &&
+          (!userId || item.userId === userId),
       )
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return paginate(clone(filtered), query);
+  }
+
+  if (
+    root === 'admin' &&
+    second === 'subscriptions' &&
+    third === 'users' &&
+    fourth &&
+    segments.length === 4 &&
+    method === 'GET'
+  ) {
+    requireModerator();
+    return clone(
+      subscriptions
+        .filter((item) => item.userId === fourth)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    );
+  }
+
+  if (path === '/admin/subscriptions/activate' && method === 'POST') {
+    requireAdministrator();
+    const targetUserId = text(body, 'userId');
+    const planCode = text(body, 'planCode').toLowerCase();
+    const durationMonths = numberValue(body, 'durationMonths');
+    const reason = text(body, 'reason');
+    const user = users.find((item) => item.id === targetUserId);
+    if (!user) throw validation('userId', 'Пользователь не найден');
+    const plan = plans.find((item) => item.code === planCode && item.isActive);
+    if (!plan) throw validation('planCode', 'Тариф не найден или недоступен');
+    if (durationMonths !== null && (durationMonths < 1 || durationMonths > 120)) {
+      throw validation('durationMonths', 'Срок подписки: от 1 до 120 месяцев');
+    }
+    const nowDate = new Date();
+    const periodEnd = new Date(nowDate);
+    if (durationMonths !== null) periodEnd.setMonth(periodEnd.getMonth() + durationMonths);
+    else if (plan.billingPeriod === 'Year') periodEnd.setFullYear(periodEnd.getFullYear() + 1);
+    else periodEnd.setMonth(periodEnd.getMonth() + 1);
+    for (const existing of subscriptions) {
+      if (
+        existing.userId === targetUserId &&
+        (existing.status === 'Active' || existing.status === 'Pending')
+      ) {
+        existing.status = 'Cancelled';
+        existing.cancelledAt = nowDate.toISOString();
+      }
+    }
+    const subscription: AdminSubscriptionDto = {
+      id: newId(),
+      userId: targetUserId,
+      userDisplayName: `${user.firstName} ${user.lastName}`,
+      userEmail: user.email,
+      planId: plan.id,
+      planName: plan.name,
+      status: 'Active',
+      startedAt: nowDate.toISOString(),
+      currentPeriodStart: nowDate.toISOString(),
+      currentPeriodEnd: periodEnd.toISOString(),
+      cancelledAt: null,
+      autoRenew: true,
+      provider: 'Manual',
+      externalId: null,
+      createdAt: nowDate.toISOString(),
+    };
+    subscriptions.push(subscription);
+    pushAudit(
+      'subscription.admin_activate',
+      'Subscription',
+      subscription.id,
+      `${user.email} → ${plan.code}${reason ? `; ${reason}` : ''}`,
+    );
+    pushNotification({
+      type: 'SubscriptionChanged',
+      title: 'Подписка активирована',
+      message: `Администратор активировал тариф «${plan.name}».`,
+      userId: targetUserId,
+    });
+    return clone(subscription);
+  }
+
+  if (root === 'admin' && second === 'subscriptions' && third && fourth === 'pause' && method === 'POST') {
+    requireAdministrator();
+    const subscription = subscriptions.find((item) => item.id === third);
+    if (!subscription) throw notFound('Подписка не найдена');
+    if (subscription.status === 'Cancelled' || subscription.status === 'Expired') {
+      throw conflict('status', 'Нельзя приостановить отменённую или истёкшую подписку');
+    }
+    subscription.status = 'Suspended';
+    pushAudit('subscription.admin_pause', 'Subscription', subscription.id, text(body, 'reason'));
+    return clone(subscription);
+  }
+
+  if (root === 'admin' && second === 'subscriptions' && third && fourth === 'resume' && method === 'POST') {
+    requireAdministrator();
+    const subscription = subscriptions.find((item) => item.id === third);
+    if (!subscription) throw notFound('Подписка не найдена');
+    if (subscription.status !== 'Suspended') throw conflict('status', 'Подписка не приостановлена');
+    subscription.status = 'Active';
+    pushAudit('subscription.admin_resume', 'Subscription', subscription.id, '');
+    return clone(subscription);
+  }
+
+  if (root === 'admin' && second === 'subscriptions' && third && segments.length === 3 && method === 'DELETE') {
+    requireAdministrator();
+    const index = subscriptions.findIndex((item) => item.id === third);
+    if (index === -1) throw notFound('Подписка не найдена');
+    const [removed] = subscriptions.splice(index, 1);
+    pushAudit('subscription.admin_delete', 'Subscription', third, removed?.userEmail ?? '');
+    return undefined;
   }
 
   if (path === '/admin/plans' && method === 'GET') {
@@ -2085,7 +2208,9 @@ function route(request: MockRequest): unknown {
 export async function mockRequest<T>(request: MockRequest): Promise<T> {
   // Небольшая задержка делает состояния загрузки (skeleton) видимыми в демо.
   await new Promise((resolve) => setTimeout(resolve, 120));
-  return clone(route(request)) as T;
+  const result = route(request);
+  // 204-ответы (delete/logout) не имеют тела — clone(undefined) невозможен.
+  return (result === undefined ? undefined : clone(result)) as T;
 }
 
 /** Сброс состояния mock-базы (для тестов/повторной демонстрации). */

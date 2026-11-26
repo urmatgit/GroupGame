@@ -46,6 +46,11 @@ public static class NotificationLocalization
             ["en"] = new("Game tomorrow", "The game “{gameName}” starts in 24 hours."),
             ["ky"] = new("Эртең оюн", "«{gameName}» оюну 24 сааттан кийин башталат.")
         },
+        [NotificationType.Reminder12h] = new()
+        {
+            ["en"] = new("Game in 12 hours", "The game “{gameName}” starts in 12 hours."),
+            ["ky"] = new("Оюн 12 сааттан кийин", "«{gameName}» оюну 12 сааттан кийин башталат.")
+        },
         [NotificationType.Reminder3h] = new()
         {
             ["en"] = new("Game soon", "The game “{gameName}” starts in 3 hours."),

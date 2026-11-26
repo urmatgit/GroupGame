@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import { CreditCard, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '@/api/errors';
 import { adminApi, referenceApi } from '@/api/endpoints';
 import type {
+  AdminSubscriptionDto,
   BillingPeriod,
   CreatePlanRequest,
   Currency,
-  SubscriptionDto,
   SubscriptionPlanDto,
   SubscriptionStatus,
 } from '@/api/types';
+import { useAuth } from '@/auth/AuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
@@ -25,8 +26,10 @@ import { Skeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Tabs } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
+import { AdminSubscriptionActions } from '@/components/subscriptions/AdminSubscriptionActions';
+import { ActivateSubscriptionModal } from '@/components/subscriptions/ActivateSubscriptionModal';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { usePageTitle } from '@/hooks/useUi';
 import { formatDate, formatMoney } from '@/lib/format';
 import { subscriptionStatusTone } from '@/lib/status';
 
@@ -53,10 +56,17 @@ const EMPTY_PLAN: PlanFormState = {
   isActive: true,
 };
 
-const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ['Active', 'Trial', 'Cancelled', 'Expired'];
+const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
+  'Pending',
+  'Active',
+  'Suspended',
+  'Cancelled',
+  'Expired',
+];
 
 export function SubscriptionsPage() {
   usePageTitle(ru.pages.subscriptions.title);
+  const { isAdministrator } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -64,12 +74,11 @@ export function SubscriptionsPage() {
   const initialTab: TabId = searchParams.get('tab') === 'subscriptions' ? 'subscriptions' : 'plans';
   const [tab, setTab] = useState<TabId>(initialTab);
 
-  const [searchInput, setSearchInput] = useState('');
-  const debouncedSearch = useDebouncedValue(searchInput, 350);
   const [status, setStatus] = useState<SubscriptionStatus | ''>('');
-  const [planCode, setPlanCode] = useState('');
+  const [planId, setPlanId] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [activateOpen, setActivateOpen] = useState(false);
 
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [planForm, setPlanForm] = useState<PlanFormState>(EMPTY_PLAN);
@@ -86,12 +95,11 @@ export function SubscriptionsPage() {
   });
 
   const subscriptionsQuery = useQuery({
-    queryKey: ['admin', 'subscriptions', { search: debouncedSearch, status, planCode, page, pageSize }],
+    queryKey: ['admin', 'subscriptions', { status, planId, page, pageSize }],
     queryFn: () =>
       adminApi.subscriptions.list({
-        search: debouncedSearch,
         status: status || undefined,
-        planCode: planCode || undefined,
+        planId: planId || undefined,
         page,
         pageSize,
       }),
@@ -220,14 +228,16 @@ export function SubscriptionsPage() {
 
   const totalPlans = plansQuery.data?.length ?? 0;
 
-  const subscriptionColumns: Column<SubscriptionDto>[] = [
+  const planCodeById = new Map((plansQuery.data ?? []).map((plan) => [plan.id, plan.code]));
+
+  const subscriptionColumns: Column<AdminSubscriptionDto>[] = [
     {
       key: 'user',
       header: ru.pages.subscriptions.columnUser,
-      sortValue: (item) => item.userName,
+      sortValue: (item) => item.userDisplayName,
       render: (item) => (
         <div>
-          <div className="table__cell-main">{item.userName}</div>
+          <div className="table__cell-main">{item.userDisplayName}</div>
           <div className="table__cell-sub">{item.userEmail}</div>
         </div>
       ),
@@ -239,7 +249,7 @@ export function SubscriptionsPage() {
       render: (item) => (
         <div>
           <div className="table__cell-main">{item.planName}</div>
-          <div className="table__cell-sub mono">{item.planCode}</div>
+          <div className="table__cell-sub mono">{planCodeById.get(item.planId) ?? item.planId}</div>
         </div>
       ),
     },
@@ -259,11 +269,19 @@ export function SubscriptionsPage() {
       sortValue: (item) => item.startedAt,
       render: (item) => (
         <div>
-          <div>{formatDate(item.startedAt)}</div>
-          <div className="table__cell-sub">
-            {item.endsAt ? formatDate(item.endsAt) : ru.pages.subscriptions.noEndsAt}
-          </div>
+          <div>{formatDate(item.currentPeriodStart || item.startedAt)}</div>
+          <div className="table__cell-sub">→ {formatDate(item.currentPeriodEnd)}</div>
         </div>
+      ),
+    },
+    {
+      key: 'provider',
+      header: ru.pages.subscriptions.columnProvider,
+      sortValue: (item) => item.provider,
+      render: (item) => (
+        <Badge tone={item.provider === 'Simulated' ? 'info' : 'neutral'}>
+          {ru.statuses.paymentProvider[item.provider]}
+        </Badge>
       ),
     },
     {
@@ -276,14 +294,16 @@ export function SubscriptionsPage() {
         </Badge>
       ),
     },
-    {
-      key: 'price',
-      header: ru.pages.subscriptions.columnPrice,
-      sortValue: (item) => item.priceAmount,
-      align: 'right',
-      render: (item) => formatMoney(item.priceAmount, item.currency),
-    },
   ];
+
+  if (isAdministrator) {
+    subscriptionColumns.push({
+      key: 'actions',
+      header: ru.pages.subscriptions.subscriptionActions,
+      align: 'right',
+      render: (item) => <AdminSubscriptionActions subscription={item} compact />,
+    });
+  }
 
   return (
     <div className="stack">
@@ -306,6 +326,10 @@ export function SubscriptionsPage() {
             {tab === 'plans' ? (
               <Button variant="primary" icon={<Plus size={16} />} onClick={openCreatePlan}>
                 {ru.pages.subscriptions.addPlan}
+              </Button>
+            ) : isAdministrator ? (
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setActivateOpen(true)}>
+                {ru.pages.subscriptions.activateManually}
               </Button>
             ) : null}
           </>
@@ -437,35 +461,6 @@ export function SubscriptionsPage() {
       ) : (
         <>
           <div className="filters">
-            <div className="field filters__field filters__field--wide">
-              <label className="field__label" htmlFor="subscriptions-search">
-                {ru.common.search}
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Search
-                  size={17}
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    left: 12,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--muted-light)',
-                  }}
-                />
-                <input
-                  id="subscriptions-search"
-                  className="input"
-                  style={{ paddingLeft: 38 }}
-                  value={searchInput}
-                  onChange={(event) => {
-                    setSearchInput(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder={ru.pages.subscriptions.searchPlaceholder}
-                />
-              </div>
-            </div>
             <SelectField
               className="filters__field"
               label={ru.pages.subscriptions.filterStatus}
@@ -483,23 +478,23 @@ export function SubscriptionsPage() {
             <SelectField
               className="filters__field"
               label={ru.pages.subscriptions.filterPlan}
-              value={planCode}
+              value={planId}
               onChange={(event) => {
-                setPlanCode(event.target.value);
+                setPlanId(event.target.value);
                 setPage(1);
               }}
-              options={(plansQuery.data ?? []).map((plan) => ({ value: plan.code, label: plan.name }))}
+              options={(plansQuery.data ?? []).map((plan) => ({ value: plan.id, label: plan.name }))}
               placeholder={ru.common.all}
             />
             <div className="filters__actions">
               <Button
                 variant="ghost"
                 onClick={() => {
-                  setSearchInput('');
                   setStatus('');
-                  setPlanCode('');
+                  setPlanId('');
                   setPage(1);
                 }}
+                disabled={!status && !planId}
               >
                 {ru.common.resetFilters}
               </Button>
@@ -715,6 +710,7 @@ export function SubscriptionsPage() {
         onConfirm={() => deleteTarget && deletePlanMutation.mutate(deleteTarget.id)}
         onClose={() => setDeleteTarget(null)}
       />
+      <ActivateSubscriptionModal open={activateOpen} onClose={() => setActivateOpen(false)} />
     </div>
   );
 }

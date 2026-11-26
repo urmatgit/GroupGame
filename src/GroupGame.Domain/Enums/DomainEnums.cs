@@ -130,7 +130,10 @@ public enum SubscriptionStatus
     Pending = 0,
     Active = 1,
     Cancelled = 2,
-    Expired = 3
+    Expired = 3,
+
+    /// <summary>Приостановлена вручную администратором: права не действуют, период сохраняется.</summary>
+    Suspended = 4
 }
 
 public enum BillingPeriod
@@ -144,7 +147,10 @@ public enum PaymentProvider
     Manual = 0,
     GooglePlay = 1,
     Apple = 2,
-    Web = 3
+    Web = 3,
+
+    /// <summary>Встроенный симулятор оплаты (заменяется реальным провайдером через IPaymentGateway).</summary>
+    Simulated = 4
 }
 
 public enum NotificationType
@@ -169,7 +175,10 @@ public enum NotificationType
     ParticipantJoined = 15,
 
     /// <summary>Организатору: участник отменил участие (включая позднюю отмену).</summary>
-    ParticipantLeft = 16
+    ParticipantLeft = 16,
+
+    /// <summary>Участнику: игра начнётся примерно через 12 часов (задача напоминаний).</summary>
+    Reminder12h = 17
 }
 
 public enum NotificationChannel
