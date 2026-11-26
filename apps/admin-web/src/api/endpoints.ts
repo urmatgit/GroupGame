@@ -18,6 +18,7 @@ import type {
   GameHistoryEntryDto,
   GameParticipantsDto,
   GameStatus,
+  GeocodeResultDto,
   GameTemplateDto,
   NotificationDto,
   PagedResult,
@@ -807,6 +808,12 @@ export const referenceApi = {
   venues: (query?: { cityId?: string; search?: string }) =>
     request<VenueDto[]>('/venues', { query }),
   entitlements: () => request<EntitlementDto[]>('/entitlements'),
+};
+
+/** Карта: геокодирование адреса на сервере (браузеру не нужен доступ к Nominatim напрямую). */
+export const mapApi = {
+  geocode: (query: string) =>
+    request<{ items: GeocodeResultDto[] }>('/map/geocode', { query: { query } }),
 };
 
 export const notificationsApi = {

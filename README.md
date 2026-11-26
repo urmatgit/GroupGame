@@ -178,7 +178,8 @@ JWT access 15 минут + refresh 30 дней (в БД только хеш), п
 OpenStreetMap, которые проксирует backend (`/api/map/tiles/{z}/{x}/{y}`): браузеру/устройству не
 нужен прямой доступ в интернет, ответы кэшируются в памяти и на диске, при недоступности тайлов
 остаётся координатная сетка с меткой. Тайловый endpoint анонимный (картинки грузятся тегом `<img>`),
-но ограничен rate-limiter-политикой и кэшем.
+но ограничен rate-limiter-политикой и кэшем. Если у игры/площадки есть только адрес, точка находится
+серверным геокодированием (`/api/map/geocode`, Nominatim), и карта открывается сразу по адресу.
 
 **Игры.** Создание/редактирование/отмена, жизненный цикл `Draft → Open ⇄ Full → InProgress →
 Completed / Cancelled`, история изменений, уведомления участникам при существенных изменениях.
@@ -281,13 +282,14 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 |---|---|
 | Сборка решения (`dotnet build`, .NET 10) | 0 ошибок, 0 предупреждений |
 | HTTPS-only (`scripts/verify-https.mjs`) | HTTP-листенеры закрыты, API/веб/Expo-web только по HTTPS |
-| Карта площадок (`scripts/verify-map.mjs`) | выбор точки на карте, 28 тайлов через API, 0 ошибок консоли |
-| Unit-тесты backend (`tests/GroupGame.UnitTests`) | **365 / 365** зелёные |
-| Integration-тесты (`tests/GroupGame.IntegrationTests`, реальная PostgreSQL) | **225 / 225** зелёные |
+| Карта площадок (`scripts/verify-map.mjs`) | выбор точки, геокодирование адреса, карта в игре/админке |
+| Темы, город каталога, Premium-залы (`scripts/verify-theme.mjs`) | светлая/тёмная/системная тема, город из профиля, 403 для Free-залов |
+| Unit-тесты backend (`tests/GroupGame.UnitTests`) | **369 / 369** зелёные |
+| Integration-тесты (`tests/GroupGame.IntegrationTests`, реальная PostgreSQL) | **226 / 226** зелёные |
 | Сквозной smoke по живому API (`scripts/smoke.ps1`) | **19 / 19** шагов PASS |
-| Веб-приложение: `npm run build` + `npm test` | сборка OK, **96 / 96** тестов |
+| Веб-приложение: `npm run build` + `npm test` | сборка OK, **97 / 97** тестов |
 | Mobile: `npx tsc --noEmit` + `npm test` | типы без ошибок, **52 / 52** теста |
-| OpenAPI | 92 пути, снимок в `docs/openapi.json` |
+| OpenAPI | 93 пути, снимок в `docs/openapi.json` |
 | Схема БД | 2 миграции (`InitialCreate`, `AddPersonalVenues`), 31 таблица + `__EFMigrationsHistory` |
 | Проверено вживую | веб-кабинет игрока (каталог, запись/отмена, создание игры, профиль, подписка), админ-разделы, блокировки, жалобы, аудит |
 
@@ -391,6 +393,26 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 секция `Map` в `appsettings.json` (`TileUrlTemplate`, `MinZoom`/`MaxZoom`, `CacheDirectory`,
 `TimeoutSeconds`); для работы в корпоративной сети backend берёт `HTTPS_PROXY` из окружения
 (см. `scripts/run-api.ps1` / `.local/start-api.ps1`).
+### Темы оформления
+
+Тема выбирается в шапке (и на экране входа): **как в системе**, светлая или тёмная. Выбор хранится
+в браузере и применяется без перезагрузки; в режиме «как в системе» интерфейс следит за темой ОС.
+Тёмная тема — это те же CSS-переменные дизайн-системы (`data-theme` на `<html>`), поэтому она
+работает во всех разделах: кабинет игрока, админка, карта, таблицы и формы.
+
+![Тёмная тема](docs/screenshots/54-web-dark-catalog.png)
+
+![Светлая тема](docs/screenshots/55-web-light-catalog.png)
+
+### Premium-залы и город каталога
+
+- Личные залы организатора, как и создание игр, доступны только с подпиской **Premium**
+  (entitlement `CREATE_GAME`): Free-пользователь видит предложение оформить подписку, а сервер
+  отвечает `403 ENTITLEMENT_REQUIRED` на попытку создать зал.
+- Каталог игр по умолчанию фильтруется по городу из профиля пользователя («Показаны игры в вашем
+  городе: …»); город можно сменить фильтром или в профиле.
+
+![Premium-залы](docs/screenshots/56-web-venues-premium.png)
 
 ### Многоязычность
 

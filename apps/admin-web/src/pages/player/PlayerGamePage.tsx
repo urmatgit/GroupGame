@@ -279,7 +279,7 @@ export function PlayerGamePage() {
                     {game.venueName ?? ru.common.notSpecified}
                     {game.address ? <div className="text-sm muted">{game.address}</div> : null}
                     {game.cityName ? <div className="text-sm muted">{game.cityName}</div> : null}
-                    {game.latitude != null && game.longitude != null ? (
+                    {(game.latitude != null && game.longitude != null) || game.address ? (
                       <div>
                         <Button size="sm" variant="ghost" onClick={() => setMapOpen(true)} icon={<MapPin size={14} />}>
                           {ru.map.showOnMap}
@@ -604,13 +604,19 @@ export function PlayerGamePage() {
         />
       </Modal>
 
-      {game.latitude != null && game.longitude != null ? (
+      {(game.latitude != null && game.longitude != null) || game.address ? (
         <MapModal
           open={mapOpen}
           onClose={() => setMapOpen(false)}
           title={game.venueName ?? ru.map.showOnMap}
           subtitle={[game.address, game.cityName].filter(Boolean).join(', ') || null}
-          point={{ lat: game.latitude, lng: game.longitude }}
+          point={
+            game.latitude != null && game.longitude != null
+              ? { lat: game.latitude, lng: game.longitude }
+              : null
+          }
+          address={game.address}
+          cityName={game.cityName}
         />
       ) : null}
 

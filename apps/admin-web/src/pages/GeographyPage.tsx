@@ -208,6 +208,7 @@ export function GeographyPage() {
     return isValidLatLng(point) ? point : null;
   };
   const venueFormMapPoint = venueFormPoint();
+  const venueFormCityName = (citiesQuery.data ?? []).find((city) => city.id === venueForm.cityId)?.name ?? null;
 
   const submitCity = () => {
     if (!cityForm.name.trim()) {
@@ -341,7 +342,21 @@ export function GeographyPage() {
             />
           </div>
         ) : (
-          <span className="muted">—</span>
+          <div className="row-gap" style={{ gap: 6 }}>
+            <span className="muted">—</span>
+            {venue.address ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<MapPin size={14} />}
+                aria-label={`${ru.map.showOnMap}: ${venue.name}`}
+                onClick={() => {
+                  setVenueMapTarget(venue);
+                  setVenueMapOpen(true);
+                }}
+              />
+            ) : null}
+          </div>
         ),
     },
     {
@@ -680,6 +695,8 @@ export function GeographyPage() {
         open={venuePickerOpen}
         onClose={() => setVenuePickerOpen(false)}
         initial={venueFormMapPoint}
+        address={venueForm.address}
+        cityName={venueFormCityName}
         title={ru.map.pickTitle}
         onApply={(point) => {
           setVenueForm((form) => ({ ...form, latitude: point.lat.toFixed(6), longitude: point.lng.toFixed(6) }));
@@ -691,7 +708,8 @@ export function GeographyPage() {
         open={venueMapOpen}
         onClose={() => setVenueMapOpen(false)}
         title={venueMapTarget?.name ?? ru.map.showOnMap}
-        subtitle={[venueMapTarget?.cityName, venueMapTarget?.address].filter(Boolean).join(', ') || null}
+        address={venueMapTarget?.address}
+        cityName={venueMapTarget?.cityName}
         point={
           venueMapTarget?.latitude != null && venueMapTarget?.longitude != null
             ? { lat: venueMapTarget.latitude, lng: venueMapTarget.longitude }

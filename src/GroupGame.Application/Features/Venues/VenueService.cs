@@ -19,12 +19,15 @@ public sealed class VenueService
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly IEntitlementService _entitlements;
 
-    public VenueService(IAppDbContext db, ICurrentUser currentUser, IClock clock)
+    public VenueService(IAppDbContext db, ICurrentUser currentUser, IClock clock,
+        IEntitlementService entitlements)
     {
         _db = db;
         _currentUser = currentUser;
         _clock = clock;
+        _entitlements = entitlements;
     }
 
     /// <summary>GET /api/venues/my — только собственные активные площадки организатора.</summary>
@@ -45,6 +48,10 @@ public sealed class VenueService
     public async Task<VenueDto> CreateAsync(CreateOrganizerVenueRequest request, CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.RequireUserId();
+
+        // Личные залы, как и создание игр, доступны только Premium (entitlement CREATE_GAME).
+        await _entitlements.EnsureEntitlementAsync(userId, EntitlementCodes.CreateGame, cancellationToken);
+
         var city = await RequireCityAsync(request.CityId, cancellationToken);
         var name = VenueValidation.RequireName(request.Name);
         var address = VenueValidation.RequireAddress(request.Address);

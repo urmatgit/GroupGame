@@ -11,6 +11,9 @@ public sealed class MapOptions
     public string? CacheDirectory { get; set; }
     public int CacheSizeLimit { get; set; } = 2000;
     public int TimeoutSeconds { get; set; } = 15;
+    public string GeocodeUrlTemplate { get; set; } =
+        "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q={q}";
+    public int GeocodeCacheMinutes { get; set; } = 1440;
 }
 
 /// <summary>Чистая математика тайлов: валидация и построение URL. Покрыта unit-тестами.</summary>

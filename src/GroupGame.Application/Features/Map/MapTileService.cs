@@ -155,5 +155,6 @@ public sealed class MapModule : IDependencyModule
         });
 
         services.AddSingleton<MapTileService>();
+        services.AddSingleton<MapGeocodeService>();
     }
 }

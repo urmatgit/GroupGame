@@ -65,6 +65,9 @@
 
 ## Справочники
 
+> Личные залы (`POST/PUT /api/venues`) создаются только с entitlement `CREATE_GAME` (Premium): иначе `403 ENTITLEMENT_REQUIRED`. Площадки платформы (`OwnerUserId = null`) управляются администратором.
+
+
 | Метод | Путь | Описание |
 |---|---|---|
 | GET | `/api/sports` | активные виды спорта |
@@ -91,12 +94,14 @@
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
 | GET | `/api/map/tiles/{z}/{x}/{y}` | анонимный | PNG-тайл OpenStreetMap; `404`, если тайл вне диапазона `Map:MinZoom..MaxZoom` или внешняя сеть недоступна |
+| GET | `/api/map/geocode?query=…` | RequireUser | Геокодирование адреса через Nominatim: `{items:[{displayName,lat,lng}]}`; пустой список, если адрес не найден/внешняя сеть недоступна |
 
 Поведение:
 - тайлы кэшируются в памяти и на диске (`Map:CacheDirectory`, по умолчанию `map-cache`), браузеру отдаётся `Cache-Control: public,max-age=604800`;
 - запросы к OSM идут через `HTTPS_PROXY` из окружения, если он задан; при ошибке сети endpoint отвечает `404` — клиент показывает координатную сетку с меткой;
 - endpoint анонимный, т.к. изображения грузятся тегом `<img>` без `Authorization`; ограничен общей rate-limiting-политикой API;
-- координаты площадок хранятся в `Venue.Latitude/Longitude` (опционально) и отдаются в `VenueDto` и `GameDto` (`latitude`, `longitude`).
+- координаты площадок хранятся в `Venue.Latitude/Longitude` (опционально) и отдаются в `VenueDto` и `GameDto` (`latitude`, `longitude`);
+- если координат нет, но есть адрес, клиент запрашивает геокодирование и показывает точку на карте; результаты кэшируются (`Map:GeocodeCacheMinutes`).
 
 ## Игры
 

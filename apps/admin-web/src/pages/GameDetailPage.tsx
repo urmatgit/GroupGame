@@ -361,7 +361,7 @@ export function GameDetailPage() {
                   <Badge tone="neutral" dot>
                     <MapPin size={12} aria-hidden="true" /> {game.venueName}
                   </Badge>
-                  {game.latitude != null && game.longitude != null ? (
+                  {(game.latitude != null && game.longitude != null) || game.address ? (
                     <Button size="sm" variant="secondary" onClick={() => setMapOpen(true)}>
                       {ru.map.showOnMap}
                     </Button>
@@ -428,13 +428,19 @@ export function GameDetailPage() {
         </div>
       </Modal>
 
-      {game.latitude != null && game.longitude != null ? (
+      {(game.latitude != null && game.longitude != null) || game.address ? (
         <MapModal
           open={mapOpen}
           onClose={() => setMapOpen(false)}
           title={game.venueName ?? ru.map.showOnMap}
           subtitle={[game.address, game.cityName].filter(Boolean).join(', ') || null}
-          point={{ lat: game.latitude, lng: game.longitude }}
+          point={
+            game.latitude != null && game.longitude != null
+              ? { lat: game.latitude, lng: game.longitude }
+              : null
+          }
+          address={game.address}
+          cityName={game.cityName}
         />
       ) : null}
     </div>

@@ -62,6 +62,11 @@
 | `49-web-venue-map-modal.png` | Площадка на карте (модальное окно) |
 | `50-web-game-venue-map.png` | Карта площадки в карточке игры |
 | `51-web-admin-map-picker.png` | Админка: площадка на карте |
+| `52-web-map-by-address.png` | Точка на карте сразу находится по адресу |
+| `53-web-game-address-map.png` | Карта игры по адресу (без координат) |
+| `54-web-dark-catalog.png` | Тёмная тема каталога |
+| `55-web-light-catalog.png` | Светлая тема каталога |
+| `56-web-venues-premium.png` | Premium-предложение вместо создания зала (Free) |
 
 ## Мобильный клиент в браузере (Expo web)
 

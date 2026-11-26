@@ -40,6 +40,23 @@ public sealed class PersonalVenuesTests : GamesTestBase
         root.EnumerateArray().Any(item => item.Text("name") == name);
 
     [Fact]
+    public async Task CreateVenue_FreeUser_ReturnsEntitlementRequired()
+    {
+        // Личные залы доступны только Premium — та же проверка entitlement, что и создание игры.
+        var freePlayer = await PlayerAsync(2);
+        var catalog = await GetCatalogAsync();
+
+        using var response = await PostAsync("/api/venues", new
+        {
+            cityId = catalog.CityId,
+            name = $"Зал без Premium {Guid.NewGuid():N}",
+            address = "ул. Тестовая, 2"
+        }, freePlayer.AccessToken);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "ENTITLEMENT_REQUIRED");
+    }
+
+    [Fact]
     public async Task PersonalVenue_VisibleOnlyToOwner()
     {
         var organizer = await OrganizerAsync();

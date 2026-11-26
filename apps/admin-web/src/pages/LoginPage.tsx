@@ -5,6 +5,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, User
 import { MOCK_MODE } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
+import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { BootScreen } from '@/components/layout/BootScreen';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Field';
@@ -85,6 +86,7 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-language">
+        <ThemeSwitcher />
         <LanguageSwitcher />
       </div>
       <aside className="auth-page__aside">

@@ -2828,6 +2828,28 @@
                                                                                }
                                                              }
                                                  },
+                  "/api/map/geocode":  {
+                                           "get":  {
+                                                       "tags":  [
+                                                                    "Карта"
+                                                                ],
+                                                       "operationId":  "MapGeocode",
+                                                       "parameters":  [
+                                                                          {
+                                                                              "name":  "query",
+                                                                              "in":  "query",
+                                                                              "schema":  {
+                                                                                             "type":  "string"
+                                                                                         }
+                                                                          }
+                                                                      ],
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "description":  "OK"
+                                                                                 }
+                                                                     }
+                                                   }
+                                       },
                   "/api/admin/notifications":  {
                                                    "get":  {
                                                                "tags":  [

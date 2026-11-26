@@ -892,6 +892,7 @@
 .map__grid {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background-color: #e8eef7;
   background-image:
     linear-gradient(rgba(37, 99, 235, 0.1) 1px, transparent 1px),
@@ -903,6 +904,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
 }
 
 .map__tile {

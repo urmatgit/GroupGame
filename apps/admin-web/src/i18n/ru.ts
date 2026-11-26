@@ -359,7 +359,7 @@ export const ru = {
     users: {
       title: 'Пользователи',
       subtitle: 'Учётные записи, роли и статусы доступа',
-      searchPlaceholder: 'Имя, email или город',
+    searchPlaceholder: 'Имя, email или город',
       filterRole: 'Роль',
       filterStatus: 'Статус',
       columnUser: 'Пользователь',
@@ -427,7 +427,7 @@ export const ru = {
     games: {
       title: 'Игры',
       subtitle: 'Все игры платформы: статусы, заполненность и модерация',
-      searchPlaceholder: 'Название, организатор или площадка',
+    searchPlaceholder: 'Название, организатор или площадка',
       filterStatus: 'Статус',
       filterSport: 'Вид спорта',
       filterCity: 'Город',
@@ -488,7 +488,7 @@ export const ru = {
     templates: {
       title: 'Шаблоны игр',
       subtitle: 'Повторяющиеся игры организаторов: расписание, статус и генерация',
-      searchPlaceholder: 'Название, организатор или площадка',
+    searchPlaceholder: 'Название, организатор или площадка',
       filterStatus: 'Статус',
       filterSport: 'Вид спорта',
       columnTemplate: 'Шаблон',
@@ -518,7 +518,7 @@ export const ru = {
     complaints: {
       title: 'Жалобы',
       subtitle: 'Очередь модерации: рассмотрение и решения по жалобам',
-      searchPlaceholder: 'Участник, игра или текст жалобы',
+    searchPlaceholder: 'Участник, игра или текст жалобы',
       filterStatus: 'Статус',
       filterCategory: 'Категория',
       columnComplaint: 'Жалоба',
@@ -551,7 +551,7 @@ export const ru = {
     blacklist: {
       title: 'Блокировки',
       subtitle: 'Пользователи, ограниченные организаторами игр',
-      searchPlaceholder: 'Имя, email или причина',
+    searchPlaceholder: 'Имя, email или причина',
       filterState: 'Состояние',
       stateActive: 'Активные',
       stateExpired: 'Истёкшие',
@@ -600,7 +600,7 @@ export const ru = {
       planActive: 'Тариф активен',
       plansEmpty: 'Тарифов пока нет',
       subscriptionsTitle: 'Подписки пользователей',
-      searchPlaceholder: 'Пользователь или тариф',
+    searchPlaceholder: 'Пользователь или тариф',
       filterStatus: 'Статус',
       filterPlan: 'Тариф',
       columnUser: 'Пользователь',
@@ -705,7 +705,7 @@ export const ru = {
       subtitle: 'Журнал отправленных уведомлений и массовые рассылки',
       tabJournal: 'Журнал',
       tabBroadcast: 'Рассылка',
-      searchPlaceholder: 'Заголовок, текст или получатель',
+    searchPlaceholder: 'Заголовок, текст или получатель',
       filterType: 'Тип',
       columnType: 'Тип',
       columnTitle: 'Уведомление',
@@ -785,7 +785,7 @@ export const ru = {
     audit: {
       title: 'AuditLog',
       subtitle: 'Журнал действий администраторов и модераторов',
-      searchPlaceholder: 'Email, действие или описание',
+    searchPlaceholder: 'Email, действие или описание',
       filterAction: 'Действие',
       filterEntity: 'Сущность',
       columnDate: 'Дата и время',
@@ -814,7 +814,8 @@ export const ru = {
     catalog: {
       title: 'Каталог игр',
       subtitle: 'Найдите игру рядом с вами и запишитесь за пару кликов',
-      searchPlaceholder: 'Название игры, площадка, город…',
+    defaultCityHint: 'Показаны игры в вашем городе: {city}. Город меняется в профиле.',
+    searchPlaceholder: 'Название игры, площадка, город…',
       sport: 'Вид спорта',
       city: 'Город',
       dateFrom: 'Дата с',
@@ -971,6 +972,9 @@ export const ru = {
       title: 'Мои площадки',
       subtitle: 'Личные залы: видны только вам и доступны при создании игры',
       create: 'Добавить зал',
+    premiumRequiredTitle: 'Личные залы — в Premium',
+    premiumRequiredText: 'Добавлять собственные залы, как и создавать игры, могут только пользователи с подпиской Premium.',
+    premiumRequiredCta: 'Оформить Premium',
       edit: 'Изменить',
       delete: 'Удалить',
       save: 'Сохранить',
@@ -1035,6 +1039,12 @@ export const ru = {
       perPlayer: 'за игрока',
     },
   },
+  theme: {
+    title: 'Тема оформления',
+    system: 'Как в системе',
+    light: 'Светлая',
+    dark: 'Тёмная',
+  },
   map: {
     showOnMap: 'Показать на карте',
     pickOnMap: 'Указать на карте',
@@ -1048,6 +1058,8 @@ export const ru = {
     zoomOut: 'Отдалить',
     resetView: 'Сбросить вид',
     map: 'Карта',
+    searchingAddress: 'Ищем адрес на карте…',
+    addressNotFound: 'Не удалось найти адрес на карте — укажите точку вручную',
   },
 
   errors: {

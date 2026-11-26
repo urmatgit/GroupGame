@@ -27,7 +27,8 @@ export function CatalogPage() {
 
   const page = Number(params.get('page') ?? 1) || 1;
   const sportId = params.get('sportId') ?? '';
-  const cityId = params.get('cityId') ?? '';
+  // По умолчанию показываем игры города из профиля пользователя (если город не выбран в фильтре).
+  const cityId = params.has('cityId') ? params.get('cityId') ?? '' : user?.cityId ?? '';
   const dateFrom = params.get('dateFrom') ?? '';
   const dateTo = params.get('dateTo') ?? '';
   const freeOnly = params.get('freeOnly') === 'true';
@@ -143,6 +144,11 @@ export function CatalogPage() {
               />
             </div>
           </div>
+          {!params.has('cityId') && user?.cityName ? (
+            <p className="text-sm muted player-catalog__city-hint">
+              {ru.player.catalog.defaultCityHint.replace('{city}', user.cityName)}
+            </p>
+          ) : null}
         </CardBody>
       </Card>
 

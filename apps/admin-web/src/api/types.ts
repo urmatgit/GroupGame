@@ -102,6 +102,12 @@ export interface CityDto {
   venuesCount?: number;
 }
 
+export interface GeocodeResultDto {
+  displayName: string;
+  lat: number;
+  lng: number;
+}
+
 export interface VenueDto {
   id: string;
   cityId: string;

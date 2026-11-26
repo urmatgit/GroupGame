@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiError } from '@/api/errors';
 import { playerApi, referenceApi } from '@/api/endpoints';
@@ -7,7 +8,7 @@ import type { VenueDto } from '@/api/types';
 import { usePageTitle } from '@/hooks/useUi';
 import { ru } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SelectField, TextField } from '@/components/ui/Field';
@@ -48,6 +49,15 @@ export function MyVenuesPage() {
 
   const venuesQuery = useQuery({ queryKey: ['player', 'my-venues'], queryFn: playerApi.venues.mine });
   const citiesQuery = useQuery({ queryKey: ['reference', 'cities'], queryFn: referenceApi.cities });
+
+  // Личные залы — привилегия Premium, как и создание игр (entitlement CREATE_GAME).
+  const subscriptionQuery = useQuery({
+    queryKey: ['player', 'subscription'],
+    queryFn: playerApi.subscriptions.me,
+  });
+  const hasPremium = (subscriptionQuery.data?.entitlements ?? []).some(
+    (item) => item.code === 'CREATE_GAME',
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<VenueDto | null>(null);
@@ -138,6 +148,7 @@ export function MyVenuesPage() {
     return isValidLatLng(point) ? point : null;
   };
   const draftMapPoint = draftPoint();
+  const draftCityName = cities.find((city) => city.id === draft.cityId)?.name ?? null;
 
   return (
     <>
@@ -145,11 +156,31 @@ export function MyVenuesPage() {
         title={ru.player.venues.title}
         subtitle={ru.player.venues.subtitle}
         actions={
-          <Button variant="primary" onClick={openCreate}>
-            {ru.player.venues.create}
-          </Button>
+          hasPremium ? (
+            <Button variant="primary" onClick={openCreate}>
+              {ru.player.venues.create}
+            </Button>
+          ) : (
+            <Link to="/play/subscription" className={buttonClassName({ variant: 'secondary' })}>
+              {ru.player.venues.premiumRequiredCta}
+            </Link>
+          )
         }
       />
+
+      {!hasPremium && !subscriptionQuery.isLoading ? (
+        <Card>
+          <CardHeader title={ru.player.venues.premiumRequiredTitle} />
+          <CardBody>
+            <p className="text-sm muted">{ru.player.venues.premiumRequiredText}</p>
+            <div style={{ marginTop: 12 }}>
+              <Link to="/play/subscription" className={buttonClassName({ variant: 'primary' })}>
+                {ru.player.venues.premiumRequiredCta}
+              </Link>
+            </div>
+          </CardBody>
+        </Card>
+      ) : null}
 
       {venuesQuery.isLoading ? (
         <PageSkeleton />
@@ -160,9 +191,11 @@ export function MyVenuesPage() {
           title={ru.player.venues.empty}
           text={ru.player.venues.emptyHint}
           action={
-            <Button variant="primary" onClick={openCreate}>
-              {ru.player.venues.create}
-            </Button>
+            hasPremium ? (
+              <Button variant="primary" onClick={openCreate}>
+                {ru.player.venues.create}
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -198,7 +231,7 @@ export function MyVenuesPage() {
                   </div>
                 ) : null}
                 <div className="venue-card__actions">
-                  {venue.latitude != null && venue.longitude != null ? (
+                  {venue.latitude != null && venue.longitude != null || venue.address ? (
                     <Button variant="ghost" size="sm" onClick={() => setMapVenue(venue)}>
                       {ru.map.showOnMap}
                     </Button>
@@ -294,6 +327,8 @@ export function MyVenuesPage() {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         initial={draftMapPoint}
+        address={draft.address}
+        cityName={draftCityName}
         title={ru.map.pickTitle}
         onApply={(point) => {
           setDraft((current) => ({
@@ -315,6 +350,8 @@ export function MyVenuesPage() {
             ? { lat: mapVenue.latitude, lng: mapVenue.longitude }
             : null
         }
+        address={mapVenue?.address}
+        cityName={mapVenue?.cityName}
       />
     </>
   );

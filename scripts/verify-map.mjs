@@ -69,11 +69,12 @@ async function apiToken() {
 }
 
 async function clickMapCenter(scope, targetPage) {
-  const map = scope.locator('[data-testid="map-view"]').first();
+  const map = scope.locator('[data-testid="map-view"]').last();
   await map.waitFor({ state: 'visible', timeout: 15000 });
   const box = await map.boundingBox();
   if (!box) throw new Error('Карта не имеет размеров');
-  await (targetPage ?? page).locator('[data-testid="map-view"]').first().click({ position: { x: Math.round(box.width * 0.61), y: Math.round(box.height * 0.42) } });
+  const target = targetPage ?? page;
+  await target.mouse.click(box.x + box.width * 0.61, box.y + box.height * 0.42);
 }
 
 async function step(name, fn) {
@@ -183,7 +184,7 @@ try {
     const map = picker.locator('[data-testid="map-view"]').first();
     const box = await map.boundingBox();
     if (!box) throw new Error('Карта админки не имеет размеров');
-    await map.click({ position: { x: Math.round(box.width * 0.35), y: Math.round(box.height * 0.55) } });
+    await adminPage.mouse.click(box.x + box.width * 0.35, box.y + box.height * 0.55);
     await picker.getByRole('button', { name: 'Применить' }).click();
     await adminPage.waitForTimeout(400);
     const latitude = await modal.locator('input[type="number"]').first().inputValue();
@@ -193,6 +194,63 @@ try {
     await adminPage.screenshot({ path: join(shotDir, '51-web-admin-map-picker.png') });
     await modal.getByRole('button', { name: 'Отмена' }).click();
     await adminContext.close();
+  });
+
+  await step('карта по адресу: точка сразу находится при выборе на карте', async () => {
+    await page.goto(`${BASE}/play/venues`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Добавить зал' }).first().click();
+    const modal = page.locator('.modal, [role="dialog"]').last();
+    await modal.getByLabel(/^Название зала/).fill(`Адрес-зал ${Date.now() % 100000}`);
+    await modal.getByLabel(/^Адрес/).fill('Москва, Красная площадь');
+    await modal.getByRole('button', { name: 'Указать на карте' }).click();
+    const picker = page.locator('.modal, [role="dialog"]').last();
+    // Адрес геокодируется на сервере: метка появляется сама, без клика по карте.
+    await picker.locator('.map__marker').waitFor({ state: 'visible', timeout: 25000 });
+    const apply = picker.getByRole('button', { name: 'Применить' });
+    if (await apply.isDisabled()) throw new Error('Точка по адресу не подставилась');
+    await page.screenshot({ path: join(shotDir, '52-web-map-by-address.png') });
+    await picker.getByRole('button', { name: 'Отмена' }).first().click();
+    await modal.getByRole('button', { name: 'Отмена' }).first().click();
+  });
+
+  await step('карточка игры с адресом без координат показывает карту', async () => {
+    const token = await apiToken();
+    const sports = await (await fetch(`${API}/api/sports`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const cities = await (await fetch(`${API}/api/cities`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    const city = cities.find((item) => item.name === 'Москва') ?? cities[0];
+    const create = await fetch(`${API}/api/games`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        name: `Адрес-игра ${Date.now() % 100000}`,
+        sportId: sports[0].id,
+        cityId: city.id,
+        customAddress: 'Москва, Красная площадь',
+        startDateTimeUtc: new Date(Date.now() + 50 * 24 * 3600 * 1000).toISOString(),
+        durationMinutes: 120,
+        maxPlayers: 6,
+        priceAmount: 0,
+        currency: 'RUB',
+        visibility: 'Public',
+      }),
+    });
+    if (create.status !== 201) throw new Error(`Не удалось создать игру с адресом: ${create.status}`);
+    const game = await create.json();
+    report.addressGame = game.name;
+
+    await page.goto(`${BASE}/play/games/${game.id}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Показать на карте' }).first().click();
+    const modal = page.locator('.modal, [role="dialog"]').last();
+    await modal.locator('.map__marker').waitFor({ state: 'visible', timeout: 25000 });
+    await page.screenshot({ path: join(shotDir, '53-web-game-address-map.png') });
+    await modal.getByRole('button', { name: 'Закрыть' }).first().click();
+
+    // Очистка: отменяем созданную игру.
+    await fetch(`${API}/api/games/${game.id}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ reason: 'E2E проверка карты' }),
+    });
   });
 
   await step('очистка: удалить созданный зал', async () => {

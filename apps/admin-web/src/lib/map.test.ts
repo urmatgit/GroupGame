@@ -3,6 +3,7 @@ import {
   MAX_LATITUDE,
   clampLatitude,
   clampZoom,
+  composeGeocodeQuery,
   formatCoordinates,
   isValidLatLng,
   lngLatToTile,
@@ -13,6 +14,7 @@ import {
   tilesForViewport,
   worldToLngLat,
 } from './map';
+
 
 describe('математика карты', () => {
   it('проекция Web Mercator обратима', () => {
@@ -69,6 +71,13 @@ describe('математика карты', () => {
 
     const rightOfCenter = pickLatLng(center, 14, 640, 160, 640, 320);
     expect(rightOfCenter.lng).toBeGreaterThan(center.lng);
+  });
+
+  it('собирает запрос геокодирования без дубля города', () => {
+    expect(composeGeocodeQuery('Красная площадь, 1', 'Москва')).toBe('Красная площадь, 1, Москва');
+    expect(composeGeocodeQuery('Москва, Красная площадь', 'Москва')).toBe('Москва, Красная площадь');
+    expect(composeGeocodeQuery('  Красная площадь  ', null)).toBe('Красная площадь');
+    expect(composeGeocodeQuery('', 'Москва')).toBe('');
   });
 
   it('форматирует координаты', () => {

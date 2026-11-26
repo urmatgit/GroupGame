@@ -76,7 +76,8 @@ node scripts\verify-mobile-web.mjs  # мобильный клиент в бра�
 
 # уведомления: колокольчик/экран уведомлений открывает карточку связанной игры
 node scripts\verify-notification-deeplink.mjs   # веб, :5173
-node scripts\verify-map.mjs                    # карта площадок: выбор точки, тайлы через API, карточка игры
+node scripts\verify-map.mjs                    # карта: выбор точки, геокодирование адреса, карточка игры
+node scripts\verify-theme.mjs                  # темы light/dark/system, город каталога из профиля, Premium-залы
 node scripts\verify-https.mjs                  # HTTPS-only: закрытые http-листенеры, вход по https, CORS
 node scripts\verify-venues.mjs                 # личные залы, запрет двойного бронирования, редактирование игры
 node scripts\verify-i18n.mjs                   # переключение ru/ky/en в вебе (вход, админка, кабинет)`r`nnode scripts\verify-https.mjs                  # HTTPS-only: http-листенеры закрыты, вход по https, CORS для https-origin

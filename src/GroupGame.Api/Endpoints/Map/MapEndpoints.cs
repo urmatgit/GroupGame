@@ -4,8 +4,8 @@ using GroupGame.Application.Features.Map;
 namespace GroupGame.Api.Endpoints.Map;
 
 /// <summary>
-/// Серверный прокси тайлов карты (OpenStreetMap). Клиенты запрашивают PNG у нашего API,
-/// поэтому им не нужен прямой доступ в интернет; ответы кэшируются в памяти и на диске.
+/// Карта площадок: серверный прокси тайлов OpenStreetMap и геокодирование адресов (Nominatim).
+/// Клиенты запрашивают картинки/координаты у нашего API, поэтому им не нужен прямой доступ в интернет.
 /// </summary>
 public sealed class MapTileEndpoints : IEndpointGroup
 {
@@ -26,5 +26,16 @@ public sealed class MapTileEndpoints : IEndpointGroup
                 return Results.File(bytes, "image/png");
             })
             .WithName("MapTile");
+
+        // Геокодирование адреса: показывает точку площадки на карте, когда координат ещё нет,
+        // и подставляет локацию по адресу при открытии выбора точки на карте.
+        map.MapGet("/geocode", async (string? query, MapGeocodeService geocode,
+                CancellationToken cancellationToken) =>
+            {
+                var items = await geocode.SearchAsync(query ?? string.Empty, cancellationToken);
+                return Results.Ok(new { items });
+            })
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("MapGeocode");
     }
 }

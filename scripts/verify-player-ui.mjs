@@ -242,10 +242,10 @@ try {
         return;
       }
       await nameField.fill(`Веб-игра ${Date.now() % 100000}`);
-      const date = new Date(Date.now() + 45 * 24 * 3600 * 1000);
+      const date = new Date(Date.now() + (40 + (Date.now() % 40)) * 24 * 3600 * 1000);
       const dateKey = date.toISOString().slice(0, 10);
       await premiumPage.locator('input[type="date"]').first().fill(dateKey);
-      await premiumPage.locator('input[type="time"]').first().fill('05:15');
+  await premiumPage.locator('input[type="time"]').first().fill(`${String(4 + (Date.now() % 12)).padStart(2, '0')}:15`);
       const citySelect = premiumPage.locator('main').getByLabel(/^Город/);
       if (await citySelect.count()) await citySelect.selectOption({ index: 1 });
       await premiumPage.waitForTimeout(900);

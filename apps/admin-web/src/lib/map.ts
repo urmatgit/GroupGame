@@ -129,6 +129,18 @@ export function formatCoordinates(point: LatLng): string {
   return `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
 }
 
+/**
+ * Собирает запрос для геокодирования: адрес + город, но без дубля города,
+ * если он уже указан в адресе (Nominatim не любит «Москва, Красная площадь, Москва»).
+ */
+export function composeGeocodeQuery(address: string, cityName?: string | null): string {
+  const value = address.trim();
+  if (!value) return '';
+  const city = cityName?.trim();
+  if (!city) return value;
+  if (value.toLocaleLowerCase('ru').includes(city.toLocaleLowerCase('ru'))) return value;
+  return `${value}, ${city}`;
+}
 export function isValidLatLng(point: LatLng | null | undefined): point is LatLng {
   return Boolean(
     point &&

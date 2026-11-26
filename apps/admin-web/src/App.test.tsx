@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from '@/App';
 import { AuthProvider } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ru } from '@/i18n';
 
 function renderApp(path: string) {
@@ -16,7 +17,9 @@ function renderApp(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <AuthProvider>
           <ToastProvider>
-            <App />
+            <ThemeProvider>
+              <App />
+            </ThemeProvider>
           </ToastProvider>
         </AuthProvider>
       </MemoryRouter>
