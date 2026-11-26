@@ -89,8 +89,8 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
                 $"Подписка «{plan.Name}»"), cancellationToken);
         if (payment.Status == PaymentResultStatus.Failed)
         {
-            throw new AppException(ErrorCodes.Conflict,
-                payment.FailureReason ?? "Платёж отклонён платёжным провайдером.", 402);
+            throw new AppException(ErrorCodes.PaymentUnavailable,
+                payment.FailureReason ?? "Онлайн-оплата недоступна.", 503);
         }
 
         var provider = string.Equals(payment.ProviderName, PaymentGatewayNames.Simulated,

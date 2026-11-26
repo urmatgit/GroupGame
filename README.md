@@ -58,10 +58,18 @@ PFX из `.local\certs` в «Доверенные корневые центры 
 
 ### 1. База данных
 
-Рабочее окружение этой машины — локальная служба PostgreSQL 14 на `localhost:5432`:
-база приложения `GroupeGameBase`, база интеграционных тестов `GroupeGame_test`
-(параметры уже прописаны в `src/GroupGame.Api/appsettings*.json`, `scripts/_env.ps1`
-и в `tests/GroupGame.IntegrationTests/Harness/TestDatabase.cs`).
+Рабочее окружение этой машины — локальная служба PostgreSQL 14 на `localhost:5432`.
+Базы данных зависят от режима запуска API (см. [Режимы запуска](#режимы-запуска-development--test--production)):
+
+| Режим | База данных | Симулятор оплаты | Демо-данные |
+|---|---|---|---|
+| Development | `GroupeGameBaseTest` | да (демо-оплата) | да |
+| Test | `GroupeGameBaseTest` | да (демо-оплата) | да |
+| Production | `GroupeGameBase` | **нет** (`Payments:Provider=Disabled`) | нет (только справочники + админ из `Seed:*`) |
+
+Отдельная база `GroupeGame_test` используется **только** интеграционными тестами xUnit
+(`tests/GroupGame.IntegrationTests/Harness/TestDatabase.cs`), чтобы прогоны не затрагивали данные
+dev/test-режима.
 
 **Вариант A — уже установленный PostgreSQL (текущая конфигурация):**
 
@@ -87,12 +95,41 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
 ```
 
 Строка подключения читается из `ConnectionStrings__Default` (переменная окружения имеет приоритет
-над `appsettings*.json`); шаблон — `.env.example`. Миграции применяются автоматически при старте
-в Development (`Database:AutoMigrate=true`).
+над `appsettings*.json`); шаблон — `.env.example`.
 
-> Локальные dev-параметры БД лежат в `appsettings.Development.json` (только для этой машины).
-> Для staging/production строка подключения и `Jwt__SigningKey` задаются переменными окружения
-> или secret manager — в репозиторий они не попадают.
+> Локальные dev-параметры БД лежат в `appsettings.Development.json` / `appsettings.Test.json`
+> (только для этой машины). Для production строка подключения, `Jwt__SigningKey` и
+> `Seed__AdminEmail`/`Seed__AdminPassword` задаются переменными окружения — в репозиторий они не попадают.
+
+### 1.1 Режимы запуска (Development / Test / Production)
+
+Три режима задаются переменной `ASPNETCORE_ENVIRONMENT` (скрипт `run-api.ps1 -Mode`):
+
+| Режим | `ASPNETCORE_ENVIRONMENT` | База | Симулятор оплаты | Демо-данные | Миграции |
+|---|---|---|---|---|---|
+| Разработка | `Development` | `GroupeGameBaseTest` | да | да | авто при старте |
+| Тестовый | `Test` | `GroupeGameBaseTest` | да | да | авто при старте |
+| Рабочий | `Production` | `GroupeGameBase` | **запрещён** | нет | только вручную (`-Migrate`) |
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Development  # разработка
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Test         # тестовый стенд
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Production   # рабочий режим
+```
+
+Правила режимов:
+
+- **Production не запускает симулятор оплаты**: `appsettings.Production.json` задаёт
+  `Payments:Provider=Disabled`; checkout возвращает `503 PAYMENT_UNAVAILABLE`, подписку активирует
+  администратор вручную. Если в Production явно указать `Payments:Provider=Simulated`, API
+  **не стартует** (fail fast) — защита от случайного включения демо-оплаты.
+- **Production использует только `GroupeGameBase`**, Development/Test — только `GroupeGameBaseTest`.
+- В Production демо-пользователи/игры не создаются: сидируются только роли, права, тарифы и
+  администратор из `Seed__AdminEmail` / `Seed__AdminPassword` (если заданы).
+- Production-секреты (`ConnectionStrings__Default`, `Jwt__SigningKey`, `Seed__*`) — только через
+  переменные окружения. `run-api.ps1 -Mode Production` для локальной проверки использует
+  fallback на локальные креды и печатает предупреждение.
+- Интеграционные тесты xUnit работают с отдельной базой `GroupeGame_test` и режим запуска не меняют.
 
 ### 2. Backend
 
@@ -103,14 +140,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 # миграции (обычно применяются автоматически при старте в Development)
 dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api
 
-# запуск API
+# запуск API в нужном режиме
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\certs.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Development
+# powershell ... scripts\run-api.ps1 -Mode Test
+# powershell ... scripts\run-api.ps1 -Mode Production -Migrate
 ```
 
 API: <https://127.0.0.1:5443>, интерактивная документация — <https://127.0.0.1:5443/scalar>,
 OpenAPI — <https://127.0.0.1:5443/openapi/v1.json>, health — `/health` и `/health/ready`.
-В Development база автоматически мигрируется и наполняется демо-данными.
+Скрипт сам создаёт нужную базу при первом запуске, печатает режим/базу/состояние оплаты.
+В Development и Test база автоматически мигрируется и наполняется демо-данными; в Production
+демо-данные не создаются, миграции — только с `-Migrate` (или `dotnet ef database update`).
 
 ### 3. Веб-панель администратора
 

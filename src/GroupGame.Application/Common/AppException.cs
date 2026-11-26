@@ -38,6 +38,7 @@ public static class ErrorCodes
     public const string VenueTimeConflict = "VENUE_TIME_CONFLICT";
     public const string VenueInUse = "VENUE_IN_USE";
     public const string EntitlementRequired = "ENTITLEMENT_REQUIRED";
+    public const string PaymentUnavailable = "PAYMENT_UNAVAILABLE";
     public const string AccountNotActive = "ACCOUNT_NOT_ACTIVE";
     public const string RateLimited = "RATE_LIMITED";
     public const string Internal = "INTERNAL";

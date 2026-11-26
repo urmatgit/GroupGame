@@ -169,8 +169,11 @@ sequenceDiagram
 * Идемпотентность: запись на игру, генерация экземпляров, платёжные callback.
 * Health checks: `/health` (liveness), `/health/ready` (PostgreSQL).
 * Логи: Serilog, структурированные, с `TraceId`; без секретов и PII.
-* Конфигурация: Development / Staging / Production, секреты только через переменные окружения
-  (`.env.example` без значений; `.local/proxy.env` не коммитится).
+* Конфигурация: три режима запуска — `Development`, `Test`, `Production`
+  (`scripts/run-api.ps1 -Mode`). Development/Test используют `GroupeGameBaseTest` и демо-оплату,
+  Production — только `GroupeGameBase`, без демо-данных и без симулятора оплаты
+  (`Payments:Provider=Disabled`; `Simulated` в Production запрещён на старте). Секреты только через
+  переменные окружения (`.env.example` без значений; `.local/proxy.env` не коммитится).
 * Резервное копирование PostgreSQL: `pg_dump`/WAL-архив, регулярная проверка восстановления.
 * CI (`.github/workflows/ci.yml`): restore → build → unit-тесты → запуск PostgreSQL-сервиса →
   integration-тесты → сборка frontend → `dotnet ef migrations has-pending-model-changes`.

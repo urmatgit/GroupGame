@@ -69,7 +69,7 @@ app.MapHealthChecks("/health/ready");
 
 app.MapEndpointGroups(typeof(Program).Assembly);
 
-await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration, app.Logger);
+await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration, app.Logger, app.Environment);
 
 app.Run();
 

@@ -66,8 +66,10 @@ public sealed class SimulateSubscriptionPaymentCommandHandler
         if (!string.Equals(_paymentGateway.ProviderName, PaymentGatewayNames.Simulated,
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw AppExceptions.Conflict(
-                "Симулятор оплаты доступен только в демо-режиме; используйте реальный платёжный сервис.");
+            throw new AppException(ErrorCodes.PaymentUnavailable,
+                "Симулятор оплаты доступен только в режимах Development и Test. " +
+                "В Production оплата выполняется через реальный платёжный сервис, " +
+                "а подписку активирует администратор.", 503);
         }
 
         var now = _clock.UtcNow;

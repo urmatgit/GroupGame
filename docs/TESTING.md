@@ -48,7 +48,7 @@
 # подготовка БД (один раз)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
 
-# все тесты
+# все тесты (используют отдельную базу GroupeGame_test, а не GroupeGameBaseTest режимов запуска)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1
 
 # только unit / только integration

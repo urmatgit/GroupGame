@@ -75,4 +75,12 @@ public interface ITransaction : IAsyncDisposable
 public interface IDependencyModule
 {
     void Register(IServiceCollection services, IConfiguration configuration);
+
+    /// <summary>
+    /// Same as <see cref="Register"/> plus the host environment name
+    /// (Development / Test / Production). Modules that behave differently per mode override this
+    /// overload; the default keeps backward compatibility.
+    /// </summary>
+    void Register(IServiceCollection services, IConfiguration configuration, string environmentName) =>
+        Register(services, configuration);
 }

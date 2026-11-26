@@ -8,6 +8,7 @@ namespace GroupGame.Application.Features.Payments;
 /// Встроенный симулятор внешнего платёжного сервиса: создаёт платёж в статусе <c>Pending</c>,
 /// который пользователь «оплачивает» на странице-симуляторе. После симуляции оплаты подписка
 /// переходит в <c>PendingApproval</c> и активируется только после подтверждения администратором.
+/// Доступен только в режимах Development и Test — в Production запрещён.
 /// </summary>
 public sealed class SimulatedPaymentGateway : IPaymentGateway
 {
@@ -28,27 +29,35 @@ public sealed class SimulatedPaymentGateway : IPaymentGateway
 }
 
 /// <summary>
-/// Подключает выбранный платёжный провайдер по ключу конфигурации <c>Payments:Provider</c>.
+/// Подключает платёжный провайдер по ключу <c>Payments:Provider</c> с учётом режима запуска:
+/// <list type="bullet">
+/// <item>Development/Test — по умолчанию <c>Simulated</c> (демо-оплата);</item>
+/// <item>Production — по умолчанию <c>Disabled</c>; <c>Simulated</c> запрещён (fail fast на старте).</item>
+/// </list>
 /// Чтобы подключить реальный сервис: добавьте реализацию <see cref="IPaymentGateway"/> и ветку
-/// регистрации здесь — обработчики подписок и вебхук при этом не меняются.
+/// регистрации в <see cref="PaymentGatewayResolver"/> — обработчики подписок не меняются.
 /// </summary>
 public sealed class PaymentsModule : IDependencyModule
 {
-    public void Register(IServiceCollection services, IConfiguration configuration)
+    public void Register(IServiceCollection services, IConfiguration configuration) =>
+        Register(services, configuration, DetectEnvironment(configuration));
+
+    public void Register(IServiceCollection services, IConfiguration configuration, string environmentName)
     {
         services.Configure<PaymentOptions>(configuration.GetSection(PaymentOptions.SectionName));
 
+        var isProduction = string.Equals(environmentName, "Production", StringComparison.OrdinalIgnoreCase);
         var provider = configuration[$"{PaymentOptions.SectionName}:Provider"];
-        if (string.IsNullOrWhiteSpace(provider) ||
-            string.Equals(provider, SimulatedPaymentGateway.ProviderCode, StringComparison.OrdinalIgnoreCase))
-        {
-            services.AddScoped<IPaymentGateway, SimulatedPaymentGateway>();
-            return;
-        }
+        var gateway = PaymentGatewayResolver.Create(provider, isProduction);
 
-        throw new InvalidOperationException(
-            $"Платёжный провайдер «{provider}» не зарегистрирован. Доступен только " +
-            $"«{SimulatedPaymentGateway.ProviderCode}»; для реального провайдера добавьте " +
-            "реализацию IPaymentGateway и зарегистрируйте её в PaymentsModule.");
+        services.AddSingleton(gateway);
+        services.AddSingleton<IPaymentGateway>(gateway);
     }
+
+    private static string DetectEnvironment(IConfiguration configuration) =>
+        configuration["ASPNETCORE_ENVIRONMENT"]
+        ?? configuration["DOTNET_ENVIRONMENT"]
+        ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+        ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+        ?? "Production";
 }

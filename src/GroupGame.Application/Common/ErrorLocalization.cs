@@ -83,6 +83,11 @@ public static class ErrorLocalization
             ["en"] = "Too many requests. Please try again later.",
             ["ky"] = "Сурамдар өтө көп. Кийинчерээк кайталап көрүңүз."
         },
+        [ErrorCodes.PaymentUnavailable] = new()
+        {
+            ["en"] = "Online payment is not available. Contact support or ask an administrator to activate the subscription.",
+            ["ky"] = "Онлайн төлөм жеткиликтүү эмес. Колдоо кызматына кайрылыңыз же администраторго жазылууну активдештирүүнү сураныңыз."
+        },
         [ErrorCodes.Internal] = new()
         {
             ["en"] = "Internal server error.",

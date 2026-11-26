@@ -52,7 +52,7 @@ public static class ServiceRegistration
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
         });
 
-        RegisterModules(services, configuration);
+        RegisterModules(services, configuration, environment.EnvironmentName);
         AddAuthenticationAndAuthorization(services, configuration, environment);
         // HTTPS-only: порт задаётся конфигурацией (Https:Port), по умолчанию 5443.
         services.AddHttpsRedirection(options =>
@@ -69,7 +69,8 @@ public static class ServiceRegistration
     }
 
     /// <summary>Runs every <see cref="IDependencyModule"/> found in the application assemblies.</summary>
-    private static void RegisterModules(IServiceCollection services, IConfiguration configuration)
+    private static void RegisterModules(IServiceCollection services, IConfiguration configuration,
+        string environmentName)
     {
         var moduleType = typeof(IDependencyModule);
         var modules = ModuleAssemblies
@@ -82,7 +83,7 @@ public static class ServiceRegistration
 
         foreach (var module in modules)
         {
-            module.Register(services, configuration);
+            module.Register(services, configuration, environmentName);
         }
     }
 
