@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarClock, MapPin, PencilLine, Star, Users } from 'lucide-react';
@@ -56,7 +56,7 @@ export function PlayerGamePage() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, AttendanceMarkPayload['status']>>({});
   const [ratingsOpen, setRatingsOpen] = useState(false);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoPreviewIndex, setPhotoPreviewIndex] = useState<number | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [ratingComment, setRatingComment] = useState('');
 
@@ -83,6 +83,24 @@ export function PlayerGamePage() {
     enabled: Boolean(game) && game?.status === 'Completed',
     retry: false,
   });
+
+  const photos = game?.photos ?? [];
+  const previewPhoto = photoPreviewIndex === null ? null : photos[photoPreviewIndex] ?? null;
+
+  useEffect(() => {
+    if (photoPreviewIndex === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPhotoPreviewIndex(null);
+      if (event.key === 'ArrowLeft' && photos.length > 1) {
+        setPhotoPreviewIndex((current) => (current === null ? null : (current - 1 + photos.length) % photos.length));
+      }
+      if (event.key === 'ArrowRight' && photos.length > 1) {
+        setPhotoPreviewIndex((current) => (current === null ? null : (current + 1) % photos.length));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [photoPreviewIndex, photos.length]);
 
   const uploadPhotoMutation = useMutation({
     mutationFn: async (files: File[]) => {
@@ -315,12 +333,12 @@ export function PlayerGamePage() {
 
       {(game.photos ?? []).length > 0 ? (
         <div className="game-gallery" aria-label={ru.player.game.coverPhoto}>
-          {(game.photos ?? []).map((photo) => (
+          {(game.photos ?? []).map((photo, index) => (
             <div key={photo.id} className={`game-gallery__item${photo.isCover ? ' game-gallery__item--cover' : ''}`}>
               <button
                 type="button"
                 className="game-gallery__image-button"
-                onClick={() => setPhotoPreview(resolveMediaUrl(photo.url))}
+                onClick={() => setPhotoPreviewIndex(index)}
                 aria-label={ru.player.game.openPhoto}
               >
                 <img src={resolveMediaUrl(photo.url) ?? undefined} alt={game.venueName ?? game.name} loading="lazy" />
@@ -343,12 +361,49 @@ export function PlayerGamePage() {
         </div>
       ) : null}
 
-      {photoPreview ? (
-        <div className="image-fullscreen" role="dialog" aria-modal="true" onClick={() => setPhotoPreview(null)}>
-          <button type="button" className="image-fullscreen__close" onClick={() => setPhotoPreview(null)} aria-label={ru.common.close}>
+      {previewPhoto ? (
+        <div className="image-fullscreen" role="dialog" aria-modal="true" onClick={() => setPhotoPreviewIndex(null)}>
+          <button type="button" className="image-fullscreen__close" onClick={() => setPhotoPreviewIndex(null)} aria-label={ru.common.close}>
             ×
           </button>
-          <img src={photoPreview} alt={game.venueName ?? game.name} />
+          {photos.length > 1 ? (
+            <>
+              <button
+                type="button"
+                className="image-fullscreen__nav image-fullscreen__nav--prev"
+                aria-label={ru.player.game.previousPhoto}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setPhotoPreviewIndex((current) =>
+                    current === null ? null : (current - 1 + photos.length) % photos.length,
+                  );
+                }}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="image-fullscreen__nav image-fullscreen__nav--next"
+                aria-label={ru.player.game.nextPhoto}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setPhotoPreviewIndex((current) =>
+                    current === null ? null : (current + 1) % photos.length,
+                  );
+                }}
+              >
+                ›
+              </button>
+            </>
+          ) : null}
+          <img
+            src={resolveMediaUrl(previewPhoto.url) ?? undefined}
+            alt={game.venueName ?? game.name}
+            onClick={(event) => event.stopPropagation()}
+          />
+          <span className="image-fullscreen__counter">
+            {(photoPreviewIndex ?? 0) + 1} / {photos.length}
+          </span>
         </div>
       ) : null}
 

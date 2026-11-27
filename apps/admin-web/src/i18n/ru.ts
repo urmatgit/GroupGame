@@ -940,6 +940,8 @@ export const ru = {
       openPhoto: 'Открыть фото на весь экран',
       coverLabel: 'Обложка',
       makeCover: 'Сделать обложкой',
+      previousPhoto: 'Предыдущее фото',
+      nextPhoto: 'Следующее фото',
       formatLabel: 'Формат',
       participantLevel: 'Уровень',
       participantReliability: 'Надёжность',

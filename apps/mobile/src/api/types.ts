@@ -218,6 +218,8 @@ export type MyParticipationDto = {
 
 export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup';
 
+export type GamePhotoDto = { id: string; url: string; isCover: boolean };
+
 export type GameDto = {
   id: string;
   name: string;
@@ -247,6 +249,7 @@ export type GameDto = {
   rules?: string | null;
   format?: GameFormat;
   coverImageUrl?: string | null;
+  photos?: GamePhotoDto[];
   visibility?: GameVisibility;
   status: GameStatus;
   organizer?: OrganizerDto;

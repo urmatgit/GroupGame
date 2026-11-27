@@ -823,6 +823,8 @@ export const ky: Record<string, string> = {
   'player.game.openPhoto': 'Сүрөттү толук экранда ачуу',
   'player.game.coverLabel': 'Обложка',
   'player.game.makeCover': 'Обложка кылуу',
+  'player.game.previousPhoto': 'Мурунку сүрөт',
+  'player.game.nextPhoto': 'Кийинки сүрөт',
   'player.game.formatLabel': 'Формат',
   'player.game.participantLevel': 'Деңгээл',
   'player.game.participantReliability': 'Ишенимдүүлүк',

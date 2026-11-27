@@ -823,6 +823,8 @@ export const en: Record<string, string> = {
   'player.game.openPhoto': 'Open photo full screen',
   'player.game.coverLabel': 'Cover',
   'player.game.makeCover': 'Set as cover',
+  'player.game.previousPhoto': 'Previous photo',
+  'player.game.nextPhoto': 'Next photo',
   'player.game.formatLabel': 'Format',
   'player.game.participantLevel': 'Level',
   'player.game.participantReliability': 'Reliability',

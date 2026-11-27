@@ -571,6 +571,10 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 
 ![Полноэкранный просмотр фото](docs/screenshots/60-web-game-gallery-fullscreen.png)
 
+![Мобильная галерея фото площадки](docs/screenshots/61-mobile-game-gallery.png)
+
+![Полноэкранный просмотр со стрелками на мобильном](docs/screenshots/62-mobile-game-gallery-fullscreen.png)
+
 ### Каталог игр на карте
 
 ![Вкладка «На карте» — игры из результата поиска на карте площадок](docs/screenshots/51-web-catalog-map-tab.png)

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronLeft,
   ChevronRight,
   Clock,
   MapPin,
@@ -13,7 +14,9 @@ import {
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
+  Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -42,6 +45,7 @@ import { useGame, useGameParticipants } from '@/hooks/queries';
 import { useJoinGame, useLeaveGame } from '@/hooks/mutations';
 import { strings } from '@/i18n';
 import { formatDateTime, formatDuration, formatGameWhen, formatMoney } from '@/lib/datetime';
+import { resolveMediaUrl } from '@/lib/media';
 import { describeError } from '@/lib/errors';
 import {
   canRateGame,
@@ -76,6 +80,7 @@ export default function GameDetailsScreen() {
   const [leaveReason, setLeaveReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [joinResult, setJoinResult] = useState<ParticipationDto | null>(null);
+  const [photoIndex, setPhotoIndex] = useState<number | null>(null);
 
   const game = gameQuery.data;
   const participants = participantsQuery.data;
@@ -134,6 +139,7 @@ export default function GameDetailsScreen() {
   const organizer = game.organizer;
   const hoursLeft = getHoursLeftLabel(game, now);
   const venueLabel = game.venueName ?? game.address ?? strings.game.venueNotSet;
+  const photos = game.photos ?? [];
 
   const openMap = (): void => {
     if (typeof game.latitude === 'number' && typeof game.longitude === 'number') {
@@ -257,6 +263,31 @@ export default function GameDetailsScreen() {
             {game.levelName ? <Badge label={game.levelName} tone="neutral" /> : null}
             <Badge label={getVisibilityLabel(game.visibility)} tone="neutral" />
           </View>
+
+          {photos.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.gallery}
+            >
+              {photos.map((photo, index) => (
+                <Pressable
+                  key={photo.id}
+                  onPress={() => setPhotoIndex(index)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={strings.game.openPhoto}
+                  style={styles.galleryItem}
+                >
+                  <Image
+                    source={{ uri: resolveMediaUrl(photo.url) ?? '' }}
+                    style={styles.galleryImage}
+                    resizeMode="cover"
+                  />
+                  {photo.isCover ? <Badge label={strings.game.coverLabel} tone="primary" /> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
 
           {action.kind === 'none' && action.helper ? (
             <Notice
@@ -609,6 +640,65 @@ export default function GameDetailsScreen() {
       >
         <Notice tone="success" message={strings.join.leftSuccess} />
       </BottomSheet>
+
+      <Modal
+        visible={photoIndex !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoIndex(null)}
+      >
+        <View style={styles.viewer}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPhotoIndex(null)} />
+          {photoIndex !== null && photos[photoIndex] ? (
+            <Image
+              source={{ uri: resolveMediaUrl(photos[photoIndex].url) ?? '' }}
+              style={styles.viewerImage}
+              resizeMode="contain"
+            />
+          ) : null}
+          <Pressable
+            onPress={() => setPhotoIndex(null)}
+            accessibilityRole="button"
+            accessibilityLabel={strings.common.close}
+            style={styles.viewerClose}
+          >
+            <AppText variant="h3" color={colors.white}>×</AppText>
+          </Pressable>
+          {photos.length > 1 ? (
+            <>
+              <Pressable
+                onPress={() =>
+                  setPhotoIndex((current) =>
+                    current === null ? null : (current - 1 + photos.length) % photos.length,
+                  )
+                }
+                accessibilityRole="button"
+                accessibilityLabel={strings.game.previousPhoto}
+                style={[styles.viewerNav, styles.viewerNavLeft]}
+              >
+                <ChevronLeft size={34} color={colors.white} strokeWidth={2.4} />
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  setPhotoIndex((current) =>
+                    current === null ? null : (current + 1) % photos.length,
+                  )
+                }
+                accessibilityRole="button"
+                accessibilityLabel={strings.game.nextPhoto}
+                style={[styles.viewerNav, styles.viewerNavRight]}
+              >
+                <ChevronRight size={34} color={colors.white} strokeWidth={2.4} />
+              </Pressable>
+            </>
+          ) : null}
+          <View style={styles.viewerCounter}>
+            <AppText variant="caption" color={colors.white}>
+              {(photoIndex ?? 0) + 1} / {photos.length}
+            </AppText>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -674,6 +764,71 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
+  },
+  gallery: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  galleryItem: {
+    width: 240,
+    height: 150,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  galleryImage: {
+    width: 240,
+    height: 150,
+  },
+  viewer: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 6, 23, 0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  viewerImage: {
+    width: '100%',
+    height: '82%',
+    borderRadius: radius.lg,
+  },
+  viewerClose: {
+    position: 'absolute',
+    top: 48,
+    right: 20,
+    zIndex: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+  },
+  viewerNav: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -32,
+    zIndex: 10,
+    width: 56,
+    height: 74,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+  },
+  viewerNavLeft: { left: 12 },
+  viewerNavRight: { right: 12 },
+  viewerCounter: {
+    position: 'absolute',
+    bottom: 32,
+    zIndex: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   organizerCard: {
     gap: spacing.sm,
