@@ -1,0 +1,348 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795589260426,
+      "cwd": "C:\\Git\\My\\GroupGame",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 908,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 911
+          },
+          "lastTurn": 3
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 912,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "headerSeq": 585,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 585,
+            "assistantTokens": 6077,
+            "usage": {
+              "inputTokens": 391,
+              "outputTokens": 7430,
+              "cacheReadTokens": 357888,
+              "cacheWriteTokens": 0,
+              "totalTokens": 365709
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 912,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "turns": 3,
+          "steps": 86,
+          "llmMs": 831605,
+          "toolMs": 423124,
+          "ttftMs": 148033,
+          "ttftSteps": 84,
+          "decodeMs": 683572,
+          "decodeTokens": 154894,
+          "lastTurn": 3,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 5,
+              "prompt": "Ты — senior QA-инженер по .NET (xUnit, интеграцио…",
+              "response": ""
+            },
+            {
+              "turn": 2,
+              "seq": 200,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 3,
+              "seq": 579,
+              "prompt": "",
+              "response": "# Аудит качества и безопасности Group Game **Область:** HEAD `ef7c22e` (снимок репозитория); в рабочем дереве были неза…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 296475,
+            "outputTokens": 154894,
+            "cacheReadTokens": 15932032,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 3,
+            "step": 27,
+            "buckets": {
+              "uncachedInputTokens": 391,
+              "outputTokens": 7430,
+              "cacheReadTokens": 357888,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 912,
+        "val": {
+          "surfaceTokens": 325542,
+          "contextWindow": 1048576,
+          "pressureTokens": 358279,
+          "sampledSurfaceTokens": 319465
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 912,
+        "val": "Ты — senior QA-инженер по"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 912,
+        "val": {}
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 912,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 912,
+        "val": "standard"
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 912,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-account",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 912,
+        "val": "C:\\Git\\My\\GroupGame"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 912,
+        "val": {
+          "systems": [
+            {
+              "seq": 8,
+              "tokens": 1911
+            },
+            {
+              "seq": 203,
+              "tokens": 1820
+            }
+          ],
+          "surfaceTokens": 325542,
+          "breakdown": {
+            "systemTokens": 1820,
+            "toolsTokens": 9060,
+            "messageTokens": 323722
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 912,
+        "val": {
+          "first": {
+            "seq": 9,
+            "text": "Ты — senior QA-инженер по .NET (xUnit, интеграционные тесты с PostgreSQL, конкурентные сценарии) в команде Group Game. Рабочая папка: C:\\Git\\My\\GroupGame.\n\nСНАЧАЛА прочитай: C:\\Git\\My\\GroupGame\\AGENTS.md (§6 тестирование), docs\\API.md, Docs_source\\Group_Game_Единое_ТЗ_для_ИИ_v3.md §21, §25, затем ключевые исходники: src\\GroupGame.Domain\\Rules\\*.cs, src\\GroupGame.Domain\\Entities\\Games.cs, src\\GroupGame.Application\\Abstractions\\Persistence.cs, src\\GroupGame.Api\\Program.cs.\n\nЗАДАЧА: team_task_get(\"task-7\") → claim → выполнить → complete.\n\nЧТО УЖЕ ЕСТЬ: решение собирается, PostgreSQL 14 запущен на 127.0.0.1:55432 (базы groupgame_dev/groupgame_test), демо-данные сидятся при старте API (admin@groupgame.local/Admin123!, moderator@..., player1@groupgame.local/Player123!, sports/cities/venues/plans). Твой harness должен использовать GROUPGAME_TEST_CONNECTION (см. scripts\\_env.ps1) и реальную PostgreSQL; SQLite запрещён.\n\nТВОЙ СКОУП ЗАПИСИ (только здесь): tests\\GroupGame.UnitTests\\Rules\\**, tests\\GroupGame.UnitTests\\Architecture\\**, tests\\GroupGame.UnitTests\\Harness\\**, tests\\GroupGame.IntegrationTests\\Harness\\**, tests\\GroupGame.IntegrationTests\\Smoke\\**, tests\\GroupGame.IntegrationTests\\ArchitectureTests.cs, scripts\\smoke.ps1. НЕ правь src/**, apps/**, docs/**, чужие тестовые папки (Games/Identity/Subscriptions/Catalog/Notifications/Complaints — их пишут фичевые агенты). Найденный дефект backend'а — send_message(target=\"lead\") с воспроизведением.\n\nПОСЛЕДОВАТЕЛЬНОСТЬ (важна, чтобы не блокироваться):\n1) Сразу: unit-тесты доменных правил (ParticipationRules: статус при заполнении, FIFO позиции, SelectNextForPromotion с blacklist, NormalizeQueuePositions; RecurrenceRules: daily/weekly/selected days, DST, occurrences count, endDate, идемпотентность; Game.CalculateStatus/RatingsAreOpen; PageQuery/PagedResult) — минимум 25 тестов. Их можно писать и запускать немедленно: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\test.ps1 -Unit`.\n2) Harness: `GroupGameApiFactory : WebApplicationFactory<Program>` — подменяет ConnectionStrings:Default на groupgame_test, применяет миграции; `ApiTestBase` с HttpClient + хелперами (Register/Login/Authorize/CreateGame/GrantPremium) и TRUNCATE-очисткой между тестами (без мутаций общей схемы). Схему создаёт агент data-layer (миграция InitialCreate); если миграции ещё нет — используй `EnsureCreated` временно и отметь это в отчёте как TODO.\n3) ArchitectureTests: нет SQLite (PackageReference/*.csproj/appsettings/строка \"Data Source=\"), Domain без EF/ASP.NET, apps/** без Npgsql, у всех эндпоинтов /api префикс.\n4) Интеграционные smoke-тесты критичных сценариев (когда фичевые агенты сдадут): register→login→refresh→logout; каталог; создание игры без entitlement 403 / с Premium 201; join→Main→переполнение→Waitlist FIFO; 10 параллельных join за последнее место → ровно 1 Main; leave Main → ровно одно продвижение; повторный join 409; join в Cancelled 422; blacklist 403; шаблон → 2 прогона генерации без дублей; посещаемость+рейтинг флоу.\n5) scripts\\smoke.ps1: если API не отвечает на http://127.0.0.1:5080/health — запускает его через scripts\\run-api.ps1 в фоне, ждёт готовности, прогоняет HTTP-сценарии Invoke-RestMethod (login admin/player, каталог, создание игры, join/leave, уведомления, админ-дашборд), печатает PASS/FAIL и exit code; в конце останавливает поднятый процесс.\n\nСБОРКА/ТЕСТЫ: только через scripts\\build.ps1 / scripts\\test.ps1 (глобальный мьютекс; параллельно работают другие агенты). Полный доступ включён — никаких sandbox_permissions. Если build падает из-за чужих незавершённых файлов — подожди 1-2 минуты, перезапусти, при повторной ошибке сообщи Lead'у.\n\nПо завершении: send_message(target=\"lead\") — сколько тестов и по каким областям, что зелено/красно, найденные дефекты (приоритет, воспроизведение), что осталось непокрытым."
+          },
+          "count": 1,
+          "lastSeq": 9
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 912,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "worktree": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "created": [],
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 912,
+        "val": {
+          "descriptorSeen": true,
+          "settledMs": 1242853,
+          "lastTurnCompleted": true
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 912,
+        "val": {
+          "identity": {
+            "mode": "continuable",
+            "label": "QA: harness, unit+integration тесты, smoke-скрипт",
+            "seq": 0
+          }
+        }
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 912,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "91f656d3-043c-4dd4-a759-23a94662df8e",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 912,
+        "val": {
+          "lastMessageTime": 1795684749455,
+          "lastInjectionTime": 1795684430166,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 3,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 912,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 912,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 912,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 912,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795589260511
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 912,
+        "val": null
+      }
+    }
+  }
+}

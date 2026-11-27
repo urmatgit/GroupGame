@@ -1,0 +1,347 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1791184599302,
+      "cwd": "C:\\Git\\Karavay_LK",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "title": {
+        "ver": 1,
+        "seq": 215,
+        "val": "Анализируй проект, и д"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 215,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "Анализируй проект, и дай отценки"
+          },
+          "count": 9,
+          "lastSeq": 196
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 215,
+        "val": {}
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 215,
+        "val": "workspace-write"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 215,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 0,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "last": null
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 215,
+        "val": {
+          "surfaceTokens": 5524,
+          "contextWindow": 1000000
+        }
+      },
+      "contextBreakdown": {
+        "ver": 5,
+        "seq": 215,
+        "val": {
+          "nodes": [
+            {
+              "seq": 7,
+              "heuristicTokens": 1494,
+              "system": true
+            },
+            {
+              "seq": 8,
+              "heuristicTokens": 16,
+              "system": false
+            },
+            {
+              "seq": 9,
+              "heuristicTokens": 1279,
+              "system": false
+            },
+            {
+              "seq": 10,
+              "heuristicTokens": 123,
+              "system": false
+            },
+            {
+              "seq": 11,
+              "heuristicTokens": 556,
+              "system": false
+            },
+            {
+              "seq": 24,
+              "heuristicTokens": 9,
+              "system": false
+            },
+            {
+              "seq": 49,
+              "heuristicTokens": 16,
+              "system": false
+            },
+            {
+              "seq": 73,
+              "heuristicTokens": 16,
+              "system": false
+            },
+            {
+              "seq": 97,
+              "heuristicTokens": 9,
+              "system": false
+            },
+            {
+              "seq": 122,
+              "heuristicTokens": 9,
+              "system": false
+            },
+            {
+              "seq": 123,
+              "heuristicTokens": 1968,
+              "system": false
+            },
+            {
+              "seq": 148,
+              "heuristicTokens": 10,
+              "system": false
+            },
+            {
+              "seq": 172,
+              "heuristicTokens": 9,
+              "system": false
+            },
+            {
+              "seq": 196,
+              "heuristicTokens": 10,
+              "system": false
+            }
+          ],
+          "breakdown": {
+            "systemTokens": 1494,
+            "toolsTokens": 5619,
+            "messageTokens": 4030
+          }
+        }
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 195,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 214
+          },
+          "lastTurn": 9
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 215,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 215,
+        "val": {
+          "turns": 9,
+          "steps": 9,
+          "llmMs": 0,
+          "toolMs": 0,
+          "ttftMs": 0,
+          "ttftSteps": 0,
+          "decodeMs": 0,
+          "decodeTokens": 0,
+          "lastTurn": 9,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "Анализируй проект, и дай отценки",
+              "response": ""
+            },
+            {
+              "turn": 2,
+              "seq": 21,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 3,
+              "seq": 46,
+              "prompt": "Анализируй проект, и дай отценки",
+              "response": ""
+            },
+            {
+              "turn": 4,
+              "seq": 70,
+              "prompt": "Анализируй проект, и дай отценки",
+              "response": ""
+            },
+            {
+              "turn": 5,
+              "seq": 94,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 6,
+              "seq": 119,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 7,
+              "seq": 145,
+              "prompt": "teaet",
+              "response": ""
+            },
+            {
+              "turn": 8,
+              "seq": 169,
+              "prompt": "gdsa",
+              "response": ""
+            },
+            {
+              "turn": 9,
+              "seq": 193,
+              "prompt": "fasdfa",
+              "response": ""
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 215,
+        "val": "standard"
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "subagentCatalog": {
+        "ver": 3,
+        "seq": 215,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 215,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 215,
+        "val": {}
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": true
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 215,
+        "val": null
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 215,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 215,
+        "val": null
+      },
+      "modelSelection": {
+        "ver": 2,
+        "seq": 215,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 215,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1793013222769
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 215,
+        "val": null
+      }
+    }
+  }
+}

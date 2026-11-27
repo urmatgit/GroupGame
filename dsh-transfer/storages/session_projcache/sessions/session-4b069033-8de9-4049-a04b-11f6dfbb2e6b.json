@@ -1,0 +1,266 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1791186556995,
+      "cwd": "C:\\Git\\Karavay_LK",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "title": {
+        "ver": 1,
+        "seq": 65,
+        "val": "test"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 65,
+        "val": {
+          "first": {
+            "seq": 9,
+            "text": "test"
+          },
+          "count": 2,
+          "lastSeq": 41
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 65,
+        "val": {}
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 65,
+        "val": "workspace-write"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 65,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 0,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "last": null
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 65,
+        "val": {
+          "surfaceTokens": 6403,
+          "contextWindow": 1048576
+        }
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 65,
+        "val": {
+          "systems": [
+            {
+              "seq": 8,
+              "tokens": 1494
+            },
+            {
+              "seq": 40,
+              "tokens": 1459
+            }
+          ],
+          "surfaceTokens": 6403,
+          "breakdown": {
+            "systemTokens": 1459,
+            "toolsTokens": 7364,
+            "messageTokens": 4944
+          }
+        }
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 39,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 64
+          },
+          "lastTurn": 2
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 65,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 65,
+        "val": {
+          "turns": 2,
+          "steps": 2,
+          "llmMs": 0,
+          "toolMs": 0,
+          "ttftMs": 0,
+          "ttftSteps": 0,
+          "decodeMs": 0,
+          "decodeTokens": 0,
+          "lastTurn": 2,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 5,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 2,
+              "seq": 37,
+              "prompt": "еуыеф",
+              "response": ""
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 65,
+        "val": "standard"
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": true
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 65,
+        "val": "C:\\Git\\Karavay_LK"
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 65,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 65,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 65,
+        "val": {}
+      },
+      "timeContext": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "lastMessageTime": 1793616345602,
+          "lastInjectionTime": 1793616345602,
+          "lastTurnInjectionTime": null
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 65,
+        "val": null
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 65,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 65,
+        "val": null
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 65,
+        "val": {
+          "source": "The DeepSeek Harness implementation checkout is at C:\\Users\\erkimbaev\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\app.asar\\dsh\\. The checkout location and current working directory are separate values and may differ; never infer the working directory from this path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend DSH itself.",
+          "web": "You are interacting with the user through the DeepSeek Harness Web GUI at http://127.0.0.1:19387. When the user refers to \"this page\", \"this GUI\", or \"this app\" without naming another target, they mean this GUI. The browser provides no implicit DOM, route, or screenshot context. The client-plugin HMR receiver is active, but client-plugin changes reload without a refresh only while `pnpm run dev:web` is also running from this same checkout to rebuild their bundles; verify that watcher before promising automatic updates. Every other change — the apps/web shell and plain packages — requires rebuilding the affected Web artifacts and verifying this existing URL after a page refresh. Starting another server does not update this GUI. The apps/web Vite entry builds the shell but is not a standalone application because only dsh web injects window.__DSH_BOOT__. Do not start a replacement server unless the user asks; if one is needed, use a managed background job and verify its exact URL."
+        }
+      },
+      "modelSelection": {
+        "ver": 2,
+        "seq": 65,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 65,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1793616345600
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 65,
+        "val": null
+      }
+    }
+  }
+}

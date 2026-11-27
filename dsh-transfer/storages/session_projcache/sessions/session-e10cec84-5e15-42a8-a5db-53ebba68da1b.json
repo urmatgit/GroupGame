@@ -1,0 +1,1033 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795587713637,
+      "cwd": "C:\\Git\\My\\GroupGame",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 21681,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 21684
+          },
+          "lastTurn": 82
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 21685,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "headerSeq": 21523,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 21523,
+            "assistantTokens": 3768,
+            "usage": {
+              "inputTokens": 297,
+              "outputTokens": 4225,
+              "cacheReadTokens": 214272,
+              "cacheWriteTokens": 0,
+              "totalTokens": 218794
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 21685,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "turns": 82,
+          "steps": 2787,
+          "llmMs": 13694149,
+          "toolMs": 28366646,
+          "ttftMs": 5796703,
+          "ttftSteps": 2745,
+          "decodeMs": 7895174,
+          "decodeTokens": 1856009,
+          "lastTurn": 82,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "@Docs\\Group_Game_Единое_ТЗ_для_ИИ_v3.md ты архите…",
+              "response": "Все 7 агентов работают. Пока пишу архитектурную документацию и инфраструктурные файлы."
+            },
+            {
+              "turn": 2,
+              "seq": 1232,
+              "prompt": "corparate proxy http://erkimbaev:Arsenchick87@pro…",
+              "response": ""
+            },
+            {
+              "turn": 3,
+              "seq": 1246,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 4,
+              "seq": 1254,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 5,
+              "seq": 1266,
+              "prompt": "\"ConnectionString\": \"Host=localhost;Username=post…",
+              "response": ""
+            },
+            {
+              "turn": 6,
+              "seq": 1283,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 7,
+              "seq": 1299,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 8,
+              "seq": 1328,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 9,
+              "seq": 1342,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 10,
+              "seq": 1358,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 11,
+              "seq": 1370,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 12,
+              "seq": 1379,
+              "prompt": "продалжаем",
+              "response": ""
+            },
+            {
+              "turn": 13,
+              "seq": 1394,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 14,
+              "seq": 1407,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 15,
+              "seq": 1421,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 16,
+              "seq": 1434,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 17,
+              "seq": 1445,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 18,
+              "seq": 1454,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 19,
+              "seq": 1468,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 20,
+              "seq": 1482,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 21,
+              "seq": 1496,
+              "prompt": "продолжаем по тз",
+              "response": ""
+            },
+            {
+              "turn": 22,
+              "seq": 1524,
+              "prompt": "продолжаем",
+              "response": ""
+            },
+            {
+              "turn": 23,
+              "seq": 1537,
+              "prompt": "продольжаем",
+              "response": ""
+            },
+            {
+              "turn": 24,
+              "seq": 1550,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 25,
+              "seq": 1566,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 26,
+              "seq": 1579,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 27,
+              "seq": 1592,
+              "prompt": "Продолжаем",
+              "response": "API запустился, 86 эндпоинтов зарегистрировано. Проверяю ключевые сценарии вживую."
+            },
+            {
+              "turn": 28,
+              "seq": 2228,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 29,
+              "seq": 2238,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 30,
+              "seq": 2248,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 31,
+              "seq": 2259,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 32,
+              "seq": 2269,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 33,
+              "seq": 2277,
+              "prompt": "продолжаем",
+              "response": "Готово — программа по ТЗ v3.0 реализована, протестирована и закоммичена. ## Что сделано **Три приложения в одном репози…"
+            },
+            {
+              "turn": 34,
+              "seq": 4333,
+              "prompt": "Администратор admin@groupgame.local / Admin123! Н…",
+              "response": "Причина найдена и исправлена. Ошибка была не в бэкенде, а в конфигурации админ-панели. ## Что было Dev-сервер был запущ…"
+            },
+            {
+              "turn": 35,
+              "seq": 4432,
+              "prompt": "Uncaught TypeError: Cannot read properties of und…",
+              "response": "Готово. Ошибка `GamesPage.tsx:105` была следствием расхождения контрактов: админские списки отдают «плоские» DTO (`orga…"
+            },
+            {
+              "turn": 36,
+              "seq": 5019,
+              "prompt": "добавить возможность обычному пользователю тоже р…",
+              "response": "Готово — обычный пользователь теперь полноценно работает через web. Веб-приложение разделено на две зоны, вход общий. #…"
+            },
+            {
+              "turn": 37,
+              "seq": 5918,
+              "prompt": "запускай Мобильный клиент и открыть его в браузер…",
+              "response": "Мобильный клиент запущен в браузере — Expo web собран и работает на живом API. ## Что запущено | Сервис | Адрес | Стату…"
+            },
+            {
+              "turn": 38,
+              "seq": 6160,
+              "prompt": "Когда игрок записовался или отменил участие на иг…",
+              "response": "Готово — организатор теперь получает уведомления о записи и отмене, а колокольчик (и экран уведомлений) открывает именн…"
+            },
+            {
+              "turn": 39,
+              "seq": 6774,
+              "prompt": "Организатор может вводить свои залы, эти залы дос…",
+              "response": "Готово — все три части реализованы: личные залы организатора, запрет двойного бронирования зала и редактирование игры с…"
+            },
+            {
+              "turn": 40,
+              "seq": 7669,
+              "prompt": "добавить многоязычность Русский, Кыргызский и Анг…",
+              "response": "Готово — платформа полностью многоязычная: **русский, кыргызский, английский** — интерфейс, уведомления и ошибки. ## Ка…"
+            },
+            {
+              "turn": 41,
+              "seq": 8387,
+              "prompt": "надо делать что работал только через https",
+              "response": "Готово — платформа работает **только по HTTPS**. HTTP-листенеры больше не запускаются ни на одном сервисе. ## Что тепер…"
+            },
+            {
+              "turn": 42,
+              "seq": 9176,
+              "prompt": "везде где площадка добавить возможность эту площа…",
+              "response": ""
+            },
+            {
+              "turn": 43,
+              "seq": 9248,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 44,
+              "seq": 9276,
+              "prompt": "тест",
+              "response": ""
+            },
+            {
+              "turn": 45,
+              "seq": 9288,
+              "prompt": "везде где площадка добавить возможность эту площа…",
+              "response": ""
+            },
+            {
+              "turn": 46,
+              "seq": 9298,
+              "prompt": "везде где площадка добавить возможность эту площа…",
+              "response": "Готово — карта площадок добавлена везде, где показывается площадка, и в формы создания/редактирования залов. ## Что уме…"
+            },
+            {
+              "turn": 47,
+              "seq": 10039,
+              "prompt": "1) \"Мои площадки\" если задан Адрес тогда при нажа…",
+              "response": "Готово — все пять пунктов реализованы, проверены E2E и закоммичены (`ef7c22e`). ## 1. Точка на карте сразу по адресу -…"
+            },
+            {
+              "turn": 48,
+              "seq": 11124,
+              "prompt": "бакэнд сделать на CQRS. Проверить вес проект каче…",
+              "response": ""
+            },
+            {
+              "turn": 49,
+              "seq": 11276,
+              "prompt": "дальше",
+              "response": "Готово. Обе задачи выполнены, всё закоммичено в `708bf78`. ## 1. Backend переведён на CQRS **Ядро** — `src/GroupGame.Ap…"
+            },
+            {
+              "turn": 50,
+              "seq": 11821,
+              "prompt": "собири мобильную версию в apk для установки на мо…",
+              "response": "Готово — APK собран и доступен для установки, плюс появилась команда для ручной пересборки. ## APK **Файл:** [groupgame…"
+            },
+            {
+              "turn": 51,
+              "seq": 13518,
+              "prompt": "Админ тоже может управлять подписки пользователей…",
+              "response": "Готово — все три части реализованы, проверены и закоммичены (`2bbcad3`). Рабочее дерево чистое, API (https://127.0.0.1:…"
+            },
+            {
+              "turn": 52,
+              "seq": 14642,
+              "prompt": "используй это логотип",
+              "response": ""
+            },
+            {
+              "turn": 53,
+              "seq": 15121,
+              "prompt": "Premium при нажатии \"Подключить\" открыть симулято…",
+              "response": "Готово. Логотип внедрён, флоу оплаты Premium переделан на «симулятор внешнего сервиса + подтверждение администратором»,…"
+            },
+            {
+              "turn": 54,
+              "seq": 15804,
+              "prompt": "Premium при нажатии \"Подключить\" открыть симулято…",
+              "response": "Проверил это вживую в браузере (Playwright + запущенные API и веб-панель) — сценарий работает ровно как вы описали. APK…"
+            },
+            {
+              "turn": 55,
+              "seq": 16022,
+              "prompt": "мобильный веб версия не открывается https://local…",
+              "response": "Мобильная веб-версия не открывалась, потому что dev-серверы были остановлены во время предыдущих работ (APK/платёжный ф…"
+            },
+            {
+              "turn": 56,
+              "seq": 16183,
+              "prompt": "сделать 3 режима запуска программы 1. development…",
+              "response": "Готово — три режима запуска реализованы, закоммичены (`342ca5e`), проверены вживую на локальном PostgreSQL. ## Режимы з…"
+            },
+            {
+              "turn": 57,
+              "seq": 16696,
+              "prompt": "Собирать все замечание и дополнение и на основе в…",
+              "response": "Новое ТЗ собрано и закоммичено (`355f221`): **[Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md](Docs_source/Group_Game_Ед…"
+            },
+            {
+              "turn": 58,
+              "seq": 16820,
+              "prompt": "Как собрать production версия для публикации прог…",
+              "response": "Готово — для публикации подготовлен полный гайд и скрипты (коммит `4e54027`). Кратко: выпускаются **три артефакта** — b…"
+            },
+            {
+              "turn": 59,
+              "seq": 17017,
+              "prompt": "для нормальной работа в начале с какими параметра…",
+              "response": "Для старта достаточно **одного VPS на Ubuntu 24.04 LTS (x86_64)** — на нём nginx (TLS + web), backend API и PostgreSQL.…"
+            },
+            {
+              "turn": 60,
+              "seq": 17066,
+              "prompt": "для нормальной работа в начале с какими параметра…",
+              "response": "Для старта — один **Ubuntu 24.04 LTS x86_64 VPS**, production теперь собирается **сразу под Linux** (`linux-x64`, self-…"
+            },
+            {
+              "turn": 61,
+              "seq": 17206,
+              "prompt": "Native AOT будет?",
+              "response": "**Нет — Native AOT для backend сейчас не планируется.** Решение зафиксировано в [ADR-0003](docs/adr/0003-native-aot-not…"
+            },
+            {
+              "turn": 62,
+              "seq": 17268,
+              "prompt": "\"Оплата в Production отключена: checkout Premium…",
+              "response": "Понял, поправил формулировку и зафиксировал правильную архитектуру (коммит `90c9829`, [ADR-0004](docs/adr/0004-producti…"
+            },
+            {
+              "turn": 63,
+              "seq": 17522,
+              "prompt": "базу каждый день должен делать Бэкап, и при необх…",
+              "response": "Готово — ежедневный бэкап настроен и уже установлен как задача Windows, плюс реализована копия `GroupeGameBase → Groupe…"
+            },
+            {
+              "turn": 64,
+              "seq": 17688,
+              "prompt": "команды надо делать под linux, чтобы на сервере (…",
+              "response": "Сделал Linux-вариант для Ubuntu: bash-скрипты + systemd-таймеры (коммит `02509f3`). Windows-скрипты остались для локаль…"
+            },
+            {
+              "turn": 65,
+              "seq": 17858,
+              "prompt": "запуск в режиме production",
+              "response": "API **уже запущен в режиме Production** локально и проверен; для Ubuntu добавлена боевая systemd-служба (коммит `9b95ae…"
+            },
+            {
+              "turn": 66,
+              "seq": 18029,
+              "prompt": "в \"Каталог игр\" список найденных игр 2 вкладки на…",
+              "response": "Готово — в каталоге игр веб-кабинета теперь две вкладки (коммит `99cdbbd`): 1. **«Список»** — по умолчанию, текущий вид…"
+            },
+            {
+              "turn": 67,
+              "seq": 18508,
+              "prompt": "в режиме production убрать \"Демо-доступы\" в стран…",
+              "response": ""
+            },
+            {
+              "turn": 68,
+              "seq": 18713,
+              "prompt": "тест",
+              "response": ""
+            },
+            {
+              "turn": 69,
+              "seq": 18725,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 70,
+              "seq": 18753,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 71,
+              "seq": 18766,
+              "prompt": "ntcn",
+              "response": ""
+            },
+            {
+              "turn": 72,
+              "seq": 18778,
+              "prompt": "продолжай",
+              "response": "Продолжил и завершил: в режиме **Production** страница входа больше не показывает «Демо-доступы» (коммит `0ec81af`). ![…"
+            },
+            {
+              "turn": 73,
+              "seq": 18941,
+              "prompt": "над тестировать имитировать реальный работы этой…",
+              "response": "Провёл нагрузочную имитацию реальной работы приложения на **1000 пользователей** — итог **PASS**, Production не затрону…"
+            },
+            {
+              "turn": 74,
+              "seq": 19140,
+              "prompt": "в странице \"Пользователи\" \"Учётные записи, роли и…",
+              "response": "Готово — в таблице «Пользователи» появились данные о подписке (коммит `25f4bb9`). ![Пользователи: тариф и срок подписки…"
+            },
+            {
+              "turn": 75,
+              "seq": 19443,
+              "prompt": "запуск в режиме development",
+              "response": "API переключён в режим **Development** и запущен. ## Текущее состояние | Параметр | Значение | |---|---| | API | `https…"
+            },
+            {
+              "turn": 76,
+              "seq": 19477,
+              "prompt": "это платформа не только группых спортивних игр на…",
+              "response": "Готово — платформа стала универсальной, каталог переработан, описание/фото и данные участников добавлены (коммит `4a025…"
+            },
+            {
+              "turn": 77,
+              "seq": 20612,
+              "prompt": "для площадки надо добавить несколько фоток, выбра…",
+              "response": "Готово — несколько фото площадки, обложка каталога, горизонтальная галерея и полноэкранный просмотр (коммит `f5db6b8`).…"
+            },
+            {
+              "turn": 78,
+              "seq": 20821,
+              "prompt": "мобильной версии не видно горизонтальная галерея.…",
+              "response": "Исправил: мобильная горизонтальная галерея теперь отображается, а в полноэкранном просмотре появились стрелки навигации…"
+            },
+            {
+              "turn": 79,
+              "seq": 21002,
+              "prompt": "а почему веб версии не смогу зарегистрироваться,…",
+              "response": "Причина была в том, что в **веб-версии отсутствовала страница регистрации** — backend `POST /api/auth/register` уже раб…"
+            },
+            {
+              "turn": 80,
+              "seq": 21131,
+              "prompt": "Создатель тоже может записаться на свою игру. и е…",
+              "response": "Готово (коммит `a35bf43`): ## 1. Создатель может записаться в свою игру - Убрано ограничение `isOrganizer → нельзя запи…"
+            },
+            {
+              "turn": 81,
+              "seq": 21461,
+              "prompt": "Как мне продолжить в другом компьютере",
+              "response": "Все изменения уже в GitHub: `origin/master` = `a35bf43`, рабочее дерево чистое. На новом компьютере можно просто клонир…"
+            },
+            {
+              "turn": 82,
+              "seq": 21495,
+              "prompt": "эту сессию тоже надо переносить на другой копм",
+              "response": "Git переносит только код проекта. **Сама сессия DSH** — это отдельное локальное хранилище, и его нужно перенести вручну…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 7113633,
+            "outputTokens": 1856009,
+            "cacheReadTokens": 1184918400,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 82,
+            "step": 23,
+            "buckets": {
+              "uncachedInputTokens": 297,
+              "outputTokens": 4225,
+              "cacheReadTokens": 214272,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 21685,
+        "val": {
+          "surfaceTokens": 188372,
+          "contextWindow": 1048576,
+          "pressureTokens": 214569,
+          "sampledSurfaceTokens": 184604
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 21685,
+        "val": "Создание .NET игры по ТЗ"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {}
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 21685,
+        "val": {
+          "current": {
+            "goal": {
+              "id": "goal-f0bcd262-ca02-42d2-912b-f08be739e262",
+              "revision": 2,
+              "objective": "Добавить в Group Game: (1) ручное управление подписками пользователей администратором (активировать/приостановить/удалить), (2) легко заменяемый внешний платёжный сервис с симуляцией оплаты подписки, (3) background job, отправляющий уведомление участникам за 12 часов до игры. Backend + админ-веб UI + тесты + документация + коммит.",
+              "phase": "complete",
+              "maxGoalRounds": 256
+            },
+            "roundsStarted": 0,
+            "createdAt": 1795694164193,
+            "updatedAt": 1795695568836
+          },
+          "seenGoalIds": [
+            "goal-24a669b3-4a5d-49eb-8ea5-4288cf8c121c",
+            "goal-85d013ec-7c57-4e6f-9b34-40f60e3f1011",
+            "goal-f0bcd262-ca02-42d2-912b-f08be739e262"
+          ],
+          "failure": null
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 21685,
+        "val": "standard"
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 21685,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-account",
+            "model": "deepseek-flash"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 21685,
+        "val": "C:\\Git\\My\\GroupGame"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 21685,
+        "val": {
+          "systems": [
+            {
+              "seq": 21519,
+              "tokens": 1820
+            }
+          ],
+          "surfaceTokens": 181001,
+          "breakdown": {
+            "systemTokens": 1820,
+            "toolsTokens": 9060,
+            "messageTokens": 179181
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 21685,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "@Docs\\Group_Game_Единое_ТЗ_для_ИИ_v3.md ты архитектор .net и лучший программист c# .net  с большим опытом, создай на основе этой тз программа. делай дизайн и тестируй"
+          },
+          "count": 75,
+          "lastSeq": 21498
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 21685,
+        "val": {
+          "inheritedEventCount": 0,
+          "head": {
+            "values": [
+              {
+                "version": 0,
+                "childId": "fdcdf5d9-23c9-424b-8898-1ba000007e95",
+                "childCreatedAt": 1795588800296,
+                "mode": "continuable",
+                "label": "Веб-панель администратора: React+TS+Vite, дизайн и все разделы"
+              },
+              {
+                "version": 0,
+                "childId": "ee6c8ff2-f078-4502-886f-4adba34d488a",
+                "childCreatedAt": 1795588808148,
+                "mode": "continuable",
+                "label": "Мобильное Expo React Native приложение: дизайн и все экраны"
+              },
+              {
+                "version": 0,
+                "childId": "d75b72c9-eddd-4c13-a7e1-6d170171ce22",
+                "childCreatedAt": 1795589223569,
+                "mode": "continuable",
+                "label": "Слой данных: EF Core конфигурации, миграция, ER-диаграмма"
+              },
+              {
+                "version": 0,
+                "childId": "baedecc4-5222-4772-8b1e-7bd1ec033595",
+                "childCreatedAt": 1795589232366,
+                "mode": "continuable",
+                "label": "Backend Auth/Users/Subscriptions/Admin-users"
+              },
+              {
+                "version": 0,
+                "childId": "22834e3b-5a1d-4bdc-aee3-2cdd3220b5d7",
+                "childCreatedAt": 1795589243210,
+                "mode": "continuable",
+                "label": "Backend Games/Participation/Templates/Attendance/Ratings/Jobs"
+              },
+              {
+                "version": 0,
+                "childId": "d3b76c0a-5987-4d7d-820c-8f4a15ed8892",
+                "childCreatedAt": 1795589251735,
+                "mode": "continuable",
+                "label": "Backend Catalog/Notifications/Complaints/Blacklist/Admin-ops"
+              },
+              {
+                "version": 0,
+                "childId": "91f656d3-043c-4dd4-a759-23a94662df8e",
+                "childCreatedAt": 1795589260426,
+                "mode": "continuable",
+                "label": "QA: harness, unit+integration тесты, smoke-скрипт"
+              },
+              {
+                "version": 3,
+                "childId": "0c849d03-e536-4fb3-a01f-8d6b5402e31b",
+                "childCreatedAt": 1795613499759,
+                "mode": "continuable",
+                "label": "Mobile i18n en+ky translations",
+                "name": "mobile-i18n"
+              },
+              {
+                "version": 3,
+                "childId": "75c8497a-ef37-454a-a2ce-44e4802eb466",
+                "childCreatedAt": 1795613499755,
+                "mode": "continuable",
+                "label": "Web i18n en+ky translations",
+                "name": "web-i18n"
+              },
+              {
+                "version": 3,
+                "childId": "b37684dc-2fca-4f88-b6d8-daead4d6fd4e",
+                "childCreatedAt": 1795699719629,
+                "mode": "continuable",
+                "label": "Проверить spawn и запустить серверы",
+                "name": "agent-1"
+              }
+            ]
+          }
+        }
+      },
+      "worktree": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "created": [],
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 21685,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 21685,
+        "val": {}
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 21685,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "session-e10cec84-5e15-42a8-a5db-53ebba68da1b",
+          "tasks": [
+            {
+              "id": "task-1",
+              "revision": 3,
+              "subject": "Admin Web SPA (React+TS+Vite): дизайн-система и все разделы",
+              "description": "Реализовать веб-панель администратора в apps/admin-web по ТЗ §18 и docs/API.md.\n\nОбязательно:\n1) Прочитать AGENTS.md, docs/API.md, Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v3.md (§17-18, §20).\n2) Стек: React 19 + TS strict + Vite + react-router-dom + @tanstack/react-query + lucide-react + recharts (если нужны графики) + vitest + @testing-library/react.\n3) Дизайн: сине-белая система из AGENTS.md §5, современный чистый вид, sidebar + topbar, адаптив desktop/tablet, состояния loading/empty/error, скелетоны, тосты.\n4) Разделы (страницы): Dashboard (метрики + графики), Пользователи (список/фильтры/карточка/роли/статусы), Игры (список/детали/отмена модератором), Шаблоны игр, Жалобы (очередь + решение), Блокировки, Подписки и тарифы (+права), Виды спорта и уровни, Города и площадки, Уведомления (журнал + рассылка), Системные настройки, Статистика, AuditLog.\n5) Слой API: src/api/client.ts (fetch + Bearer + авто-refresh на 401 + ProblemDetails), src/api/endpoints.ts, типы в src/api/types.ts по docs/API.md. Авторизация: страница входа, хранение токенов (access в памяти, refresh в localStorage), защищённые роуты по ролям Moderator/Administrator.\n6) Тесты: vitest для критичных функций (auth-refresh, фильтры, форматирование, доступ по ролям) — минимум 10 тестов. `npm run build` должен проходить.\n7) Проверка вживую: когда backend поднимется (scripts/run-api.ps1), убедиться что логин/дашборд/списки работают.\n\nОграничения: работать только в apps/admin-web/**, не менять src/**, tests/**, docs/** (кроме своего README). npm (не pnpm). Windows PowerShell 5.1. Прокси: $env:HTTP_PROXY из .local/proxy.env, npm cache = .local/npm-cache. Любые npm-команды запускать с sandbox_permissions=danger-full-access. Node 24.",
+              "status": "completed",
+              "ownerId": "fdcdf5d9-23c9-424b-8898-1ba000007e95",
+              "blockedBy": [],
+              "writeScopes": [
+                "apps/admin-web"
+              ]
+            },
+            {
+              "id": "task-2",
+              "revision": 3,
+              "subject": "Mobile Expo React Native приложение: дизайн и все экраны §17",
+              "description": "Реализовать мобильное приложение React Native + Expo + TypeScript в apps/mobile по ТЗ §17.\n\nОбязательно:\n1) Прочитать AGENTS.md, docs/API.md, Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v3.md (§5-§17, §20).\n2) Стек: Expo (последний стабильный SDK) + TypeScript strict + expo-router (или react-navigation, если с expo-router проблемы), @tanstack/react-query, expo-secure-store, AsyncStorage, lucide-react-native (или @expo/vector-icons).\n3) Экраны (§17): Splash/Onboarding, вход/регистрация/восстановление пароля, лента игр (главная), поиск и фильтры, детали игры, запись/подтверждение/резерв, мои игры (предстоящие/прошедшие), создание игры, создание шаблона повторяющейся игры, управление игрой организатором, участники+резерв, отметка посещаемости, профиль, отзывы/рейтинг, тарифы/подписка, уведомления, настройки, помощь/правила, жалоба.\n4) Дизайн mobile-first: сине-белая система из AGENTS.md §5, нижняя таб-навигация, карточки игр, скелетоны/пустые/ошибочные состояния, safe-area, тёмных тем не требуется.\n5) Слой API: src/api/client.ts (fetch + Bearer + авто-refresh), src/api/endpoints.ts, типы по docs/API.md. Токены ТОЛЬКО в expo-secure-store, настройки в AsyncStorage.\n6) Тесты: jest + jest-expo + @testing-library/react-native для критичных сценариев (форматирование времени в часовом поясе, маппинг статусов участия, auth-refresh, фильтры каталога) — минимум 8 тестов. `npx tsc --noEmit` без ошибок. Опционально `npx expo export --platform android` как проверка бандла.\n7) Проверка вживую: когда backend поднимется (scripts/run-api.ps1), убедиться что запросы каталога/логина идут по контракту.\n\nОграничения: работать только в apps/mobile/**, не менять src/**, tests/**, docs/**. npm (не pnpm). Windows PowerShell 5.1. Прокси из .local/proxy.env, npm cache = .local/npm-cache. Любые npm/npx-команды запускать с sandbox_permissions=danger-full-access. Node 24.",
+              "status": "completed",
+              "ownerId": "ee6c8ff2-f078-4502-886f-4adba34d488a",
+              "blockedBy": [],
+              "writeScopes": [
+                "apps/mobile"
+              ]
+            },
+            {
+              "id": "task-3",
+              "revision": 3,
+              "subject": "Backend: Auth, Users, Subscriptions/Entitlements, Admin-users",
+              "description": "Backend: аутентификация, профиль, подписки/права, администрирование пользователей.\n\nСкоуп файлов (создавать только здесь):\n- src/GroupGame.Application/Features/Identity/**, Features/Users/**, Features/Subscriptions/**, Features/Admin/Users/**\n- src/GroupGame.Application/Abstractions/ (только новые файлы: IJwtTokenService, IPasswordHasherService, ITokenGenerator, IEmailSender — согласовать с Lead'ом существующие)\n- src/GroupGame.Infrastructure/Identity/**, Infrastructure/Services/(только свои файлы)\n- src/GroupGame.Api/Endpoints/Auth/**, Endpoints/Users/**, Endpoints/Subscriptions/**, Endpoints/Admin/Users/**\n\nФункционал: register (валидация пароля, уникальность нормализованного email, роль User по умолчанию), login (JWT access 15 мин, refresh 30 дней с ротацией, refresh хранить ТОЛЬКО хешем в UserSessions), refresh, logout, logout-all, forgot/reset password (токен хешем, TTL), confirm-email, список/отзыв сессий, /users/me GET/PUT, спорт-профиль пользователя, публичный профиль с рейтингом и посещаемостью, /users/me/games, /users/me/attendance-summary, удаление аккаунта (анонимизация вместо физического удаления), rate limiting на auth-эндпоинтах, блокировка brute-force. Подписки: планы, текущая подписка, entitlement service (CREATE_GAME и т.д. с лимитами), тестовая активация плана, отмена, webhook-заглушка с идемпотентностью. Админ: список пользователей с фильтрами, карточка, смена статуса (Active/Suspended/Blocked), смена ролей (только Administrator), журналирование в AuditLog.\n\nТребования: policy-based авторизация (RequireUser/RequireAdministrator), единый ProblemDetails, пагинация PagedResult, идемпотентность refresh, unit-тесты на хеширование/валидаторы/entitlements и integration-тесты auth-флоу. Все тесты в tests/GroupGame.UnitTests/AuthProvider/** и tests/GroupGame.IntegrationTests/Auth/**. Не менять Program.cs, Domain, DbContext, чужие фичи. Сборка и тесты — с sandbox_permissions=danger-full-access.",
+              "status": "completed",
+              "ownerId": "baedecc4-5222-4772-8b1e-7bd1ec033595",
+              "blockedBy": [],
+              "writeScopes": [
+                "src/GroupGame.Application/Features/Identity",
+                "src/GroupGame.Application/Features/Users",
+                "src/GroupGame.Application/Features/Subscriptions",
+                "src/GroupGame.Infrastructure/Identity",
+                "src/GroupGame.Api/Endpoints/Auth",
+                "src/GroupGame.Api/Endpoints/Users",
+                "src/GroupGame.Api/Endpoints/Subscriptions",
+                "src/GroupGame.Api/Endpoints/Admin",
+                "tests/GroupGame.UnitTests/Identity",
+                "tests/GroupGame.UnitTests/Subscriptions",
+                "tests/GroupGame.IntegrationTests/Auth"
+              ]
+            },
+            {
+              "id": "task-4",
+              "revision": 2,
+              "subject": "Backend: Games, Participation (FIFO/транзакции), Templates, Attendance, Ratings, Jobs",
+              "description": "Backend: игры, участие (критично!), шаблоны, посещаемость, рейтинги, фоновые задачи.\n\nСкоуп файлов (только здесь):\n- src/GroupGame.Application/Features/Games/**, Features/Participation/**, Features/Templates/**, Features/Attendance/**, Features/Ratings/**\n- src/GroupGame.Infrastructure/BackgroundJobs/** (Quartz job'ы)\n- src/GroupGame.Api/Endpoints/Games/**, Endpoints/Templates/**, Endpoints/Ratings/**\n- tests/GroupGame.UnitTests/Games/**, tests/GroupGame.IntegrationTests/Games/**\n\nКритичный сценарий №1 (Join/Leave + FIFO резерв): POST /api/games/{id}/join и /leave.\n- Проверки: статус аккаунта, статус игры (только Open/Full, не Cancelled/Completed/InProgress), start > now, не организатор самого себя дважды, нет существующего участия (уникальный индекс (GameId,UserId)), blacklist организатора, entitlement? нет (join доступен всем).\n- Место Main если occupied < MaxPlayers, иначе Waitlist с QueuePosition = max+1.\n- Атомарность при конкурентных запросах: транзакция + `SELECT ... FOR UPDATE` на строку игры (или pg_advisory_xact_lock по GameId), пересчёт в той же транзакции; при уникальном конфликте — 409 ALREADY_JOINED. Обязательный integration-тест: N параллельных join на последнее место → ровно один Main, остальные Waitlist; нет двух Main сверх MaxPlayers.\n- Leave: дедлайн отмены (game.CancellationDeadlineHours, по умолчанию 3ч) → 422 CANCELLATION_DEADLINE_PASSED, кроме организатора/админа с force+reason; при отмене Main — первый Waitlist (по QueuePosition) переводится в Main ровно один раз, остальные позиции пересчитываются; история в GameParticipantHistory; уведомления.\n- Уведомления создаются через INotificationService (создать Lead'ом или backend-ops) — согласовать интерфейс, не дублировать.\n\nТакже: CRUD игр (создание с проверкой entitlement CREATE_GAME, OrganizerId только из JWT), поиск/каталог с фильтрами и сортировкой (в БД, не в памяти), карточка игры (occupied/waitlist/free/status рассчитываются сервером), cancel игры с уведомлениями, история изменений GameHistory для существенных правок, участники+резерв, исключение участника организатором, ручной promote, посещаемость (Attended/NoShow/Excused, только после Completed, только организатор), рейтинги/отзывы (1-5, только участники, запрет самому себе и повторно, раскрытие через 48ч настройкой), жалоба на игру, шаблоны повторяющихся игр (CRUD, pause, идемпотентная генерация экземпляров с уникальностью (TemplateId, StartDateTimeUtc)), фоновые Quartz-задачи: генерация экземпляров шаблонов (раз в час), напоминания за 24ч и 3ч, открытие окна рейтингов, автозавершение прошедших игр (InProgress→Completed). Все job'ы идемпотентны.\n\nТребования: xUnit unit-тесты доменной логики + integration-тесты на все пункты выше (включая конкурентность через параллельные HTTP-запросы). Quartz должен быть зарегистрирован в Infrastructure через IDependencyModule (согласовать с Lead). Не менять Program.cs, Domain, DbContext, чужие фичи. Сборка/тесты — sandbox_permissions=danger-full-access.",
+              "status": "in_progress",
+              "ownerId": "22834e3b-5a1d-4bdc-aee3-2cdd3220b5d7",
+              "blockedBy": [],
+              "writeScopes": [
+                "src/GroupGame.Application/Features/Games",
+                "src/GroupGame.Application/Features/Participation",
+                "src/GroupGame.Application/Features/Templates",
+                "src/GroupGame.Application/Features/Attendance",
+                "src/GroupGame.Application/Features/Ratings",
+                "src/GroupGame.Infrastructure/BackgroundJobs",
+                "src/GroupGame.Api/Endpoints/Games",
+                "src/GroupGame.Api/Endpoints/Templates",
+                "src/GroupGame.Api/Endpoints/Ratings",
+                "tests/GroupGame.UnitTests/Games",
+                "tests/GroupGame.IntegrationTests/Games"
+              ]
+            },
+            {
+              "id": "task-5",
+              "revision": 3,
+              "subject": "Backend: Catalog, Notifications, Complaints/Moderation/Blacklist, Admin-ops",
+              "description": "Backend: справочники, уведомления, жалобы/модерация/blacklist, админ-разделы (кроме users).\n\nСкоуп файлов (только здесь):\n- src/GroupGame.Application/Features/Catalog/**, Features/Notifications/**, Features/Complaints/**, Features/Blacklist/**, Features/Admin/**(кроме Users)\n- src/GroupGame.Infrastructure/Services/(INotificationService, IPushSender, ExpoPushSender, IEmailSender impl), Infrastructure/Notifications/**\n- src/GroupGame.Api/Endpoints/Catalog/**, Endpoints/Notifications/**, Endpoints/Complaints/**, Endpoints/Blacklist/**, Endpoints/Admin/(дашборд, игры, жалобы, планы, справочники, настройки, статистика, audit, notifications)\n- tests/GroupGame.UnitTests/Catalog/**, Notifications/**, Complaints/**, tests/GroupGame.IntegrationTests/Catalog/**, Notifications/**, Complaints/**\n\nФункционал:\n1) Справочники: GET /api/sports, /sports/{id}/levels, /cities, /venues (+фильтры), /entitlements. Админ CRUD: sports, levels, cities, venues (isActive вместо удаления; запрет удаления используемых).\n2) Уведомления: модель Notification + NotificationPreference; INotificationService.CreateAsync(userId, type, title, message, data) — используется другими фичами; GET /api/notifications (пагинация, unreadOnly), unread-count, read, read-all, GET/PUT /api/notification-preferences; асинхронный push через фоновую задачу с ретраями (Exponent Push API, если токен не задан — логировать и пропускать); журнал и broadcast в админке. Учитывать настройки пользователя и типы (JoinConfirmed|WaitlistJoined|PromotedFromWaitlist|GameCancelled|GameChanged|Reminder24h|Reminder3h|RatingsOpen|NewRating|SubscriptionChanged|ModerationAction|ComplaintResolved|GameFull).\n3) Blacklist: GET/POST/DELETE /api/blacklist (организатор блокирует пользователя для своих игр; уникальность (OwnerUserId,BlockedUserId)).\n4) Жалобы: POST /api/complaints и жалоба на игру, GET /api/my-reports; админ: список/фильтры, карточка с контекстом, решение (статус + resolution: Warning|Restriction|TemporaryBlock|PermanentBlock|GameCancelled|None), применение блокировки (AccountStatus + ModerationAction), AuditLog, уведомления сторонам.\n5) Админ: GET /api/admin/dashboard (метрики + тренды 30 дней), games (фильтры, детали, отмена модератором), game-templates, complaints, plans CRUD + plan entitlements, subscriptions, settings GET/PUT (SystemSetting ключ-значение, сид дефолтов при необходимости), stats (from/to/groupBy), audit (фильтры + пагинация), notifications/broadcast.\nВсе админ-действия: требуют роли Moderator/Administrator по политике + запись AuditLog + подтверждение на клиенте (не на сервере).\n\nТребования: unit-тесты сервисов (настройки уведомлений, маппинг, права модерации), integration-тесты ключевых endpoint'ов, единственный ProblemDetails-формат, пагинация. Не менять Program.cs, Domain, DbContext, чужие фичи (Auth/Users/Games). Сборка/тесты — sandbox_permissions=danger-full-access.",
+              "status": "completed",
+              "ownerId": "d3b76c0a-5987-4d7d-820c-8f4a15ed8892",
+              "blockedBy": [],
+              "writeScopes": [
+                "src/GroupGame.Application/Features/Catalog",
+                "src/GroupGame.Application/Features/Notifications",
+                "src/GroupGame.Application/Features/Complaints",
+                "src/GroupGame.Application/Features/Blacklist",
+                "src/GroupGame.Infrastructure/Notifications",
+                "src/GroupGame.Api/Endpoints/Catalog",
+                "src/GroupGame.Api/Endpoints/Notifications",
+                "src/GroupGame.Api/Endpoints/Complaints",
+                "src/GroupGame.Api/Endpoints/Blacklist",
+                "tests/GroupGame.UnitTests/Catalog",
+                "tests/GroupGame.UnitTests/Notifications",
+                "tests/GroupGame.UnitTests/Complaints",
+                "tests/GroupGame.IntegrationTests/Catalog",
+                "tests/GroupGame.IntegrationTests/Notifications",
+                "tests/GroupGame.IntegrationTests/Complaints"
+              ]
+            },
+            {
+              "id": "task-6",
+              "revision": 2,
+              "subject": "Data layer: EF Core configurations, миграция InitialCreate, ER-диаграмма",
+              "description": "Слой данных PostgreSQL: EF Core конфигурации всех сущностей, начальная миграция, ER-документация.\n\nСкоуп файлов (только здесь):\n- src/GroupGame.Infrastructure/Persistence/Configurations/**\n- src/GroupGame.Infrastructure/Migrations/**\n- docs/ER_DIAGRAM.md, docs/DATABASE.md\n\nПрочитать: AGENTS.md, манифест сущностей src/GroupGame.Domain/Entities/*.cs, src/GroupGame.Infrastructure/Persistence/GroupGameDbContext.cs (IAppDbContext), Docs_source/...ТЗ §19.\n\nТребования:\n1) По одной IEntityTypeConfiguration<T> на сущность (или сгруппированные по модулю файлы): имена таблиц по ТЗ (Users, Roles, UserRoles, UserSessions, Cities, Sports, SportLevels, UserSports, Venues, GameTemplates, Games, GameParticipants, GameParticipantHistory, GameAttendance, GameHistory, Ratings, Reviews, BlacklistEntries, SubscriptionPlans, Subscriptions, Entitlements, PlanEntitlements, SubscriptionUsage, Complaints, Notifications, NotificationPreferences, AuditLogs + UserTokens, ModerationActions, SystemSettings, PushDevices).\n2) Обязательные ограничения и индексы: email — уникальный нормализованный; (GameId, UserId) уникальный для участия; индекс (GameId, Status, QueuePosition); уникальность (GameId, FromUserId, ToUserId) для Ratings; (OwnerUserId, BlockedUserId) для BlacklistEntries; (UserId, SportId) для UserSports; (UserId, RefreshTokenHash) + индекс UserSessions; (PlanId, EntitlementId); (SubscriptionId, EntitlementCode, PeriodStart); (UserId, Type, Channel) для NotificationPreferences; (TemplateId, StartDateTimeUtc) уникальный для игр из шаблона (partial unique index: WHERE \"TemplateId\" IS NOT NULL); уникальный Code для Sports/Entitlements/SubscriptionPlans; unique Key для SystemSettings; (UserId, NotificationType) не нужен.\n3) Типы: timestamptz (DateTimeOffset), numeric(12,2) для денег, UUID PK с default gen_random_uuid(), text/varchar с max length, jsonb для *Json полей (DataJson, DetailsJson, OldValuesJson, NewValuesJson), enum'ы — строкой (HasConversion<string>() + max length), TimeOnly/DateOnly — native PG types (time/date). Decimal precision. FK с OnDelete: Restrict по-умолчанию, Cascade только для дочерних (GameParticipants→Games, GameParticipantHistory, GameAttendance, GameHistory, Reviews→Ratings, PlanEntitlements→Plans, SubscriptionUsage→Subscriptions). Индексы по FK, по StartDateTimeUtc у Games, по Status, по CreatedAt у Notifications/AuditLogs.\n4) Создать миграцию InitialCreate: `dotnet ef migrations add InitialCreate -p src/GroupGame.Infrastructure -s src/GroupGame.Api` (env уже настроен открытым файлом (или его надо создать) и запустить `dotnet ef database update` на groupgame_dev; проверить, что схема создаётся на пустой БД groupgame_test тоже (drop/create schema и update). Команды запускать из корня репозитория; сборка через scripts\\build.ps1.\n5) docs/ER_DIAGRAM.md — Mermaid ER-диаграмма всех таблиц со связями; docs/DATABASE.md — описание таблиц, ключей, индексов, ограничений, правил удаления/архивации и обоснование выбора PostgreSQL/EF Core.\n6) Проверить: приложение стартует (`powershell -File scripts\\run-api.ps1`), миграция применяется, /health/ready отвечает Healthy. НЕ менять Domain, DbContext (если нужен метод — согласовать с Lead), чужие Features/Endpoints. Начать немедленно: миграция нужна всем остальным.\n\nПосле сдачи отчёт Lead'у через send_message: файлы, результат `dotnet ef database update`, схема (список таблиц), известные ограничения.",
+              "status": "in_progress",
+              "ownerId": "d75b72c9-eddd-4c13-a7e1-6d170171ce22",
+              "blockedBy": [],
+              "writeScopes": [
+                "src/GroupGame.Infrastructure/Persistence/Configurations",
+                "src/GroupGame.Infrastructure/Migrations",
+                "docs/ER_DIAGRAM.md",
+                "docs/DATABASE.md"
+              ]
+            },
+            {
+              "id": "task-7",
+              "revision": 2,
+              "subject": "QA: тестовый harness, unit+integration тесты, smoke-скрипт",
+              "description": "QA: автотесты (unit + integration против реальной PostgreSQL) и сквозной smoke.\n\nСкоуп файлов (только здесь):\n- tests/GroupGame.UnitTests/** (вся папка, но не пересекаться с папками других агентов: Games/, Identity/, Subscriptions/, Catalog/, Notifications/, Complaints/ — их пишут фичевые агенты; твои: Rules/, Architecture/, Harness/)\n- tests/GroupGame.IntegrationTests/Harness/** (фабрика WebApplicationFactory, reset схемы), tests/GroupGame.IntegrationTests/Smoke/**, ArchitectureTests.cs\n- scripts/smoke.ps1\n\nЗадачи:\n1) Harness: `GroupGameApiFactory : WebApplicationFactory<Program>` с connection string из env GROUPGAME_TEST_CONNECTION (база groupgame_test, порт 55432). Перед стартом — migrate; для изоляции тестов чистить таблицы (TRUNCATE ... RESTART IDENTITY CASCADE) между тестами, без SQLite. Дать базовый класс `ApiTestBase` (IClassFixture, HttpClient, Helpers для регистрации/логина/создания игры/выдачи подписки).\n2) Unit-тесты доменных правил (без БД): ParticipationRules (DecideInitialStatus, NextQueuePosition, SelectNextForPromotion с blacklist, NormalizeQueuePositions), RecurrenceRules (daily/weekly/selected days, DST-переход, occurrences count, endDate, idempotency), Game.CalculateStatus/RatingsAreOpen, RatingRules, PageQuery/PagedResult, AppException mapping. Минимум 25 unit-тестов.\n3) ArchitectureTests: в репозитории нет ссылок на SQLite (PackageReference/appsettings/db-строки), Domain не ссылается на EF/ASP.NET, клиенты не ходят в БД (нет Npgsql в apps/*).\n4) Интеграционные smoke-тесты (когда фичевые агенты сдадут endpoint'ы): register→login→refresh→logout; catalog; создание игры без entitlement = 403, с Premium = 201; join до заполнения → Main, переполнение → Waitlist FIFO; конкурентный join за последнее место (10 параллельных запросов) → ровно 1 Main на место, уникальность; leave Main → ровно одно продвижение; повторный join → 409; join в Cancelled → 422; blacklist → 403; шаблон → идемпотентная генерация (2 прогона = без дублей); attendance/rating флоу; гонка: два leave одновременно.\n5) scripts/smoke.ps1 — поднимает API (если не поднят), прогоняет критичные HTTP-сценарии через Invoke-RestMethod, печатает PASS/FAIL по каждому шагу и exit code. Должен проходить на демо-данных (admin@groupgame.local/Admin123!, player1@groupgame.local/Player123!).\n\nТребования: тесты запускать через scripts\\test.ps1 (мьютекс). Не менять src/**, apps/**, docs/** — если нашёл баг в backend, сообщи Lead'у (send_message) с воспроизведением и файлом/строкой, не правь сам. Отчёт Lead'у: сколько тестов, что зелено/красно, найденные дефекты с приоритетом.",
+              "status": "in_progress",
+              "ownerId": "91f656d3-043c-4dd4-a759-23a94662df8e",
+              "blockedBy": [],
+              "writeScopes": [
+                "tests/GroupGame.UnitTests/Rules",
+                "tests/GroupGame.UnitTests/Architecture",
+                "tests/GroupGame.UnitTests/Harness",
+                "tests/GroupGame.IntegrationTests/Harness",
+                "tests/GroupGame.IntegrationTests/Smoke",
+                "tests/GroupGame.IntegrationTests/ArchitectureTests.cs",
+                "scripts/smoke.ps1"
+              ]
+            }
+          ],
+          "nextTaskNumber": 8,
+          "enabled": true
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 21685,
+        "val": {
+          "lastMessageTime": 1795787930108,
+          "lastInjectionTime": 1795787408695,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 82,
+          "browserTimeZones": [
+            "Europe/Moscow"
+          ]
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 21685,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 21685,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 21685,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 21685,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795787791877
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 21685,
+        "val": null
+      }
+    }
+  }
+}

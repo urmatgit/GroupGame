@@ -1,0 +1,360 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795589243210,
+      "cwd": "C:\\Git\\My\\GroupGame",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 1121,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 1126
+          },
+          "lastTurn": 5
+        }
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 1127,
+        "val": "danger-full-access"
+      },
+      "approvalState": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "policy": "never",
+          "turnOpen": false
+        }
+      },
+      "tokenMeasurement": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "headerSeq": 1123,
+          "stepStart": null,
+          "anchor": {
+            "headerSeq": 1123,
+            "assistantTokens": 437,
+            "usage": {
+              "inputTokens": 435,
+              "outputTokens": 499,
+              "cacheReadTokens": 412288,
+              "cacheWriteTokens": 0,
+              "totalTokens": 413222
+            }
+          },
+          "invalidSeq": null
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 1127,
+        "val": null
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "turns": 5,
+          "steps": 131,
+          "llmMs": 1025305,
+          "toolMs": 1795958,
+          "ttftMs": 224206,
+          "ttftSteps": 129,
+          "decodeMs": 801099,
+          "decodeTokens": 190936,
+          "lastTurn": 5,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 5,
+              "prompt": "Ты — senior .NET backend-инженер (ASP.NET Core 10…",
+              "response": ""
+            },
+            {
+              "turn": 2,
+              "seq": 218,
+              "prompt": "",
+              "response": ""
+            },
+            {
+              "turn": 3,
+              "seq": 663,
+              "prompt": "",
+              "response": "CQRS-рефакторинг моего среза завершён. **Итог** - `scripts\\build.ps1` — **Ошибок: 0** (предупреждений нет). - Integrati…"
+            },
+            {
+              "turn": 4,
+              "seq": 1008,
+              "prompt": "",
+              "response": "Фикс OpenAPI-схем выполнен. **Причина**: `JsonSchemaExporter` падал при экспорте default-значений `Guid` у route-параме…"
+            },
+            {
+              "turn": 5,
+              "seq": 1119,
+              "prompt": "",
+              "response": "Принято, спасибо за подтверждение. Итог по моему срезу (backend-games) — все блокеры закрыты: - **CQRS-рефакторинг**: `…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 324177,
+            "outputTokens": 190936,
+            "cacheReadTokens": 31648640,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 5,
+            "step": 1,
+            "buckets": {
+              "uncachedInputTokens": 435,
+              "outputTokens": 499,
+              "cacheReadTokens": 412288,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 1127,
+        "val": {
+          "surfaceTokens": 388416,
+          "contextWindow": 1048576,
+          "pressureTokens": 412723,
+          "sampledSurfaceTokens": 387979
+        }
+      },
+      "title": {
+        "ver": 1,
+        "seq": 1127,
+        "val": "Ты — senior .NET backend-инжен"
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {}
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 1127,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 1127,
+        "val": "standard"
+      },
+      "modelSelection": {
+        "ver": 3,
+        "seq": 1127,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-account",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 1127,
+        "val": "C:\\Git\\My\\GroupGame"
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 1127,
+        "val": {
+          "systems": [
+            {
+              "seq": 8,
+              "tokens": 1911
+            },
+            {
+              "seq": 221,
+              "tokens": 1820
+            }
+          ],
+          "surfaceTokens": 388416,
+          "breakdown": {
+            "systemTokens": 1820,
+            "toolsTokens": 9060,
+            "messageTokens": 386596
+          }
+        }
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 1127,
+        "val": {
+          "first": {
+            "seq": 9,
+            "text": "Ты — senior .NET backend-инженер (ASP.NET Core 10, EF Core, PostgreSQL, транзакции/конкурентность) в команде Group Game. Рабочая папка: C:\\Git\\My\\GroupGame. Твой срез — самый критичный по ТЗ (§7-§13, §21, критерии приёмки §25).\n\nСНАЧАЛА прочитай: C:\\Git\\My\\GroupGame\\AGENTS.md, docs\\API.md (разделы «Игры», «Шаблоны», «Посещаемость...»), Docs_source\\Group_Game_Единое_ТЗ_для_ИИ_v3.md §7-§13, §21, §25.\n\nЗАДАЧА: team_task_get(\"task-4\") → claim → выполнить → complete.\n\nЧТО УЖЕ ЕСТЬ (Lead, не переписывать): Domain\\Entities\\Games.cs (Game, GameParticipant, GameParticipantHistory, GameAttendance, GameHistory, GameTemplate + методы Game.AcceptsParticipants/CalculateStatus/RatingsAreOpen), Domain\\Rules\\ParticipationRules.cs (FIFO, SelectNextForPromotion, NormalizeQueuePositions), Domain\\Rules\\RecurrenceRules.cs (EnumerateStartTimes, DST-safe LocalToUtc), Application\\Abstractions\\Persistence.cs (IAppDbContext, IUnitOfWork с BeginTransactionAsync/AcquireGameLockAsync/ExecuteSqlAsync — реализация через EF-транзакцию + pg_advisory_xact_lock), Services.cs (IClock, ICurrentUser, INotificationService, ISystemSettings, IAuditLogger, SystemSettingKeys), Common\\Paging.cs, Common\\AppException.cs (AppExceptions.Conflict/Unprocessable/NotFound/Forbidden, ErrorCodes), Api\\Endpoints\\EndpointRouting.cs (`app.MapApiGroup(\"games\")` и т.п., endpoint-класс = IEndpointGroup, DI-модуль = IDependencyModule, сканируются автоматически; Program.cs НЕ править).\n\nТВОЙ СКОУП ЗАПИСИ (только здесь):\n- src\\GroupGame.Application\\Features\\Games\\**, Features\\Participation\\**, Features\\Templates\\**, Features\\Attendance\\**, Features\\Ratings\\**\n- src\\GroupGame.Infrastructure\\BackgroundJobs\\** (Quartz jobs + QuartzModule); Registration: `services.AddQuartz(...)` + `AddQuartzHostedService` в своём IDependencyModule\n- src\\GroupGame.Api\\Endpoints\\Games\\**, Endpoints\\Templates\\**, Endpoints\\Ratings\\**\n- tests\\GroupGame.UnitTests\\Games\\**, tests\\GroupGame.IntegrationTests\\Games\\**\nУведомления создавай ТОЛЬКО через INotificationService (интерфейс уже есть; реализацию делает агент backend-ops — если её ещё нет, код всё равно компилируется против интерфейса). Не трогай: Domain, DbContext, Program.cs, чужие Features/Endpoints. Вопросы — send_message(target=\"lead\").\n\nОБЯЗАТЕЛЬНЫЕ ТРЕБОВАНИЯ:\n1) Join/Leave: транзакция + IUnitOfWork.AcquireGameLockAsync(gameId) + пересчёт в транзакции. Проверки: аккаунт Active, игра Open/Full и не началась, blacklist организатора, нет активного участия (уникальный индекс (GameId,UserId) — миграцию делает data-layer), Main если есть свободное место иначе Waitlist с FIFO QueuePosition. Повторный join/leave-не-участника — 409/404. Запись в Cancelled/Completed — 422 GAME_NOT_JOINABLE. Leave после дедлайна (Game.CancellationDeadlineHours) — 422 CANCELLATION_DEADLINE_PASSED (организатор/админ могут force с причиной). При отмене Main — ровно одно продвижение первого Waitlist (с пропуском blacklist), нормализация очереди, GameParticipantHistory на каждое изменение, уведомления PromotedFromWaitlist/JoinConfirmed/WaitlistJoined.\n2) Обязательные integration-тесты: 10 параллельных join на 1 оставшееся место → ровно 1 Main; два одновременных leave → корректная очередь без дублей Main; после leave Main в Main не более MaxPlayers. Нужен собственный web-factory — согласуй с агентом qa (tests\\GroupGame.IntegrationTests\\Harness\\** его скоуп) или пиши тесты в своей папке с собственной фабрикой, если harness ещё не готов.\n3) Каталог GET /api/games: фильтры/сортировки вычислять в БД (город/спорт/уровень/площадка/даты/время/свободные места/цена/бесплатно/статус/поиск/гео-радиус), пагинация, карточка с organizer rating, occupiedPlaces/waitlistCount/freePlaces/myParticipation, startLocal в часовом поясе пользователя. CRUD игры: орг из JWT (не из тела), проверка entitlement CREATE_GAME (IEntitlementService — реализует backend-auth; до его готовности используй интерфейс), GameHistory при существенных изменениях + уведомления участникам, cancel игры.\n4) Шаблоны: CRUD, pause, идемпотентная генерация экземпляров с уникальностью (TemplateId, StartDateTimeUtc) — quartz job каждый час + endpoint генерации для тестов; повторный прогон не создаёт дублей.\n5) Посещаемость (только после Completed, только организатор/админ), рейтинги/отзывы (1-5, только участники по посещаемости, запрет себе и повторно, скрытие до RatingsOpenAt/окна 48ч через ISystemSettings), жалоба на игру.\n6) Quartz jobs: генерация экземпляров, напоминания 24ч/3ч (NotificationType.Reminder24h/Reminder3h), автопереход Open/Full→InProgress→Completed по времени, открытие окна рейтингов. Все идемпотентны.\n\nСБОРКА/ТЕСТЫ: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\build.ps1`, `... scripts\\test.ps1 -Integration -Filter \"FullyQualifiedName~Games\"` (мьютекс). Полный доступ включён (без sandbox_permissions). PostgreSQL на 127.0.0.1:55432 (groupgame_test). Миграцию делает агент data-layer параллельно.\n\nПо завершении: send_message(target=\"lead\") — список эндпоинтов, файлы, результаты тестов (включая конкурентные), риски."
+          },
+          "count": 1,
+          "lastSeq": 9
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": true
+        }
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 1127,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "worktree": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "created": [],
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 1127,
+        "val": {
+          "descriptorSeen": true,
+          "settledMs": 2829038,
+          "lastTurnCompleted": true
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 1127,
+        "val": {
+          "identity": {
+            "mode": "continuable",
+            "label": "Backend Games/Participation/Templates/Attendance/Ratings/Jobs",
+            "seq": 0
+          }
+        }
+      },
+      "agentTeam": {
+        "ver": 7,
+        "seq": 1127,
+        "val": {
+          "inheritedEventCount": 0,
+          "id": "22834e3b-5a1d-4bdc-aee3-2cdd3220b5d7",
+          "tasks": [],
+          "nextTaskNumber": 1
+        }
+      },
+      "timeContext": {
+        "ver": 3,
+        "seq": 1127,
+        "val": {
+          "lastMessageTime": 1795686817826,
+          "lastInjectionTime": 1795686609598,
+          "lastTurnInjectionTime": null,
+          "browserTurn": 5,
+          "browserTimeZones": []
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 1127,
+        "val": null
+      },
+      "plan": {
+        "ver": 4,
+        "seq": 1127,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false,
+          "entered": false
+        }
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "conversationContinuation": {
+        "ver": 4,
+        "seq": 1127,
+        "val": {
+          "admitted": false,
+          "failedAttempt": false,
+          "ending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 1127,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795589243291
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 1127,
+        "val": null
+      }
+    }
+  }
+}

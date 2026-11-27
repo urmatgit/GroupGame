@@ -1,0 +1,54 @@
+{
+  "unit": {
+    "name": "workspace",
+    "version": 2
+  },
+  "global": {
+    "initialized": true,
+    "workspaceIds": [
+      "adf38d87-1ec3-416b-834a-f6087664bb7b",
+      "ee184c81-3ab0-43ca-aac0-a8bd1ec8858b",
+      "61fec304-0b56-4dd8-90ac-810ebf98f457"
+    ],
+    "archivedSessionIds": [],
+    "pinnedSessionIds": []
+  },
+  "tables": {
+    "workspaces": {
+      "61fec304-0b56-4dd8-90ac-810ebf98f457": {
+        "path": "C:\\Git\\Karavay_LK",
+        "title": "Karavay_LK",
+        "sessionIds": [
+          "session-52b0062a-2ca4-4c52-88c6-098454c30f60",
+          "session-d9ffd32a-2241-4847-ac7d-053a7067733e",
+          "session-09175df1-fbe4-4358-b842-2bc47d1ce490",
+          "session-c1d9ae89-8896-4ec9-8145-82acebb0bcc5",
+          "session-18707c6f-2821-49ba-8feb-d4d4d5ef625f",
+          "session-4b069033-8de9-4049-a04b-11f6dfbb2e6b",
+          "session-102b6935-dca9-4c14-bd80-a57094935c6e",
+          "session-93222ec4-8831-4a4b-9936-d6e3760771c3"
+        ],
+        "createdAt": "2026-10-05T07:16:39.239Z",
+        "updatedAt": "2026-11-24T13:57:40.717Z"
+      },
+      "ee184c81-3ab0-43ca-aac0-a8bd1ec8858b": {
+        "path": "C:\\Projects\\SvnNetKrv_branches",
+        "title": "SvnNetKrv_branches",
+        "sessionIds": [
+          "session-bd3a3a71-b264-4bdf-ad0e-ac859256a9c8"
+        ],
+        "createdAt": "2026-11-24T10:49:08.837Z",
+        "updatedAt": "2026-11-24T10:49:08.902Z"
+      },
+      "adf38d87-1ec3-416b-834a-f6087664bb7b": {
+        "path": "C:\\Git\\My\\GroupGame",
+        "title": "GroupGame",
+        "sessionIds": [
+          "session-e10cec84-5e15-42a8-a5db-53ebba68da1b"
+        ],
+        "createdAt": "2026-11-25T06:21:53.599Z",
+        "updatedAt": "2026-11-25T06:21:53.675Z"
+      }
+    }
+  }
+}

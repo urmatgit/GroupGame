@@ -1,0 +1,103 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: standard
+    performanceUsage: detailed
+- id: ui-settings
+  name: "@deepseek-ai/dsh-client-ui-settings"
+  config:
+    enabled: true
+- id: ui-settings-account
+  name: "@deepseek-ai/dsh-client-ui-settings-account"
+  config:
+    version: 1
+    step: done
+    usage: detailed
+    developerTools: true
+    purpose: null
+    process: standard
+    completion: api-key
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      orcarouter:
+        displayName: OrcaRouter
+        apiKeyEnv: ORCAROUTER_API_KEY
+        api: openai-completions
+        baseURL: https://api.orcarouter.ai/v1
+        models:
+          - id: orcarouter/free
+            name: orcarouter
+          - id: deepseek/deepseek-v4-flash-free
+            name: deepseek-v4-flash-free
+          - id: z-ai/glm-5.3-flash-free
+            name: glm-5.3-flash-free
+      domino:
+        displayName: Domino
+        apiKeyEnv: DOMINO_API_KEY
+        api: openai-completions
+        baseURL: https://api.89-125-25-106.sslip.io/v1
+        models:
+          - id: deepseek-flash-tokens
+            name: deepseek-flash-tokens
+            input:
+              - text
+              - image
+          - id: deepseek-v4-pro-tokens
+            name: deepseek-v4-pro-tokens
+            input:
+              - text
+              - image
+          - id: deepseek-reasoner-tokens
+            name: deepseek-reasoner-tokens
+            input:
+              - text
+              - image
+      dream:
+        apiKeyEnv: DREAM_API_KEY
+        api: openai-completions
+        baseURL: https://ai.dreamn-api-market.ru/v1
+        models:
+          - id: deepseek-v4-pro-0813
+            name: deepseek-v4-pro-0813
+            input:
+              - text
+              - image
+          - id: deepseek-v4.1-flash
+            name: deepseek-v4.1-flash
+            input:
+              - text
+              - image
+- id: llm-deepseek
+  name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+  config:
+    models:
+      - id: deepseek-flash
+        name: DeepSeek-V4.1-Flash
+        contextWindow: 1048576
+        systemPromptUpdate: in-history
+        toolUpdate: addition-only
+        inputModalities:
+          - text
+          - image
+      - id: deepseek-v4-pro
+        name: DeepSeek-V4-Pro
+        description: Stronger agentic coding, knowledge, and difficult reasoning; suited
+          to complex or quality-critical tasks at higher cost.
+        contextWindow: 1048576
+        inputModalities:
+          - text
+      - id: deepseek-v4-pro-0813
+        name: deepseek-v4-pro-0813
+        inputModalities:
+          - text
+          - image
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: deepseek-account
+    model: deepseek-flash

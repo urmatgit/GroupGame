@@ -1,0 +1,301 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795420149623,
+      "cwd": "C:\\Git\\Karavay_LK",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "title": {
+        "ver": 1,
+        "seq": 135,
+        "val": "test"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 135,
+        "val": {
+          "first": {
+            "seq": 9,
+            "text": "test"
+          },
+          "count": 6,
+          "lastSeq": 128
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 135,
+        "val": {}
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 135,
+        "val": "workspace-write"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 135,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 13785,
+            "outputTokens": 125,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 6,
+            "step": 1,
+            "buckets": {
+              "uncachedInputTokens": 13785,
+              "outputTokens": 125,
+              "cacheReadTokens": 0,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 135,
+        "val": {
+          "surfaceTokens": 6133,
+          "contextWindow": 1048576,
+          "pressureTokens": 13785,
+          "sampledSurfaceTokens": 6001
+        }
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 135,
+        "val": {
+          "systems": [
+            {
+              "seq": 114,
+              "tokens": 1448
+            },
+            {
+              "seq": 127,
+              "tokens": 1448
+            }
+          ],
+          "surfaceTokens": 6129,
+          "breakdown": {
+            "systemTokens": 1448,
+            "toolsTokens": 7364,
+            "messageTokens": 4681
+          }
+        }
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 126,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 134
+          },
+          "lastTurn": 6
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 135,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 135,
+        "val": {
+          "turns": 6,
+          "steps": 6,
+          "llmMs": 2034,
+          "toolMs": 0,
+          "ttftMs": 1283,
+          "ttftSteps": 1,
+          "decodeMs": 751,
+          "decodeTokens": 125,
+          "lastTurn": 6,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 5,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 2,
+              "seq": 37,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 3,
+              "seq": 62,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 4,
+              "seq": 87,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 5,
+              "seq": 111,
+              "prompt": "test",
+              "response": ""
+            },
+            {
+              "turn": 6,
+              "seq": 124,
+              "prompt": "test",
+              "response": "Понял — тестовое сообщение получено. Связь работает, сессия активна. Рабочая директория: `C:\\Git\\Karavay_LK`. Готов к з…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 135,
+        "val": "standard"
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": true
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 135,
+        "val": "C:\\Git\\Karavay_LK"
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 135,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 135,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 135,
+        "val": {}
+      },
+      "timeContext": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "lastMessageTime": 1795517095853,
+          "lastInjectionTime": 1795516636517,
+          "lastTurnInjectionTime": null
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 135,
+        "val": null
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 135,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 135,
+        "val": null
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 135,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "modelSelection": {
+        "ver": 2,
+        "seq": 135,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-account",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 135,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795517093822
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 135,
+        "val": null
+      }
+    }
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795517265171,
+      "cwd": "C:\\Git\\Karavay_LK",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "title": {
+        "ver": 1,
+        "seq": 1364,
+        "val": "Merge main into IdentityVersion branch"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 1364,
+        "val": {
+          "first": {
+            "seq": 16,
+            "text": "pull from main git then merge to branch IdentityVersion"
+          },
+          "count": 5,
+          "lastSeq": 1132
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 1364,
+        "val": {}
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 1364,
+        "val": "danger-full-access"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 1364,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 147114,
+            "outputTokens": 86672,
+            "cacheReadTokens": 17612672,
+            "cacheWriteTokens": 0
+          },
+          "last": {
+            "turn": 5,
+            "step": 31,
+            "buckets": {
+              "uncachedInputTokens": 230,
+              "outputTokens": 892,
+              "cacheReadTokens": 184704,
+              "cacheWriteTokens": 0
+            }
+          }
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 1364,
+        "val": {
+          "surfaceTokens": 144133,
+          "contextWindow": 1048576,
+          "pressureTokens": 184934,
+          "sampledSurfaceTokens": 143003
+        }
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 1364,
+        "val": {
+          "systems": [
+            {
+              "seq": 14,
+              "tokens": 1448
+            },
+            {
+              "seq": 195,
+              "tokens": 1911
+            }
+          ],
+          "surfaceTokens": 144133,
+          "breakdown": {
+            "systemTokens": 1911,
+            "toolsTokens": 8301,
+            "messageTokens": 142222
+          }
+        }
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 1360,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 1363
+          },
+          "lastTurn": 5
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 1364,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 1364,
+        "val": {
+          "turns": 5,
+          "steps": 182,
+          "llmMs": 686644,
+          "toolMs": 1445767,
+          "ttftMs": 279483,
+          "ttftSteps": 182,
+          "decodeMs": 406574,
+          "decodeTokens": 86672,
+          "lastTurn": 5,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 10,
+              "prompt": "pull from main git then merge to branch IdentityV…",
+              "response": "Done. Merge complete and verified. ## What happened | Step | Result | |---|---| | `git fetch origin --prune` | local `m…"
+            },
+            {
+              "turn": 2,
+              "seq": 192,
+              "prompt": "run client",
+              "response": "Client is running. ## Dev server **http://localhost:5173/react-test/** | Item | Value | |---|---| | Command | `npm run…"
+            },
+            {
+              "turn": 3,
+              "seq": 263,
+              "prompt": "Не найден маршрут (URL_Path=/api/v1/auth/login, M…",
+              "response": "The login error is fixed. It was a **backend config regression**, not a client issue. ## Root cause chain Your error `Н…"
+            },
+            {
+              "turn": 4,
+              "seq": 559,
+              "prompt": "{\"success\":false,\"error\":{\"message\":\"Ошибки прове…",
+              "response": "Fixed. The database, not the client, is on the older contract. ## What the DB actually accepts The request never reache…"
+            },
+            {
+              "turn": 5,
+              "seq": 1129,
+              "prompt": "Не задан aId_Clt",
+              "response": "The local DB returns a completely different (older, snake_case) shape for orders too. Let me gauge how far the divergen…"
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 1364,
+        "val": "standard"
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "preset": "danger-full-access",
+          "sandbox": "danger-full-access",
+          "approval": "never",
+          "seeded": false
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 1364,
+        "val": "C:\\Git\\Karavay_LK"
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 1364,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 1364,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {}
+      },
+      "timeContext": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "lastMessageTime": 1795521216505,
+          "lastInjectionTime": 1795520821069,
+          "lastTurnInjectionTime": null
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 1364,
+        "val": null
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 1364,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 1364,
+        "val": null
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 1364,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "modelSelection": {
+        "ver": 2,
+        "seq": 1364,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-account",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 1364,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795521054901
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 1364,
+        "val": null
+      },
+      "agentTeam": {
+        "ver": 4,
+        "seq": 1364,
+        "val": {
+          "id": "session-d9ffd32a-2241-4847-ac7d-053a7067733e",
+          "members": [],
+          "tasks": [],
+          "messages": [],
+          "delivered": [],
+          "nextTaskNumber": 1
+        }
+      }
+    }
+  }
+}

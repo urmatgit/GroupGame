@@ -1,0 +1,256 @@
+{
+  "version": 7,
+  "record": {
+    "identity": {
+      "formatVersion": 4,
+      "createdAt": 1795420115202,
+      "cwd": "C:\\Git\\Karavay_LK",
+      "isSeeded": false,
+      "inheritedEventCount": 0
+    },
+    "rows": {
+      "title": {
+        "ver": 1,
+        "seq": 34,
+        "val": "test"
+      },
+      "titleInput": {
+        "ver": 3,
+        "seq": 34,
+        "val": {
+          "first": {
+            "seq": 8,
+            "text": "test"
+          },
+          "count": 1,
+          "lastSeq": 8
+        }
+      },
+      "llmRetry": {
+        "ver": 1,
+        "seq": 34,
+        "val": {}
+      },
+      "sandboxMode": {
+        "ver": 1,
+        "seq": 34,
+        "val": "workspace-write"
+      },
+      "goal": {
+        "ver": 6,
+        "seq": 34,
+        "val": {
+          "current": null,
+          "seenGoalIds": [],
+          "failure": null
+        }
+      },
+      "tokenUsage": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "totals": {
+            "uncachedInputTokens": 0,
+            "outputTokens": 0,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          "last": null
+        }
+      },
+      "contextPressure": {
+        "ver": 5,
+        "seq": 34,
+        "val": {
+          "surfaceTokens": 4150,
+          "contextWindow": 1048576
+        }
+      },
+      "contextBreakdown": {
+        "ver": 6,
+        "seq": 34,
+        "val": {
+          "systems": [
+            {
+              "seq": 7,
+              "tokens": 1448
+            }
+          ],
+          "surfaceTokens": 4150,
+          "breakdown": {
+            "systemTokens": 1448,
+            "toolsTokens": 7364,
+            "messageTokens": 2702
+          }
+        }
+      },
+      "turnBoundary": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "openTurnStartSeq": null,
+          "lastStepStartSeq": 6,
+          "lastStepBoundary": {
+            "kind": "end",
+            "seq": 33
+          },
+          "lastTurn": 1
+        }
+      },
+      "inbox": {
+        "ver": 1,
+        "seq": 34,
+        "val": {
+          "next-turn": [],
+          "next-step": []
+        }
+      },
+      "sessionStats": {
+        "ver": 1,
+        "seq": 34,
+        "val": {
+          "turns": 1,
+          "steps": 1,
+          "llmMs": 0,
+          "toolMs": 0,
+          "ttftMs": 0,
+          "ttftSteps": 0,
+          "decodeMs": 0,
+          "decodeTokens": 0,
+          "lastTurn": 1,
+          "openStep": null,
+          "pendingCalls": {}
+        }
+      },
+      "turnOutline": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "turns": [
+            {
+              "turn": 1,
+              "seq": 4,
+              "prompt": "test",
+              "response": ""
+            }
+          ],
+          "draft": ""
+        }
+      },
+      "agentPreset": {
+        "ver": 1,
+        "seq": 34,
+        "val": "standard"
+      },
+      "userQuestions": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "inheritedEventCount": 0,
+          "timed": false,
+          "questions": {
+            "active": [],
+            "settled": []
+          }
+        }
+      },
+      "permissions": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "preset": "workspace-write",
+          "sandbox": "workspace-write",
+          "approval": "ask",
+          "seeded": false
+        }
+      },
+      "workingDirectory": {
+        "ver": 1,
+        "seq": 34,
+        "val": "C:\\Git\\Karavay_LK"
+      },
+      "subagentCatalog": {
+        "ver": 6,
+        "seq": 34,
+        "val": {
+          "inheritedEventCount": 0
+        }
+      },
+      "subagentTiming": {
+        "ver": 3,
+        "seq": 34,
+        "val": {
+          "descriptorSeen": false,
+          "settledMs": 0
+        }
+      },
+      "subagent": {
+        "ver": 2,
+        "seq": 34,
+        "val": {}
+      },
+      "timeContext": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "lastMessageTime": 1795420124091,
+          "lastInjectionTime": 1795420124091,
+          "lastTurnInjectionTime": null
+        }
+      },
+      "todos": {
+        "ver": 2,
+        "seq": 34,
+        "val": null
+      },
+      "plan": {
+        "ver": 3,
+        "seq": 34,
+        "val": {
+          "active": false,
+          "wanted": null,
+          "running": null,
+          "activeAtLastHeader": false
+        }
+      },
+      "subagentModelSelectionPolicy": {
+        "ver": 1,
+        "seq": 34,
+        "val": null
+      },
+      "harnessDevLegacyPrompt": {
+        "ver": 1,
+        "seq": 34,
+        "val": {
+          "source": null,
+          "web": null
+        }
+      },
+      "modelSelection": {
+        "ver": 2,
+        "seq": 34,
+        "val": {
+          "lastUsed": {
+            "provider": "deepseek-official",
+            "model": "deepseek-flash",
+            "reasoningEffort": "high"
+          },
+          "pending": null
+        }
+      },
+      "sessionListMetadata": {
+        "ver": 1,
+        "seq": 34,
+        "val": {
+          "blank": false,
+          "lastPromptAt": 1795420124089
+        }
+      },
+      "imageLimits": {
+        "ver": 1,
+        "seq": 34,
+        "val": null
+      }
+    }
+  }
+}
