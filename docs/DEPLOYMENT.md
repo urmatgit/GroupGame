@@ -419,7 +419,7 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 - [ ] CORS = ровно домены веб-клиентов (https)
 - [ ] `Seed__AdminEmail`/`Seed__AdminPassword` заданы для первого старта, пароль сменён
 - [ ] Push-токен Expo (если нужны push)
-- [ ] Бэкапы PostgreSQL настроены и проверены
+- [ ] Ежедневный бэкап PostgreSQL настроен и проверен (`scripts\db-backup.ps1 -InstallTask` / cron, retention, копия вне сервера)
 - [ ] Логи/health-мониторинг подключены, секретов/PII в логах нет
 - [ ] Android: сменили package/versionCode, release-keystore, AAB подписан
 - [ ] Мобильный клиент собран с `-ApiUrl https://api.<домен>` (не localhost)
@@ -455,8 +455,85 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 на проде безопаснее восстановление бэкапа.
 
 ---
+## 9. Бэкапы и синхронизация баз данных
 
-## 9. Частые проблемы
+### 9.1. Ежедневный бэкап
+
+Скрипт `scripts\db-backup.ps1` делает `pg_dump -Fc` (custom-format) базы в `.local\backups`,
+проверяет целостность через `pg_restore -l`, ведёт `backup.log` и удаляет дампы старше
+`-RetentionDays` (по умолчанию 14 дней).
+
+```powershell
+# разовый бэкап Production-БД
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1
+
+# бэкап нескольких БД (например, prod + test)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 `
+    -Database GroupeGameBase,GroupeGameBaseTest
+
+# ежедневная задача Windows Task Scheduler (03:00)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -InstallTask
+
+# удалить задачу
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -UninstallTask
+```
+
+Параметры: `-Database`, `-OutputDir` (по умолчанию `.local\backups`), `-RetentionDays`,
+`-PgBin` (если PostgreSQL не в стандартном пути), `-Time` (время задачи, по умолчанию `03:00`).
+
+> На Windows задача создаётся в режиме «Interactive only» (выполняется, когда пользователь
+> залогинен). Для сервера настройте «Run whether user is logged on or not» / запуск от сервисной
+> учётной записи или используйте `cron` на Linux.
+
+**Ubuntu (cron) для Production-БД:**
+
+```bash
+# /etc/cron.d/groupgame-backup
+0 3 * * * postgres PGPASSWORD='<пароль>' pg_dump -h 127.0.0.1 -U groupgame_prod   -Fc --no-owner --no-privileges -f /var/backups/groupgame/GroupeGameBase-$(date +\%F-\%H\%M).dump GroupeGameBase
+15 3 * * * postgres find /var/backups/groupgame -name 'GroupeGameBase-*.dump' -mtime +14 -delete
+```
+
+Копии храните **вне сервера** (S3/другой хост, `rsync`/`scp`) и регулярно проверяйте восстановление.
+
+**Восстановление:**
+
+```powershell
+pg_restore -h 127.0.0.1 -U postgres -d GroupeGameBase --clean --if-exists `
+    --no-owner --no-privileges .local\backups\GroupeGameBase-<timestamp>.dump
+```
+
+### 9.2. Копия Production → Test (`GroupeGameBase` → `GroupeGameBaseTest`)
+
+Скрипт `scripts\db-sync.ps1` делает дамп `GroupeGameBase`, пересоздаёт `GroupeGameBaseTest`
+(DROP/CREATE), восстанавливает данные и сверяет количество пользователей/миграций.
+
+```powershell
+# ручная синхронизация (целевая БД перезаписывается!)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-sync.ps1
+
+# сохранить промежуточный дамп
+... -KeepDump
+
+# ежедневная задача (04:00) — только для dev/test-контура
+... -InstallTask
+```
+
+Правила безопасности: цель **обязана** содержать `Test` (Production-базу перезаписать нельзя),
+источник и цель не могут совпадать. После синхронизации, если с `GroupeGameBaseTest` работал
+Development-API, перезапустите его: `scripts\run-api.ps1 -Mode Development`.
+
+**Ubuntu (аналог, dev-контур):**
+
+```bash
+pg_dump -h 127.0.0.1 -U groupgame_prod -Fc --no-owner --no-privileges GroupeGameBase > /tmp/prod.dump
+psql -h 127.0.0.1 -U postgres -d postgres -c 'DROP DATABASE IF EXISTS "GroupeGameBaseTest"'
+psql -h 127.0.0.1 -U postgres -d postgres -c 'CREATE DATABASE "GroupeGameBaseTest"'
+pg_restore -h 127.0.0.1 -U postgres -d GroupeGameBaseTest --no-owner --no-privileges /tmp/prod.dump
+```
+
+---
+
+## 10. Частые проблемы
 
 | Симптом | Причина/решение |
 |---|---|

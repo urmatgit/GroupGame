@@ -101,6 +101,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
 > (только для этой машины). Для production строка подключения, `Jwt__SigningKey` и
 > `Seed__AdminEmail`/`Seed__AdminPassword` задаются переменными окружения — в репозиторий они не попадают.
 
+#### Бэкапы и копия БД
+
+```powershell
+# ежедневный бэкап PostgreSQL (pg_dump -Fc + проверка + ротация 14 дней) → .local\backups
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1
+# поставить ежедневную задачу Windows (03:00) / удалить
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -InstallTask
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -UninstallTask
+
+# копия Production-БД в тестовую: GroupeGameBase → GroupeGameBaseTest (цель перезаписывается)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-sync.ps1
+```
+
+Бэкапы складываются в `.local\backups` (git-ignored), лог — `backup.log`; синхронизация проверяет
+совпадение количества пользователей/миграций. Подробно, включая cron для Ubuntu и восстановление —
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9.
+
 ### 1.1 Режимы запуска (Development / Test / Production)
 
 Три режима задаются переменной `ASPNETCORE_ENVIRONMENT` (скрипт `run-api.ps1 -Mode`):
