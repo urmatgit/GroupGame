@@ -64,6 +64,15 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  cityId?: string | null;
+  preferredLanguage?: string | null;
+}
+
 export interface UserSessionDto {
   id: string;
   deviceName: string | null;

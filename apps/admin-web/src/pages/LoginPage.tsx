@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { systemApi, type DemoAccountDto } from '@/api/endpoints';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { MOCK_MODE } from '@/api/client';
@@ -274,6 +274,10 @@ export function LoginPage() {
             </div>
           ) : null}
 
+          <p className="auth-card__footer">
+            {ru.auth.loginNoAccount}{' '}
+            <Link to="/register">{ru.auth.loginRegisterLink}</Link>
+          </p>
           <p className="auth-card__footer">{ru.auth.footer}</p>
         </div>
       </div>

@@ -7,7 +7,7 @@ import {
   hasStoredSession,
   setTokens,
 } from '@/api/client';
-import type { LoginRequest, Role, UserDto } from '@/api/types';
+import type { LoginRequest, RegisterRequest, Role, UserDto } from '@/api/types';
 import { hasRole as userHasRole } from '@/lib/access';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -16,6 +16,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: UserDto | null;
   login: (credentials: LoginRequest) => Promise<UserDto>;
+  register: (payload: RegisterRequest) => Promise<UserDto>;
   logout: () => Promise<void>;
   hasRole: (role: Role) => boolean;
   isAdministrator: boolean;
@@ -73,6 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return tokens.user;
   }, []);
 
+  const register = useCallback(async (payload: RegisterRequest): Promise<UserDto> => {
+    const tokens = await authApi.register(payload);
+    setTokens(tokens);
+    setUser(tokens.user);
+    setStatus('authenticated');
+    return tokens.user;
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await authApi.logout();
@@ -90,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       login,
+      register,
       logout,
       hasRole: (role: Role) => userHasRole(user, role),
       isAdministrator: Boolean(user?.roles.includes('Administrator')),
@@ -97,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user?.roles.includes('Administrator') || user?.roles.includes('Moderator'),
       ),
     }),
-    [status, user, login, logout],
+    [status, user, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

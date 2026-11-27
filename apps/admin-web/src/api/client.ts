@@ -1,6 +1,6 @@
 import { getLocaleTag } from '@/i18n';
 import { ApiError, statusMessage } from './errors';
-import type { AuthResponse, LoginRequest, ProblemDetails } from './types';
+import type { AuthResponse, LoginRequest, ProblemDetails, RegisterRequest } from './types';
 import { buildQueryString, normalizeQuery } from '@/lib/query';
 
 export const MOCK_MODE: boolean = import.meta.env.VITE_API_MOCK === 'true';
@@ -277,6 +277,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 export const authApi = {
   login(payload: LoginRequest): Promise<AuthResponse> {
     return request<AuthResponse>('/auth/login', { method: 'POST', body: payload, auth: false });
+  },
+  register(payload: RegisterRequest): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/register', { method: 'POST', body: payload, auth: false });
   },
   async logout(): Promise<void> {
     const refreshToken = readRefreshToken();

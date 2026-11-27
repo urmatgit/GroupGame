@@ -16,6 +16,7 @@ vi.mock('@/api/endpoints', async (importOriginal) => {
 const authAnonymous: AuthContextValue = {
   status: 'anonymous',
   user: null,
+  register: vi.fn(async () => { throw new Error('not used'); }),
   login: vi.fn(async () => {
     throw new Error('not used');
   }),

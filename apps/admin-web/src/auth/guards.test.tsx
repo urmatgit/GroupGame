@@ -34,6 +34,7 @@ function makeAuth(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
     status: 'authenticated',
     user,
     login: vi.fn(async () => user as UserDto),
+    register: vi.fn(async () => user as UserDto),
     logout: vi.fn(async () => undefined),
     hasRole: (role: Role) => roles.includes(role),
     isAdministrator: roles.includes('Administrator'),

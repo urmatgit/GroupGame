@@ -80,6 +80,7 @@ function makeAuth(): AuthContextValue {
     status: 'authenticated',
     user,
     login: vi.fn(async () => user),
+    register: vi.fn(async () => user),
     logout: vi.fn(async () => undefined),
     hasRole: () => true,
     isAdministrator: false,
