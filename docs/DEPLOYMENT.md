@@ -247,42 +247,78 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
 недоступна (checkout `503`), подписку активирует администратор вручную. После выбора провайдера —
 реализация `IPaymentGateway` + `Payments__Provider=<провайдер>` (API не меняется, ADR-0004).
 
-### 3.3. Запуск
+### 3.3. Запуск в режиме Production
 
-**Windows (служба).** Разместите `artifacts/production/api` на сервере, создайте службу:
+**Ubuntu (production, systemd) — основной вариант:**
+
+```bash
+# 1. пользователь и каталоги
+sudo useradd --system --home /opt/groupgame --shell /usr/sbin/nologin groupgame || true
+sudo install -d -o groupgame -g groupgame -m 750 /opt/groupgame/api /opt/groupgame/api/wwwroot \
+  /opt/groupgame/api/.local /etc/groupgame
+
+# 2. артефакты publish (собираются на Windows/CI: -Runtime linux-x64 -SelfContained)
+sudo rsync -a --delete artifacts/production/api/ /opt/groupgame/api/
+sudo chown -R groupgame:groupgame /opt/groupgame/api
+
+# 3. env-файл (PGPASSWORD/секреты/PFX — не в git!)
+sudo install -o root -g groupgame -m 640 \
+  deploy/groupgame-api.env.example /etc/groupgame/api.env
+sudo nano /etc/groupgame/api.env      # ConnectionStrings__Default, Jwt__SigningKey, Seed__*, Cors__*
+
+# 4. сертификат для Kestrel (PFX) — например, из Let's Encrypt
+sudo openssl pkcs12 -export -out /etc/groupgame/api.pfx \
+  -inkey /etc/letsencrypt/live/api.<домен>/privkey.pem \
+  -in /etc/letsencrypt/live/api.<домен>/fullchain.pem \
+  -passout pass:'<пароль>'
+sudo chown root:groupgame /etc/groupgame/api.pfx && sudo chmod 640 /etc/groupgame/api.pfx
+# затем укажите путь/пароль в Kestrel__Certificates__Default__* внутри /etc/groupgame/api.env
+
+# 5. systemd-служба
+sudo cp deploy/systemd/groupgame-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now groupgame-api
+systemctl status groupgame-api --no-pager
+journalctl -u groupgame-api -n 50 --no-pager
+
+# 6. проверка
+curl -k https://127.0.0.1:5443/health/ready      # 200
+curl -k https://127.0.0.1:5443/                   # {"service":"Group Game API","status":"ok"}
+```
+
+Проверка конфигурации Production: `/scalar` и `/openapi/v1.json` → `404`, checkout Premium для
+пользователя без подписки → `503 PAYMENT_UNAVAILABLE` (внешний провайдер ещё не выбран).
+
+Ручной запуск для отладки (без systemd):
+
+```bash
+sudo -u groupgame env ASPNETCORE_ENVIRONMENT=Production \
+  /opt/groupgame/api/GroupGame.Api --urls https://127.0.0.1:5443
+```
+
+Для framework-dependent публикации (`-SelfContained $false`) в unit замените `ExecStart` на
+`/usr/bin/dotnet /opt/groupgame/api/GroupGame.Api.dll` (нужен `aspnetcore-runtime-10.0`).
+
+**Windows (локальная проверка Production):**
+
+```powershell
+# первый запуск: применить миграции к GroupeGameBase (локальные dev-креды + временный JWT)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Production -Migrate
+
+# обычный запуск (миграции выключены, как в проде)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Production
+```
+
+Скрипт печатает режим/базу/оплату и предупреждает об использовании локальных кредов; для реального
+сервера секреты задаются только через `/etc/groupgame/api.env` (или переменные окружения службы).
+
+**Windows-служба (если сервер на Windows):**
 
 ```powershell
 New-Service -Name GroupGameApi `
   -BinaryPathName '"C:\GroupGame\api\GroupGame.Api.exe" --urls https://0.0.0.0:443' `
   -StartupType Automatic
 ```
-
-Переменные окружения службы задайте через `setx /M ASPNETCORE_ENVIRONMENT Production` (или
-`appsettings`-файл вне репозитория + ACL), сертификат — через Kestrel-переменные выше.
-
-**Linux (systemd):**
-
-```ini
-[Unit]
-Description=Group Game API
-After=network.target
-
-[Service]
-WorkingDirectory=/opt/groupgame/api
-# self-contained публикация (по умолчанию):
-ExecStart=/opt/groupgame/api/GroupGame.Api --urls https://127.0.0.1:5443
-# framework-dependent (-SelfContained $false):
-# ExecStart=/usr/bin/dotnet /opt/groupgame/api/GroupGame.Api.dll --urls https://127.0.0.1:5443
-Environment=ASPNETCORE_ENVIRONMENT=Production
-EnvironmentFile=/etc/groupgame/api.env
-Restart=always
-User=groupgame
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Файл `/etc/groupgame/api.env` (права `600`, владелец `groupgame`) содержит переменные из таблицы.
 
 ### 3.4. Проверка backend
 

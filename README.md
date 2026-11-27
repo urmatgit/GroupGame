@@ -213,6 +213,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
     -ApiBaseUrl https://api.<домен> -ForceStopApi
 # опционально: -ReadyToRun (быстрее старт), -SelfContained $false (нужен .NET runtime на VPS)
 
+#### Запуск Production на Ubuntu
+
+```bash
+sudo install -d -o groupgame -g groupgame -m 750 /opt/groupgame/api /opt/groupgame/api/.local /etc/groupgame
+sudo rsync -a --delete artifacts/production/api/ /opt/groupgame/api/
+sudo install -o root -g groupgame -m 640 deploy/groupgame-api.env.example /etc/groupgame/api.env
+sudo nano /etc/groupgame/api.env                 # ConnectionStrings__Default, Jwt__SigningKey, Seed__*
+sudo cp deploy/systemd/groupgame-api.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now groupgame-api
+systemctl status groupgame-api --no-pager
+curl -k https://127.0.0.1:5443/health/ready      # 200
+```
+
+Локально на Windows Production можно проверить так:
+`scripts\run-api.ps1 -Mode Production -Migrate` (первый запуск) или
+`scripts\run-api.ps1 -Mode Production` (миграции выключены, как в проде).
+
 # Android AAB для Google Play — только вручную, с release-keystore
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `
     -Production -ApiUrl https://api.<домен> `

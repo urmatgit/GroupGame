@@ -1,0 +1,22 @@
+[Unit]
+Description=Group Game API (Production)
+Documentation=file:/opt/groupgame/docs/DEPLOYMENT.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=groupgame
+Group=groupgame
+WorkingDirectory=/opt/groupgame/api
+EnvironmentFile=/etc/groupgame/api.env
+ExecStart=/opt/groupgame/api/GroupGame.Api
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/groupgame/api/wwwroot /opt/groupgame/api/.local
