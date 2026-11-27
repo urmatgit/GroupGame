@@ -409,6 +409,7 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 | Документ | Содержание |
 |---|---|
 | [`Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md`](Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md) | актуальное единое ТЗ v4.0: требования, режимы запуска, реестр замечаний и дополнений |
+| [`docs/LOAD_TESTING.md`](docs/LOAD_TESTING.md) | нагрузочная имитация ≈1000 пользователей: запуск, отчёт, ограничения |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | публикация в Production: backend, web, БД, Android AAB, Google Play, откат |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
 | [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
@@ -424,6 +425,8 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 JWT + refresh-токены, Quartz.NET для фоновых задач, xUnit для тестов.
 
 ## Тесты и качество
+
+Нагрузочное тестирование: `node scripts/loadtest/simulate.mjs` (1000 пользователей, Test-контур) — результат **PASS** в [`docs/LOAD_TEST_REPORT.md`](docs/LOAD_TEST_REPORT.md).
 
 - `tests/GroupGame.UnitTests` — доменные правила (очередь, дедлайны, повторы с DST, статусы,
   валидаторы, entitlements) без БД.
