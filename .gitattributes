@@ -1,0 +1,5 @@
+# Bash-скрипты и systemd-юниты для Ubuntu должны храниться с LF,
+# иначе при checkout на Linux /bin/bash получит CRLF и упадёт.
+*.sh text eol=lf
+deploy/systemd/* text eol=lf
+deploy/*.env.example text eol=lf

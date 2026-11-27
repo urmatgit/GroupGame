@@ -608,9 +608,9 @@ cities, venues, notifications/broadcast, settings, stats, audit, plans); Technic
   (+ Server GC, без trimming); **Native AOT не используется** (ADR-0003: EF Core 10 AOT
   экспериментальный, архитектура с рефлексией/сканированием модулей, кросс-компиляция AOT
   Linux с Windows не поддерживается).
-- **Эксплуатация:** ежедневный бэкап PostgreSQL (`scripts\db-backup.ps1`, Task Scheduler/cron,
+- **Эксплуатация:** ежедневный бэкап PostgreSQL (`scripts/db-backup.sh`, systemd-таймер/cron,
   ротация, копия вне сервера) и проверка восстановления; копия Production-БД в тестовую
-  `GroupeGameBase` → `GroupeGameBaseTest` (`scripts\db-sync.ps1`) — при необходимости или по расписанию
+  `GroupeGameBase` → `GroupeGameBaseTest` (`scripts/db-sync.sh`) — при необходимости или по расписанию
   (destructive: цель пересоздаётся, только БД с «Test»); конфигурация
   Development/Test/Production (раздел 5); секреты через env/secret manager.
 - **CI:** restore → build → unit → PostgreSQL → integration → сборка веб → проверка миграций
@@ -675,8 +675,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1            
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test.ps1 -Unit
 
 # бэкап и синхронизация БД
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 [-InstallTask]
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-sync.ps1
+sudo -u groupgame /opt/groupgame/scripts/db-backup.sh          # backup (systemd timer)
+sudo -u groupgame /opt/groupgame/scripts/db-sync.sh            # GroupeGameBase -> GroupeGameBaseTest
+# Windows local dev: scripts\db-backup.ps1 / scripts\db-sync.ps1
 
 # API в режиме (создаёт нужную БД, печатает режим/базу/оплату)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Development

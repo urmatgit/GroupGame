@@ -419,7 +419,7 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 - [ ] CORS = ровно домены веб-клиентов (https)
 - [ ] `Seed__AdminEmail`/`Seed__AdminPassword` заданы для первого старта, пароль сменён
 - [ ] Push-токен Expo (если нужны push)
-- [ ] Ежедневный бэкап PostgreSQL настроен и проверен (`scripts\db-backup.ps1 -InstallTask` / cron, retention, копия вне сервера)
+- [ ] Ежедневный бэкап PostgreSQL настроен и проверен (`groupgame-db-backup.timer` / cron, retention, копия вне сервера)
 - [ ] Логи/health-мониторинг подключены, секретов/PII в логах нет
 - [ ] Android: сменили package/versionCode, release-keystore, AAB подписан
 - [ ] Мобильный клиент собран с `-ApiUrl https://api.<домен>` (не localhost)
@@ -457,81 +457,119 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 ---
 ## 9. Бэкапы и синхронизация баз данных
 
-### 9.1. Ежедневный бэкап
+### 9.1. Linux (Ubuntu) — основной вариант для сервера
 
-Скрипт `scripts\db-backup.ps1` делает `pg_dump -Fc` (custom-format) базы в `.local\backups`,
-проверяет целостность через `pg_restore -l`, ведёт `backup.log` и удаляет дампы старше
-`-RetentionDays` (по умолчанию 14 дней).
+Скрипты (bash, без PowerShell):
 
-```powershell
-# разовый бэкап Production-БД
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1
+| Скрипт | Назначение |
+|---|---|
+| `scripts/db-backup.sh` | ежедневный `pg_dump -Fc` + проверка `pg_restore -l` + ротация + лог |
+| `scripts/db-sync.sh` | копия `GroupeGameBase` → `GroupeGameBaseTest` (DROP/CREATE + restore + сверка) |
 
-# бэкап нескольких БД (например, prod + test)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 `
-    -Database GroupeGameBase,GroupeGameBaseTest
+Готовые systemd-юниты: `deploy/systemd/groupgame-db-backup.{service,timer}` и (опционально)
+`deploy/systemd/groupgame-db-sync.{service,timer}`; пример env-файла —
+`deploy/groupgame-db.env.example`. Скопируйте на сервер `scripts/db-backup.sh`, `scripts/db-sync.sh`
+и каталог `deploy/` (или клонируйте репозиторий в `/opt/groupgame`). Нужен пакет
+`postgresql-client` (обычно уже установлен вместе с сервером PostgreSQL).
 
-# ежедневная задача Windows Task Scheduler (03:00)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -InstallTask
-
-# удалить задачу
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -UninstallTask
-```
-
-Параметры: `-Database`, `-OutputDir` (по умолчанию `.local\backups`), `-RetentionDays`,
-`-PgBin` (если PostgreSQL не в стандартном пути), `-Time` (время задачи, по умолчанию `03:00`).
-
-> На Windows задача создаётся в режиме «Interactive only» (выполняется, когда пользователь
-> залогинен). Для сервера настройте «Run whether user is logged on or not» / запуск от сервисной
-> учётной записи или используйте `cron` на Linux.
-
-**Ubuntu (cron) для Production-БД:**
+**Установка на сервере** (пусть репозиторий/артефакты лежат в `/opt/groupgame`):
 
 ```bash
+# 1. каталоги и права
+sudo install -d -o groupgame -g groupgame -m 750 /var/backups/groupgame /etc/groupgame
+
+# 2. пароль и параметры (файл не в git!)
+sudo install -o root -g groupgame -m 640 \
+  /opt/groupgame/deploy/groupgame-db.env.example /etc/groupgame/db-maintenance.env
+sudo nano /etc/groupgame/db-maintenance.env        # PGPASSWORD=..., GROUPGAME_PG_USER=groupgame_prod
+
+# 3. systemd-таймер ежедневного бэкапа (03:00)
+sudo cp /opt/groupgame/deploy/systemd/groupgame-db-backup.service \
+        /opt/groupgame/deploy/systemd/groupgame-db-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now groupgame-db-backup.timer
+systemctl list-timers | grep groupgame
+
+# 4. проверить и запустить вручную
+sudo systemctl start groupgame-db-backup.service
+journalctl -u groupgame-db-backup.service -n 50 --no-pager
+ls -lh /var/backups/groupgame/
+```
+
+Ручной запуск без systemd:
+
+```bash
+sudo -u groupgame /opt/groupgame/scripts/db-backup.sh \
+  --db GroupeGameBase --out /var/backups/groupgame --retention 14
+```
+
+Параметры скрипта: `--db NAME[,NAME]`, `--out DIR`, `--retention DAYS`, `--host`, `--port`,
+`--user`, `--pg-bin DIR`; переменные окружения: `GROUPGAME_PG_HOST`, `GROUPGAME_PG_PORT`,
+`GROUPGAME_PG_USER`, `GROUPGAME_DB`, `GROUPGAME_BACKUP_DIR`, `GROUPGAME_BACKUP_RETENTION_DAYS`.
+Пароль — только `PGPASSWORD`/`~/.pgpass` (или env-файл systemd), в репозиторий не попадает.
+
+**Вариант с cron (если systemd не используется):**
+
+```cron
 # /etc/cron.d/groupgame-backup
-0 3 * * * postgres PGPASSWORD='<пароль>' pg_dump -h 127.0.0.1 -U groupgame_prod   -Fc --no-owner --no-privileges -f /var/backups/groupgame/GroupeGameBase-$(date +\%F-\%H\%M).dump GroupeGameBase
-15 3 * * * postgres find /var/backups/groupgame -name 'GroupeGameBase-*.dump' -mtime +14 -delete
+0 3 * * * groupgame . /etc/groupgame/db-maintenance.env; /opt/groupgame/scripts/db-backup.sh >> /var/log/groupgame-backup.log 2>&1
 ```
 
-Копии храните **вне сервера** (S3/другой хост, `rsync`/`scp`) и регулярно проверяйте восстановление.
+Дампы имеют права `600`, храните их **вне сервера** (S3/другой хост через `rsync`/`scp`) и
+периодически проверяйте восстановление. Retention по умолчанию 14 дней.
 
-**Восстановление:**
+### 9.2. Windows (локальная разработка)
 
-```powershell
-pg_restore -h 127.0.0.1 -U postgres -d GroupeGameBase --clean --if-exists `
-    --no-owner --no-privileges .local\backups\GroupeGameBase-<timestamp>.dump
-```
-
-### 9.2. Копия Production → Test (`GroupeGameBase` → `GroupeGameBaseTest`)
-
-Скрипт `scripts\db-sync.ps1` делает дамп `GroupeGameBase`, пересоздаёт `GroupeGameBaseTest`
-(DROP/CREATE), восстанавливает данные и сверяет количество пользователей/миграций.
+На Windows-машине те же задачи выполняют PowerShell-скрипты:
 
 ```powershell
-# ручная синхронизация (целевая БД перезаписывается!)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -InstallTask   # 03:00
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-sync.ps1
+```
+
+Бэкапы — в `.local\backups` (git-ignored), лог `backup.log`; задача Task Scheduler работает в
+режиме «Interactive only», для сервера используйте Linux-вариант из 9.1.
+
+### 9.3. Копия Production → Test (`GroupeGameBase` → `GroupeGameBaseTest`)
+
+```bash
+# вручную (целевая БД пересоздаётся!)
+sudo -u groupgame /opt/groupgame/scripts/db-sync.sh \
+  --source GroupeGameBase --target GroupeGameBaseTest
 
 # сохранить промежуточный дамп
-... -KeepDump
-
-# ежедневная задача (04:00) — только для dev/test-контура
-... -InstallTask
+... --keep-dump
 ```
 
-Правила безопасности: цель **обязана** содержать `Test` (Production-базу перезаписать нельзя),
-источник и цель не могут совпадать. После синхронизации, если с `GroupeGameBaseTest` работал
-Development-API, перезапустите его: `scripts\run-api.ps1 -Mode Development`.
+Скрипт делает дамп источника, завершает соединения, делает `DROP/CREATE` тестовой БД,
+восстанавливает данные и сверяет `Users`/`__EFMigrationsHistory`. Учётной записи
+`GROUPGAME_PG_USER` нужны права `CREATEDB` (обычно используется `postgres` или отдельная
+роль с `CREATEDB`); бэкапу достаточно прав на чтение БД. **Защита:** цель обязана
+содержать `Test` — перезаписать Production-БД этим скриптом нельзя.
 
-**Ubuntu (аналог, dev-контур):**
+Ежедневно по расписанию (опционально, только для dev/test-контура):
 
 ```bash
-pg_dump -h 127.0.0.1 -U groupgame_prod -Fc --no-owner --no-privileges GroupeGameBase > /tmp/prod.dump
-psql -h 127.0.0.1 -U postgres -d postgres -c 'DROP DATABASE IF EXISTS "GroupeGameBaseTest"'
-psql -h 127.0.0.1 -U postgres -d postgres -c 'CREATE DATABASE "GroupeGameBaseTest"'
-pg_restore -h 127.0.0.1 -U postgres -d GroupeGameBaseTest --no-owner --no-privileges /tmp/prod.dump
+sudo cp /opt/groupgame/deploy/systemd/groupgame-db-sync.service \
+        /opt/groupgame/deploy/systemd/groupgame-db-sync.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now groupgame-db-sync.timer      # 04:00
 ```
 
----
+Не включайте sync-таймер на production-сервере, если рядом нет тестового контура.
+
+### 9.4. Восстановление из бэкапа
+
+```bash
+# пересоздать БД (внимание: данные текущей БД теряются) и восстановить
+sudo -u postgres psql -c 'DROP DATABASE IF EXISTS "GroupeGameBase" WITH (FORCE)'
+sudo -u postgres psql -c 'CREATE DATABASE "GroupeGameBase" OWNER groupgame_prod'
+sudo -u groupgame pg_restore -h 127.0.0.1 -U groupgame_prod -d GroupeGameBase \
+  --no-owner --no-privileges /var/backups/groupgame/GroupeGameBase-<timestamp>.dump
+```
+
+После восстановления проверьте `/health/ready`, вход администратора и каталог игр.
 
 ## 10. Частые проблемы
 

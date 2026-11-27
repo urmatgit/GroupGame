@@ -1,0 +1,19 @@
+[Unit]
+Description=Group Game copy GroupeGameBase -> GroupeGameBaseTest (destructive, dev/test only)
+Documentation=file:/opt/groupgame/docs/DEPLOYMENT.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=groupgame
+Group=groupgame
+EnvironmentFile=/etc/groupgame/db-maintenance.env
+ExecStart=/bin/bash /opt/groupgame/scripts/db-sync.sh
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/backups/groupgame

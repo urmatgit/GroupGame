@@ -103,20 +103,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
 
 #### Бэкапы и копия БД
 
-```powershell
-# ежедневный бэкап PostgreSQL (pg_dump -Fc + проверка + ротация 14 дней) → .local\backups
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1
-# поставить ежедневную задачу Windows (03:00) / удалить
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -InstallTask
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-backup.ps1 -UninstallTask
+**Linux/Ubuntu (сервер):**
+
+```bash
+# ежедневный бэкап (pg_dump -Fc + проверка + ротация) → /var/backups/groupgame
+sudo -u groupgame /opt/groupgame/scripts/db-backup.sh
+
+# установить/включить ежедневный таймер (03:00)
+sudo cp deploy/systemd/groupgame-db-backup.* /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now groupgame-db-backup.timer
+systemctl list-timers | grep groupgame
 
 # копия Production-БД в тестовую: GroupeGameBase → GroupeGameBaseTest (цель перезаписывается)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db-sync.ps1
+sudo -u groupgame /opt/groupgame/scripts/db-sync.sh
 ```
 
-Бэкапы складываются в `.local\backups` (git-ignored), лог — `backup.log`; синхронизация проверяет
-совпадение количества пользователей/миграций. Подробно, включая cron для Ubuntu и восстановление —
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9.
+**Windows (локальная разработка):** `scripts\db-backup.ps1`, `scripts\db-backup.ps1 -InstallTask`,
+`scripts\db-sync.ps1` (бэкапы в `.local\backups`). Подробно, включая env-файл, cron и
+восстановление — [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §9.
 
 ### 1.1 Режимы запуска (Development / Test / Production)
 
