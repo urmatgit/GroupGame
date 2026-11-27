@@ -8,6 +8,7 @@ import type { AttendanceMarkPayload, GameRatingDto, GameDto } from '@/api/types'
 import { useAuth } from '@/auth/AuthContext';
 import { usePageTitle } from '@/hooks/useUi';
 import { ru } from '@/i18n';
+import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
@@ -15,11 +16,13 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TextAreaField, SelectField } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader, BackLink } from '@/components/ui/PageHeader';
+import { RichText } from '@/components/ui/RichText';
 import { EmptyState, ErrorState, ErrorBanner } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { MapModal } from '@/components/map/MapModals';
 import { formatDateTime, formatDuration, formatMoney } from '@/lib/format';
+import { resolveMediaUrl } from '@/lib/media';
 import {
   canJoinGame,
   canLeaveGame,
@@ -31,6 +34,13 @@ import {
   participationLabel,
   ratingStars,
 } from './playerUtils';
+
+const FORMAT_LABEL: Record<string, string> = {
+  Game: ru.player.catalog.formatGame,
+  Training: ru.player.catalog.formatTraining,
+  Leisure: ru.player.catalog.formatLeisure,
+  Meetup: ru.player.catalog.formatMeetup,
+};
 
 export function PlayerGamePage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -71,6 +81,16 @@ export function PlayerGamePage() {
     queryFn: () => playerApi.ratings(id),
     enabled: Boolean(game) && game?.status === 'Completed',
     retry: false,
+  });
+
+  const uploadPhotoMutation = useMutation({
+    mutationFn: (file: File) => playerApi.uploadGamePhoto(id, file),
+    onSuccess: async () => {
+      toast.success(ru.toast.saved);
+      await invalidateGame();
+    },
+    onError: (error) =>
+      toast.error(ru.toast.error, (error as ApiError).message ?? ru.errors.unknown),
   });
 
   const invalidateGame = async () => {
@@ -207,6 +227,7 @@ export function PlayerGamePage() {
         }
         subtitle={
           <span className="row-gap">
+            <Badge tone="info">{FORMAT_LABEL[game.format ?? 'Game'] ?? game.format}</Badge>
             <span>{game.sportName}</span>
             {game.levelName ? <span>· {game.levelName}</span> : null}
             <span>· {formatGamePrice(game)}</span>
@@ -248,6 +269,27 @@ export function PlayerGamePage() {
           </div>
         }
       />
+
+      {game.coverImageUrl ? (
+        <img className="player-game__cover" src={resolveMediaUrl(game.coverImageUrl) ?? undefined} alt={game.venueName ?? game.name} />
+      ) : null}
+      {isOrganizer ? (
+        <label className="photo-upload">
+          <span>{game.coverImageUrl ? ru.player.game.uploadPhoto : ru.player.game.coverPhoto}</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) uploadPhotoMutation.mutate(file);
+              event.target.value = '';
+            }}
+            disabled={uploadPhotoMutation.isPending}
+          />
+          {uploadPhotoMutation.isPending ? <span className="text-sm muted">{ru.player.game.uploadingPhoto}</span> : null}
+          <span className="field__hint">{ru.player.game.coverPhotoHint}</span>
+        </label>
+      ) : null}
 
       {game.status === 'Cancelled' ? (
         <ErrorBanner error={new Error(ru.player.game.cancelledBanner)} />
@@ -337,7 +379,7 @@ export function PlayerGamePage() {
             <Card>
               <CardHeader title={ru.player.game.description} />
               <CardBody>
-                <p className="text-pre">{game.description}</p>
+                <RichText text={game.description} />
               </CardBody>
             </Card>
           ) : null}
@@ -419,13 +461,28 @@ export function PlayerGamePage() {
                   {(participants?.main ?? []).map((participant) => (
                     <li key={participant.userId} className="participant-list__item">
                       <span className="participant-list__name">
-                        {participant.displayName}
-                        {participant.userId === user?.id ? <span className="text-sm muted"> (вы)</span> : null}
-                        {participant.isOrganizer ? (
-                          <Badge tone="info" className="ml-6">
-                            {ru.player.myGames.organizerBadge}
-                          </Badge>
-                        ) : null}
+                        <Avatar size="sm" name={participant.displayName} photoUrl={participant.photoUrl} />
+                        <span className="participant-list__person">
+                          <span>
+                            {participant.displayName}
+                            {participant.userId === user?.id ? <span className="text-sm muted"> (вы)</span> : null}
+                            {participant.isOrganizer ? (
+                              <Badge tone="info" className="ml-6">
+                                {ru.player.myGames.organizerBadge}
+                              </Badge>
+                            ) : null}
+                          </span>
+                          <span className="participant-list__meta text-sm muted">
+                            {participant.levelName ? `${ru.player.game.participantLevel}: ${participant.levelName}` : null}
+                            {participant.levelName && participant.reliability != null ? ' · ' : null}
+                            {participant.reliability != null
+                              ? `${ru.player.game.participantReliability}: ${participant.reliability}%`
+                              : null}
+                            {!participant.levelName && participant.reliability == null
+                              ? ru.player.game.noReliability
+                              : null}
+                          </span>
+                        </span>
                       </span>
                       {isOrganizer && participant.userId !== user?.id ? (
                         <span className="participant-list__actions">
@@ -455,7 +512,17 @@ export function PlayerGamePage() {
                       <li key={participant.userId} className="participant-list__item">
                         <span className="participant-list__name">
                           <span className="participant-list__queue">{participant.queuePosition ?? '—'}</span>
-                          {participant.displayName}
+                          <Avatar size="sm" name={participant.displayName} photoUrl={participant.photoUrl} />
+                          <span className="participant-list__person">
+                            <span>{participant.displayName}</span>
+                            <span className="participant-list__meta text-sm muted">
+                              {participant.levelName ? `${ru.player.game.participantLevel}: ${participant.levelName}` : null}
+                              {participant.levelName && participant.reliability != null ? ' · ' : null}
+                              {participant.reliability != null
+                                ? `${ru.player.game.participantReliability}: ${participant.reliability}%`
+                                : null}
+                            </span>
+                          </span>
                         </span>
                         {isOrganizer ? (
                           <button

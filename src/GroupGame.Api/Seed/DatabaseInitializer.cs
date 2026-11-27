@@ -41,6 +41,8 @@ public static class DatabaseInitializer
             throw;
         }
 
+        await EnsureActivityCategoriesAsync(db, logger);
+
         if (environment.IsProduction())
         {
             await SeedProductionAsync(db, hasher, configuration, logger);
@@ -487,4 +489,40 @@ public static class DatabaseInitializer
     private static bool IsDesignTime() =>
         Environment.CommandLine.Contains("ef.dll", StringComparison.OrdinalIgnoreCase) ||
         Environment.CommandLine.Contains("dotnet-ef", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Универсальные категории платформы (не только спорт): пикники/отдых и встречи/обсуждения.
+    /// Добавляются идемпотентно и для существующих БД (демо-сид при наличии пользователей не запускается).
+    /// </summary>
+    private static async Task EnsureActivityCategoriesAsync(GroupGameDbContext db, ILogger logger)
+    {
+        var categories = new[]
+        {
+            (Code: "picnic", Name: "Пикник и отдых", SortOrder: 4,
+                Description: "Пикники, выезды на природу, отдых компанией"),
+            (Code: "meetup", Name: "Встречи и обсуждения", SortOrder: 5,
+                Description: "Встречи, обсуждения, настольные игры и другие активности")
+        };
+        var added = false;
+        foreach (var category in categories)
+        {
+            if (await db.Sports.AnyAsync(sport => sport.Code == category.Code)) continue;
+            db.Sports.Add(new Sport
+            {
+                Code = category.Code,
+                Name = category.Name,
+                Description = category.Description,
+                IconName = category.Code,
+                SortOrder = category.SortOrder,
+                IsActive = true
+            });
+            added = true;
+        }
+
+        if (added)
+        {
+            await db.SaveChangesAsync();
+            logger.LogInformation("Добавлены универсальные категории активностей (пикник, встречи)");
+        }
+    }
+
 }

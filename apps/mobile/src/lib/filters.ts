@@ -1,4 +1,4 @@
-import type { GameSort, GameStatus } from '@/api/types';
+import type { GameFormat, GameSort, GameStatus } from '@/api/types';
 import { strings } from '@/i18n';
 import {
   addDaysToDateKey,
@@ -27,6 +27,7 @@ export type GameFilters = {
   maxPrice: string;
   sort: GameSort;
   status: GameStatus | '';
+  format: GameFormat | '';
 };
 
 export const defaultFilters: GameFilters = {
@@ -42,6 +43,7 @@ export const defaultFilters: GameFilters = {
   maxPrice: '',
   sort: 'startAt',
   status: '',
+  format: '',
 };
 
 export function createDefaultFilters(): GameFilters {
@@ -74,6 +76,7 @@ export function countActiveFilters(filters: GameFilters): number {
   if (filters.freeOnly) count += 1;
   if (filters.maxPrice.trim().length > 0 && Number.isFinite(Number(filters.maxPrice))) count += 1;
   if (filters.status) count += 1;
+  if (filters.format) count += 1;
   return count;
 }
 
@@ -133,6 +136,7 @@ export function buildGamesQuery(
   const maxPrice = parsePrice(filters.maxPrice);
   if (maxPrice !== null) query.maxPrice = String(maxPrice);
   if (filters.status) query.status = filters.status;
+  if (filters.format) query.format = filters.format;
   query.sort = filters.sort;
   return query;
 }
@@ -152,6 +156,7 @@ export function serializeFilters(filters: GameFilters): Record<string, string> {
   if (filters.maxPrice) params.maxPrice = filters.maxPrice;
   if (filters.sort !== defaultFilters.sort) params.sort = filters.sort;
   if (filters.status) params.status = filters.status;
+  if (filters.format) params.format = filters.format;
   return params;
 }
 
@@ -181,6 +186,9 @@ export function deserializeFilters(params: RouteParams): GameFilters {
     maxPrice: paramValue(params, 'maxPrice') ?? '',
     sort: isGameSort(sort) ? sort : base.sort,
     status: status === 'Open' || status === 'Full' ? status : '',
+    format: (['Game','Training','Leisure','Meetup'] as string[]).includes(paramValue(params, 'format') ?? '')
+      ? (paramValue(params, 'format') as GameFormat)
+      : '',
   };
 }
 

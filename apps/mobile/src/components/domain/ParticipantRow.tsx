@@ -59,6 +59,16 @@ export function ParticipantRow({
               {strings.participants.joinedAt(joinedLabel)}
             </AppText>
           ) : null}
+          {participant.levelName ? (
+            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1}>
+              {strings.participants.level}: {participant.levelName}
+            </AppText>
+          ) : null}
+          {typeof participant.reliability === 'number' ? (
+            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1}>
+              {strings.participants.reliability}: {participant.reliability}%
+            </AppText>
+          ) : null}
         </View>
       </View>
       {typeof queuePosition === 'number' && queuePosition > 0 ? (

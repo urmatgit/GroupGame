@@ -216,6 +216,8 @@ export type MyParticipationDto = {
   queuePosition?: number | null;
 };
 
+export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup';
+
 export type GameDto = {
   id: string;
   name: string;
@@ -243,6 +245,8 @@ export type GameDto = {
   currency?: string;
   description?: string | null;
   rules?: string | null;
+  format?: GameFormat;
+  coverImageUrl?: string | null;
   visibility?: GameVisibility;
   status: GameStatus;
   organizer?: OrganizerDto;
@@ -255,6 +259,7 @@ export type GameDto = {
 
 export type CreateGameRequest = {
   sportId: string;
+  format?: GameFormat;
   name: string;
   levelId?: string | null;
   venueId?: string | null;
@@ -287,6 +292,8 @@ export type GameParticipantDto = {
   joinedAt?: IsoDateTime;
   rating?: number | null;
   isOrganizer?: boolean;
+  levelName?: string | null;
+  reliability?: number | null;
 };
 
 export type ParticipationDto = {

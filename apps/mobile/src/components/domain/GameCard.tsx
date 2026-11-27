@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Clock, MapPin, Users } from 'lucide-react-native';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { GameDto } from '@/api/types';
 import { colors, radius, shadows, spacing } from '@/design/tokens';
@@ -11,6 +11,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { strings } from '@/i18n';
 import { formatGameWhen, formatMoney, formatRating } from '@/lib/datetime';
+import { resolveMediaUrl } from '@/lib/media';
 import { getOccupancy, getParticipationView, normalizeGameStatus } from '@/lib/participation';
 import { getSportIcon, getSportVisual } from '@/lib/sport';
 
@@ -30,6 +31,7 @@ export function GameCard({ game, onPress, showParticipation = true, style }: Gam
   const cancelled = normalizeGameStatus(game.status) === 'Cancelled';
   const organizer = game.organizer;
   const venueLabel = game.venueName ?? game.address ?? game.cityName ?? strings.game.venueNotSet;
+  const formatLabel = strings.formats[(game.format ?? 'Game') as keyof typeof strings.formats] ?? strings.formats.Game;
 
   return (
     <Pressable
@@ -43,6 +45,9 @@ export function GameCard({ game, onPress, showParticipation = true, style }: Gam
         style,
       ]}
     >
+      {game.coverImageUrl ? (
+        <Image source={{ uri: resolveMediaUrl(game.coverImageUrl) ?? '' }} style={styles.cover} resizeMode="cover" />
+      ) : null}
       <LinearGradient
         colors={[visual.gradient[0], visual.gradient[1]]}
         start={{ x: 0, y: 0 }}
@@ -53,6 +58,8 @@ export function GameCard({ game, onPress, showParticipation = true, style }: Gam
         <View style={styles.heroTop}>
           <View style={styles.sportPill}>
             <AppText variant="caption" color={colors.white} numberOfLines={1}>
+              {formatLabel}
+              {' · '}
               {game.sportName ?? strings.common.allSports}
               {game.levelName ? ` · ${game.levelName}` : ''}
             </AppText>
@@ -126,6 +133,10 @@ export function GameCard({ game, onPress, showParticipation = true, style }: Gam
 }
 
 const styles = StyleSheet.create({
+  cover: {
+    width: '100%',
+    height: 120,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,

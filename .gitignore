@@ -61,3 +61,6 @@ gh/
 
 # Short node_modules path (junction) used by scripts\build-apk.ps1
 n/
+
+# Runtime-загрузки (фото площадок/аватары) — не коммитим
+src/GroupGame.Api/wwwroot/uploads/

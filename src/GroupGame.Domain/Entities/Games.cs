@@ -26,6 +26,10 @@ public class Game : AuditableEntity
     public string Currency { get; set; } = "RUB";
     public string? Description { get; set; }
     public string? Rules { get; set; }
+    /// <summary>Формат события: игра/тренировка/отдых/встреча (универсальная платформа, не только спорт).</summary>
+    public GameFormat Format { get; set; } = GameFormat.Game;
+    /// <summary>Обложка/фото площадки, загруженное организатором (URL).</summary>
+    public string? CoverImageUrl { get; set; }
     public GameVisibility Visibility { get; set; } = GameVisibility.Public;
     public int CancellationDeadlineHours { get; set; } = 3;
     public GameStatus Status { get; set; } = GameStatus.Draft;

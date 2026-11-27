@@ -1,9 +1,10 @@
-import type { GameDto } from '@/api/types';
+import type { GameDto, GameFormat } from '@/api/types';
 import type { CreateGamePayload, UpdateGamePayload } from '@/api/types';
 
 /** Состояние формы создания/редактирования игры (общее для обоих экранов). */
 export interface GameFormState {
   sportId: string;
+  format: GameFormat;
   name: string;
   levelId: string;
   cityId: string;
@@ -21,6 +22,7 @@ export interface GameFormState {
 
 export const emptyGameForm: GameFormState = {
   sportId: '',
+  format: 'Game',
   name: '',
   levelId: '',
   cityId: '',
@@ -67,6 +69,7 @@ export function formFromGame(game: GameDto): GameFormState {
   const local = splitLocalDateTime(game.startDateTimeUtc);
   return {
     sportId: game.sportId,
+    format: game.format ?? 'Game',
     name: game.name,
     levelId: game.levelId ?? '',
     cityId: game.cityId ?? '',
@@ -89,6 +92,7 @@ export function toCreatePayload(state: GameFormState): CreateGamePayload | null 
   if (!startUtc || !state.sportId || !state.name.trim()) return null;
   return {
     sportId: state.sportId,
+    format: state.format,
     name: state.name.trim(),
     levelId: state.levelId || null,
     venueId: state.venueId || null,
@@ -113,6 +117,7 @@ export function toUpdatePayload(original: GameDto, state: GameFormState): Update
   const startUtc = startUtcFromForm(state);
   const originalLocal = splitLocalDateTime(original.startDateTimeUtc);
 
+  if (state.format !== (original.format ?? 'Game')) payload.format = state.format;
   if (state.name.trim() && state.name.trim() !== original.name) payload.name = state.name.trim();
   if ((state.levelId || null) !== (original.levelId ?? null)) payload.levelId = state.levelId || null;
   if ((state.cityId || null) !== (original.cityId ?? null)) payload.cityId = state.cityId || null;

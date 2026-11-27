@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, sizes } from '@/design/tokens';
+import { resolveMediaUrl } from '@/lib/media';
 import { AppText } from '@/components/ui/AppText';
 
 const PALETTES: Array<readonly [string, string]> = [
@@ -42,12 +43,13 @@ export function Avatar({ name, photoUrl, size = sizes.avatarMd, style }: AvatarP
   const palette = paletteFor(displayName || '?');
   const borderRadius = radius.pill;
   const fontSize = Math.max(11, Math.round(size * 0.38));
+  const resolvedPhoto = resolveMediaUrl(photoUrl);
 
   return (
     <View style={[{ width: size, height: size, borderRadius }, style]}>
-      {photoUrl && !failed ? (
+      {resolvedPhoto && !failed ? (
         <Image
-          source={{ uri: photoUrl }}
+          source={{ uri: resolvedPhoto }}
           onError={() => setFailed(true)}
           style={{ width: size, height: size, borderRadius }}
           accessibilityIgnoresInvertColors

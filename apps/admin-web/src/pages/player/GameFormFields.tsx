@@ -1,6 +1,7 @@
 import type { CityDto, SportDto, SportLevelDto, VenueDto } from '@/api/types';
 import { ru } from '@/i18n';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/Field';
+import { RichText } from '@/components/ui/RichText';
 import { MapView } from '@/components/map/MapView';
 import type { GameFormState } from './gameForm';
 
@@ -42,6 +43,17 @@ export function GameFormFields({
   return (
     <>
       <div className="form-grid">
+        <SelectField
+          label={ru.player.create.format}
+          value={state.format}
+          onChange={(event) => onChange('format', event.target.value as GameFormState['format'])}
+          options={[
+            { value: 'Game', label: ru.player.catalog.formatGame },
+            { value: 'Training', label: ru.player.catalog.formatTraining },
+            { value: 'Leisure', label: ru.player.catalog.formatLeisure },
+            { value: 'Meetup', label: ru.player.catalog.formatMeetup },
+          ]}
+        />
         <SelectField
           label={ru.player.create.sport}
           value={state.sportId}
@@ -138,12 +150,21 @@ export function GameFormFields({
       </div>
 
       <div className="form-grid form-grid--wide">
-        <TextAreaField
-          label={ru.player.create.description}
-          value={state.description}
-          onChange={(event) => onChange('description', event.target.value)}
-          rows={3}
-        />
+        <div>
+          <TextAreaField
+            label={ru.player.create.description}
+            value={state.description}
+            onChange={(event) => onChange('description', event.target.value)}
+            rows={4}
+          />
+          <p className="field__hint">{ru.player.create.descriptionHint}</p>
+          {state.description.trim() ? (
+            <div className="rich-preview">
+              <span className="field__hint">{ru.player.create.descriptionPreview}</span>
+              <RichText text={state.description} />
+            </div>
+          ) : null}
+        </div>
         <TextAreaField
           label={ru.player.create.rules}
           value={state.rules}

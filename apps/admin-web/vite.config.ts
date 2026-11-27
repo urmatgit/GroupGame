@@ -41,6 +41,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      '/uploads': {
+        target: 'https://127.0.0.1:5443',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
   build: {

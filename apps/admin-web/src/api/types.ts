@@ -170,6 +170,7 @@ export interface UpdateGamePayload {
   currency?: string;
   description?: string | null;
   rules?: string | null;
+  format?: GameFormat;
   visibility?: GameVisibility;
   cancellationDeadlineHours?: number | null;
 }
@@ -177,6 +178,8 @@ export interface UpdateGamePayload {
 // ---------- Игры и шаблоны ----------
 
 export type GameStatus = 'Draft' | 'Open' | 'Full' | 'InProgress' | 'Completed' | 'Cancelled';
+/** Формат события: игра, тренировка, отдых/пикник или встреча/обсуждение. */
+export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup';
 export type GameVisibility = 'Public' | 'Unlisted' | 'Private';
 export type ParticipationStatus = 'Main' | 'Waitlist' | 'Cancelled' | 'Removed';
 export type Currency = 'RUB' | 'USD' | 'EUR';
@@ -216,6 +219,10 @@ export interface GameDto {
   currency: Currency;
   description: string | null;
   rules: string | null;
+  /** URL фото площадки/обложки, загруженного организатором. */
+  coverImageUrl?: string | null;
+  /** Формат события (по умолчанию Game). */
+  format?: GameFormat;
   visibility: GameVisibility;
   status: GameStatus;
   organizer: GameOrganizerDto;
@@ -346,6 +353,7 @@ export interface CreateGamePayload {
   currency: string;
   description?: string | null;
   rules?: string | null;
+  format?: GameFormat;
   visibility: GameVisibility;
   cancellationDeadlineHours?: number | null;
 }
@@ -371,6 +379,10 @@ export interface GameParticipantDto {
   rating?: number | null;
   isOrganizer?: boolean;
   ratingCount?: number;
+  /** Уровень пользователя в спорте/категории игры (если выбран в профиле). */
+  levelName?: string | null;
+  /** Надёжность: доля посещённых игр среди отмеченных (0..100), null — нет истории. */
+  reliability?: number | null;
 }
 
 export interface GameParticipantsDto {

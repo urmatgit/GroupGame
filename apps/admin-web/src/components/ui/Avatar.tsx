@@ -1,4 +1,5 @@
 import { initials } from '@/lib/format';
+import { resolveMediaUrl } from '@/lib/media';
 
 export interface AvatarProps {
   firstName?: string | null;
@@ -16,10 +17,11 @@ export function Avatar({ firstName, lastName, name, size = 'md', photoUrl }: Ava
       : initials(parts[0] ?? '', parts[1] ?? '');
   const sizeClass = size === 'sm' ? 'avatar--sm' : size === 'lg' ? 'avatar--lg' : '';
 
-  if (photoUrl) {
+  const resolved = resolveMediaUrl(photoUrl);
+  if (resolved) {
     return (
       <img
-        src={photoUrl}
+        src={resolved}
         alt={name ?? `${firstName ?? ''} ${lastName ?? ''}`.trim()}
         className={`avatar ${sizeClass}`.trim()}
         style={{ objectFit: 'cover' }}

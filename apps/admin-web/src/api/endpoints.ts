@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request, uploadFile } from './client';
 import { authApi } from './client';
 import type {
   AccountStatus,
@@ -1105,6 +1105,14 @@ export const playerApi = {
     request<GameDto>('/games', { method: 'POST', body: payload }),
   updateGame: (gameId: string, payload: UpdateGamePayload): Promise<GameDto> =>
     request<GameDto>(`/games/${gameId}`, { method: 'PUT', body: payload }),
+  uploadGamePhoto: async (gameId: string, file: File): Promise<string> => {
+    const result = await uploadFile<{ url: string }>(`/games/${gameId}/photo`, file);
+    return result.url;
+  },
+  uploadMyPhoto: async (file: File): Promise<string> => {
+    const result = await uploadFile<{ url: string }>('/users/me/photo', file);
+    return result.url;
+  },
 
 
   venues: {

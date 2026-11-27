@@ -361,6 +361,12 @@ server {
         try_files $uri =404;
     }
 
+    # Загруженные файлы (фото площадок, аватары) раздаёт API.
+    location /uploads/ {
+        proxy_pass https://api.<домен>/uploads/;
+        proxy_ssl_server_name on;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

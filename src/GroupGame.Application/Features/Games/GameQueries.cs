@@ -88,10 +88,29 @@ public sealed class GetGameParticipantsQueryHandler
 
         var userIds = participants.Select(participant => participant.UserId).Distinct().ToList();
         var ratings = await GameViewFactory.LoadVisibleRatingsAsync(_db, userIds, cancellationToken);
+        var levels = await _db.UserSports.AsNoTracking()
+            .Where(link => userIds.Contains(link.UserId) && link.SportId == game.SportId)
+            .Select(link => new { link.UserId, LevelName = link.Level != null ? link.Level.Name : null })
+            .ToListAsync(cancellationToken);
+        var attendance = await _db.GameAttendances.AsNoTracking()
+            .Where(mark => userIds.Contains(mark.UserId))
+            .GroupBy(mark => mark.UserId)
+            .Select(group => new
+            {
+                UserId = group.Key,
+                Attended = group.Count(mark => mark.Status == AttendanceStatus.Attended),
+                NoShow = group.Count(mark => mark.Status == AttendanceStatus.NoShow)
+            })
+            .ToListAsync(cancellationToken);
 
         GameParticipantDto Map(GameParticipant participant)
         {
             ratings.TryGetValue(participant.UserId, out var rating);
+            var level = levels.FirstOrDefault(item => item.UserId == participant.UserId)?.LevelName;
+            var stats = attendance.FirstOrDefault(item => item.UserId == participant.UserId);
+            int? reliability = stats is { Attended: > 0 } || stats is { NoShow: > 0 }
+                ? (int)Math.Round(stats.Attended * 100.0 / (stats.Attended + stats.NoShow))
+                : null;
             return new GameParticipantDto(
                 participant.UserId,
                 participant.User?.DisplayName ?? string.Empty,
@@ -101,7 +120,9 @@ public sealed class GetGameParticipantsQueryHandler
                 participant.JoinedAt,
                 participant.UserId == game.OrganizerId,
                 rating.Average,
-                rating.Count);
+                rating.Count,
+                level,
+                reliability);
         }
 
         var main = participants
@@ -279,6 +300,7 @@ internal static class GameViewFactory
 
         if (query.CityId is { } cityId) source = source.Where(game => game.CityId == cityId);
         if (query.SportId is { } sportId) source = source.Where(game => game.SportId == sportId);
+        if (query.Format is { } format) source = source.Where(game => game.Format == format);
         if (query.LevelId is { } levelId) source = source.Where(game => game.LevelId == levelId);
         if (query.VenueId is { } venueId) source = source.Where(game => game.VenueId == venueId);
         if (query.DateFrom is { } dateFrom) source = source.Where(game => game.StartDateTimeUtc >= dateFrom);

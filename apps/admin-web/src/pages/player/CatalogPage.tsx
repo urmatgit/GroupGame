@@ -29,6 +29,7 @@ export function CatalogPage() {
 
   const page = Number(params.get('page') ?? 1) || 1;
   const sportId = params.get('sportId') ?? '';
+  const format = params.get('format') ?? '';
   // По умолчанию показываем игры города из профиля пользователя (если город не выбран в фильтре).
   const cityId = params.has('cityId') ? params.get('cityId') ?? '' : user?.cityId ?? '';
   const dateFrom = params.get('dateFrom') ?? '';
@@ -54,13 +55,14 @@ export function CatalogPage() {
       pageSize: PAGE_SIZE,
       search: search.trim() || undefined,
       sportId: sportId || undefined,
+      format: (format || undefined) as 'Game' | 'Training' | 'Leisure' | 'Meetup' | undefined,
       cityId: cityId || undefined,
       dateFrom: dateFrom || undefined,
       dateTo: dateTo || undefined,
       freeOnly: freeOnly || undefined,
       sort,
     }),
-    [page, search, sportId, cityId, dateFrom, dateTo, freeOnly, sort],
+    [page, search, sportId, format, cityId, dateFrom, dateTo, freeOnly, sort],
   );
 
   const gamesQuery = useQuery({
@@ -134,6 +136,18 @@ export function CatalogPage() {
               value={sportId}
               options={sportOptions}
               onChange={(event) => updateParam('sportId', event.target.value)}
+            />
+            <SelectField
+              label={ru.player.catalog.format}
+              value={format}
+              options={[
+                { value: '', label: ru.player.catalog.allFormats },
+                { value: 'Game', label: ru.player.catalog.formatGame },
+                { value: 'Training', label: ru.player.catalog.formatTraining },
+                { value: 'Leisure', label: ru.player.catalog.formatLeisure },
+                { value: 'Meetup', label: ru.player.catalog.formatMeetup },
+              ]}
+              onChange={(event) => updateParam('format', event.target.value)}
             />
             <SelectField
               label={ru.player.catalog.city}

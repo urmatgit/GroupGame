@@ -31,6 +31,15 @@ public enum GameVisibility
     Private = 2
 }
 
+/// <summary>Формат события: игра, тренировка, отдых (пикник и т.п.) или встреча/обсуждение.</summary>
+public enum GameFormat
+{
+    Game = 0,
+    Training = 1,
+    Leisure = 2,
+    Meetup = 3
+}
+
 public enum ParticipantStatus
 {
     Main = 0,

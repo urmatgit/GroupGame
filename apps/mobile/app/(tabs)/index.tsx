@@ -34,7 +34,8 @@ export default function FeedScreen() {
       filters.status ||
       filters.dateFrom ||
       filters.dateTo ||
-      filters.query,
+      filters.query ||
+      filters.format,
   );
 
   const quickDate = useMemo(() => getQuickDateRange('today'), []);
@@ -82,6 +83,27 @@ export default function FeedScreen() {
             onPress={() =>
               updateFilters({ sportId: item.id === 'all' ? null : item.id, levelId: null })
             }
+          />
+        )}
+      />
+
+      <FlatList
+        horizontal
+        data={[
+          { key: 'format-all', label: strings.filters.allFormats, format: '' },
+          { key: 'format-game', label: strings.formats.Game, format: 'Game' },
+          { key: 'format-training', label: strings.formats.Training, format: 'Training' },
+          { key: 'format-leisure', label: strings.formats.Leisure, format: 'Leisure' },
+          { key: 'format-meetup', label: strings.formats.Meetup, format: 'Meetup' },
+        ]}
+        keyExtractor={(item) => item.key}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsRow}
+        renderItem={({ item }) => (
+          <Chip
+            label={item.label}
+            selected={filters.format === item.format}
+            onPress={() => updateFilters({ format: item.format as typeof filters.format })}
           />
         )}
       />

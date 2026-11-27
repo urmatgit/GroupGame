@@ -57,6 +57,23 @@ public sealed class GamesEndpoints : IEndpointGroup
             .WithName("CancelGame")
             .WithSummary("Отменить игру с уведомлением участников");
 
+        games.MapPost("/{id:guid}/photo",
+                async (Guid id, IFormFile file, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                {
+                    if (file is null) throw GroupGame.Application.Common.AppExceptions.Validation(
+                        "Файл изображения не передан.");
+                    await using var stream = file.OpenReadStream();
+                    var url = await dispatcher.SendAsync<UpdateGamePhotoCommand, string>(
+                        new UpdateGamePhotoCommand(id, stream, file.Length, file.FileName, file.ContentType),
+                        cancellationToken);
+                    return Results.Ok(new { url });
+                })
+            .DisableAntiforgery()
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("UploadGamePhoto")
+            .WithSummary("Загрузить фото площадки/обложку игры");
+
         games.MapGet("/{id:guid}/participants", async (Guid id, IQueryDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
                 Results.Ok(await dispatcher.QueryAsync<GetGameParticipantsQuery, GameParticipantsDto>(

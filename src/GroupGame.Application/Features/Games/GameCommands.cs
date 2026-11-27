@@ -180,7 +180,9 @@ public sealed record CreateGameCommand(
     string? Rules,
     GameVisibility Visibility = GameVisibility.Public,
     int? CancellationDeadlineHours = null,
-    Guid? CityId = null) : ICommand<GameDto>;
+    Guid? CityId = null,
+    GameFormat Format = GameFormat.Game,
+    string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Изменение игры организатором/администратором; существенные правки пишутся в историю.</summary>
 public sealed record UpdateGameCommand(
@@ -199,10 +201,16 @@ public sealed record UpdateGameCommand(
     string? Rules = null,
     GameVisibility? Visibility = null,
     int? CancellationDeadlineHours = null,
-    Guid? CityId = null) : ICommand<GameDto>;
+    Guid? CityId = null,
+    GameFormat? Format = null,
+    string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Отмена игры: статус Cancelled, закрытие набора, история и уведомления участникам.</summary>
 public sealed record CancelGameCommand(Guid GameId, string? Reason = null) : ICommand<GameDto>;
+
+/// <summary>Загрузка фото площадки/обложки игры организатором или администратором.</summary>
+public sealed record UpdateGamePhotoCommand(Guid GameId, Stream Content, long Length, string FileName,
+    string ContentType) : ICommand<string>;
 
 public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameDto>
 {
@@ -275,6 +283,8 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
             Currency = currency,
             Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
             Rules = string.IsNullOrWhiteSpace(command.Rules) ? null : command.Rules.Trim(),
+            Format = command.Format,
+            CoverImageUrl = string.IsNullOrWhiteSpace(command.CoverImageUrl) ? null : command.CoverImageUrl.Trim(),
             Visibility = command.Visibility,
             CancellationDeadlineHours = deadlineHours,
             Status = GameStatus.Open
@@ -456,6 +466,18 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
             game.Visibility = visibility;
         }
 
+        if (command.Format is { } format)
+        {
+            game.Format = format;
+        }
+
+        if (command.CoverImageUrl is not null)
+        {
+            game.CoverImageUrl = string.IsNullOrWhiteSpace(command.CoverImageUrl)
+                ? null
+                : command.CoverImageUrl.Trim();
+        }
+
         if (command.CancellationDeadlineHours is { } deadlineHours)
         {
             game.CancellationDeadlineHours = GameWriteSupport.NormalizeCancellationDeadline(deadlineHours, 3);
@@ -630,5 +652,44 @@ public sealed class CancelGameHandler : ICommandHandler<CancelGameCommand, GameD
 
         await transaction.CommitAsync(cancellationToken);
         return await GameViewFactory.LoadDtoAsync(_db, _currentUser, _clock, gameId, cancellationToken);
+    }
+}
+
+
+/// <summary>Загрузка фото площадки: изображение сохраняется через IFileStorage, URL пишется в игру.</summary>
+public sealed class UpdateGamePhotoHandler : ICommandHandler<UpdateGamePhotoCommand, string>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IFileStorage _fileStorage;
+    private readonly IClock _clock;
+
+    public UpdateGamePhotoHandler(IAppDbContext db, ICurrentUser currentUser, IFileStorage fileStorage, IClock clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _fileStorage = fileStorage;
+        _clock = clock;
+    }
+
+    public async Task<string> HandleAsync(UpdateGamePhotoCommand command, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        var game = await _db.Games.FirstOrDefaultAsync(entity => entity.Id == command.GameId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Игра не найдена.");
+        if (game.OrganizerId != userId && !_currentUser.IsInRole(SystemRoles.Administrator))
+            throw AppExceptions.Forbidden("Загружать фото может организатор игры или администратор.");
+
+        if (command.Length <= 0)
+            throw AppExceptions.Validation("Файл изображения пуст.");
+        if (command.Length > 5 * 1024 * 1024)
+            throw AppExceptions.Validation("Максимальный размер фото — 5 МБ.");
+
+        var url = await _fileStorage.SaveImageAsync(command.Content, command.FileName, command.ContentType,
+            cancellationToken);
+        game.CoverImageUrl = url;
+        game.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+        return url;
     }
 }

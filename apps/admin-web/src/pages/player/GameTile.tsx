@@ -6,6 +6,14 @@ import { Badge } from '@/components/ui/Badge';
 import { cx } from '@/components/ui/Card';
 import { formatDateTime, formatDuration, formatMoney } from '@/lib/format';
 import { gameStatusLabel, gameStatusTone, isOrganizerOf } from './playerUtils';
+import { resolveMediaUrl } from '@/lib/media';
+
+const FORMAT_LABEL: Record<string, string> = {
+  Game: ru.player.catalog.formatGame,
+  Training: ru.player.catalog.formatTraining,
+  Leisure: ru.player.catalog.formatLeisure,
+  Meetup: ru.player.catalog.formatMeetup,
+};
 
 interface GameTileProps {
   game: GameDto;
@@ -21,11 +29,17 @@ export function GameTile({ game, currentUserId, className }: GameTileProps) {
 
   return (
     <Link to={`/play/games/${game.id}`} className={cx('game-tile', className)}>
+      {game.coverImageUrl ? (
+        <img className="game-tile__cover" src={resolveMediaUrl(game.coverImageUrl) ?? undefined} alt={game.venueName ?? game.name} loading="lazy" />
+      ) : null}
       <div className="game-tile__head">
         <span className="game-tile__sport">{game.sportName}</span>
-        <Badge tone={gameStatusTone(game.status)} dot>
-          {gameStatusLabel(game.status)}
-        </Badge>
+        <span className="game-tile__badges">
+          <Badge tone="info">{FORMAT_LABEL[game.format ?? 'Game'] ?? game.format}</Badge>
+          <Badge tone={gameStatusTone(game.status)} dot>
+            {gameStatusLabel(game.status)}
+          </Badge>
+        </span>
       </div>
 
       <h3 className="game-tile__title">{game.name}</h3>

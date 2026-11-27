@@ -125,12 +125,13 @@
 
 | Метод | Путь | Описание |
 |---|---|---|
-| GET | `/api/games` | каталог: `page,pageSize,cityId,sportId,levelId,venueId,dateFrom,dateTo,timeFrom,timeTo,minFreePlaces,maxPrice,freeOnly,status,sort(startAt|distance|createdAt|popularity — регистронезависимо),lat,lng,radiusKm,search` |
-| POST | `/api/games` | создание (нужен entitlement `CREATE_GAME`) — `CreateGameRequest` → 201 `GameDto` |
+| GET | `/api/games` | каталог: `page,pageSize,cityId,sportId,levelId,venueId,dateFrom,dateTo,timeFrom,timeTo,minFreePlaces,maxPrice,freeOnly,status,format(Game|Training|Leisure|Meetup),sort(startAt|distance|createdAt|popularity — регистронезависимо),lat,lng,radiusKm,search` |
+| POST | `/api/games` | создание (нужен entitlement `CREATE_GAME`) — `CreateGameRequest` (включая `format` и опционально `coverImageUrl`) → 201 `GameDto` |
 | GET | `/api/games/{id}` | детали (доступ по видимости) |
 | PUT | `/api/games/{id}` | редактирование организатором/админом; существенные изменения → история + уведомления |
 | POST | `/api/games/{id}/cancel` | `{reason}` → отмена, уведомления участникам |
-| GET | `/api/games/{id}/participants` | `{main:[], waitlist:[]}` |
+| POST | `/api/games/{id}/photo` | multipart `file` (jpeg/png/webp/gif ≤5 МБ), организатор/администратор → `{url}`; фото площадки в карточке |
+| GET | `/api/games/{id}/participants` | `{main:[], waitlist:[]}`; участник: фото, рейтинг, `levelName`, `reliability` (0..100) |
 | GET | `/api/games/{id}/history` | история изменений игры |
 | POST | `/api/games/{id}/join` | запись: 201 `ParticipationDto` (Main или Waitlist) |
 | POST | `/api/games/{id}/leave` | отмена участия `{reason?}`; после дедлайна — 422 (кроме организатора: `force=true`) |

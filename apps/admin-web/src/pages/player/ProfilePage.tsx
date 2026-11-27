@@ -57,6 +57,18 @@ export function ProfilePage() {
     setSports(profile.sports ?? []);
   }, [profileQuery.data]);
 
+  const uploadPhoto = useMutation({
+    mutationFn: (file: File) => playerApi.uploadMyPhoto(file),
+    onSuccess: async () => {
+      toast.success(ru.toast.saved);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['player', 'profile'] }),
+        queryClient.invalidateQueries({ queryKey: ['auth'] }),
+      ]);
+    },
+    onError: (error) => toast.error(ru.toast.error, (error as ApiError).message ?? ru.errors.unknown),
+  });
+
   const saveProfile = useMutation({
     mutationFn: () =>
       playerApi.updateMe({
@@ -127,7 +139,22 @@ export function ProfilePage() {
             <CardHeader title={ru.player.profile.personal} />
             <CardBody>
               <div className="profile-identity">
-                <Avatar firstName={profile.firstName} lastName={profile.lastName} photoUrl={profile.photoUrl} size="lg" />
+                <div className="profile-identity__avatar">
+                  <Avatar firstName={profile.firstName} lastName={profile.lastName} photoUrl={profile.photoUrl} size="lg" />
+                  <label className="photo-upload photo-upload--small">
+                    {uploadPhoto.isPending ? ru.player.game.uploadingPhoto : ru.player.profile.changePhoto}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) uploadPhoto.mutate(file);
+                        event.target.value = '';
+                      }}
+                      disabled={uploadPhoto.isPending}
+                    />
+                  </label>
+                </div>
                 <div>
                   <div className="profile-identity__name">
                     {profile.firstName} {profile.lastName}

@@ -38,6 +38,8 @@ public sealed record GameDto(
     bool IsFree,
     string? Description,
     string? Rules,
+    string? CoverImageUrl,
+    GameFormat Format,
     GameVisibility Visibility,
     GameStatus Status,
     int CancellationDeadlineHours,
@@ -58,7 +60,9 @@ public sealed record GameParticipantDto(
     DateTimeOffset JoinedAt,
     bool IsOrganizer,
     double? Rating,
-    int RatingCount);
+    int RatingCount,
+    string? LevelName,
+    int? Reliability);
 
 public sealed record GameParticipantsDto(
     Guid GameId,
@@ -102,6 +106,8 @@ public sealed class GameCatalogQuery
     public decimal? MaxPrice { get; set; }
     public bool? FreeOnly { get; set; }
     public GameStatus? Status { get; set; }
+    /// <summary>Фильтр по формату события: Game/Training/Leisure/Meetup.</summary>
+    public GameFormat? Format { get; set; }
     /// <summary>Raw sort key from the query string ("startAt", "distance", "createdAt", "popularity"), case-insensitive.</summary>
     public string? Sort { get; set; }
 
@@ -160,6 +166,8 @@ internal static class GameMapper
             game.IsFree,
             game.Description,
             game.Rules,
+            game.CoverImageUrl,
+            game.Format,
             game.Visibility,
             game.Status,
             game.CancellationDeadlineHours,
