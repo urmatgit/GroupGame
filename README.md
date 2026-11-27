@@ -149,7 +149,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Pr
   изменения API (ADR-0004).
 - **Production использует только `GroupeGameBase`**, Development/Test — только `GroupeGameBaseTest`.
 - В Production демо-пользователи/игры не создаются: сидируются только роли, права, тарифы и
-  администратор из `Seed__AdminEmail` / `Seed__AdminPassword` (если заданы).
+  администратор из `Seed__AdminEmail` / `Seed__AdminPassword` (если заданы). Страница входа в
+  Production **не показывает демо-доступы** (`GET /api/system/info` отдаёт их только вне Production).
 - Production-секреты (`ConnectionStrings__Default`, `Jwt__SigningKey`, `Seed__*`) — только через
   переменные окружения. `run-api.ps1 -Mode Production` для локальной проверки использует
   fallback на локальные креды и печатает предупреждение.
@@ -563,6 +564,10 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 ### HTTPS
 
 ![HTTPS-дашборд](docs/screenshots/46-web-https-dashboard.png)
+
+### Вход в Production (без демо-доступов)
+
+![Страница входа в Production](docs/screenshots/53-web-login-production.png)
 ### Карта площадок
 
 ![Выбор точки на карте](docs/screenshots/47-web-map-picker.png)

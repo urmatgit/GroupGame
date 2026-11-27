@@ -35,6 +35,7 @@
 | POST | `/api/auth/login` | `{email,password}` (+ устройство) → `AuthResponse` |
 | POST | `/api/auth/refresh` | `{refreshToken}` → `AuthResponse` (ротация токена) |
 | POST | `/api/auth/logout` | `{refreshToken}` — отзыв текущей сессии |
+| GET | `/api/system/info` | анонимный: режим API `{environment, demoAccessEnabled, demoAccounts[]}`; в Production демо-учётки не отдаются (`demoAccessEnabled=false`, пустой список) |
 | POST | `/api/auth/logout-all` | отзыв всех сессий |
 | POST | `/api/auth/forgot-password` | `{email}` → всегда 202 |
 | POST | `/api/auth/reset-password` | `{email,token,newPassword}` |

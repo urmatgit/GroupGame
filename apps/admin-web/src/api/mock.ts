@@ -1436,6 +1436,18 @@ function route(request: MockRequest): unknown {
     return undefined;
   }
 
+  if (path === '/system/info' && method === 'GET') {
+    return {
+      environment: 'Development',
+      demoAccessEnabled: true,
+      demoAccounts: [
+        { role: 'player', email: 'player1@groupgame.local', password: 'Player123!' },
+        { role: 'admin', email: 'admin@groupgame.local', password: 'Admin123!' },
+        { role: 'moderator', email: 'moderator@groupgame.local', password: 'Moderator123!' },
+      ],
+    };
+  }
+
   // --- Публичные справочники (до проверки авторизации) ---
   if (path === '/sports' && method === 'GET') {
     return clone(

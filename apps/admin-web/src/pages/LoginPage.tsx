@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { systemApi, type DemoAccountDto } from '@/api/endpoints';
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { MOCK_MODE } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
@@ -17,11 +19,16 @@ interface LocationState {
   from?: string;
 }
 
-const DEMO_ACCOUNTS = [
-  { role: ru.auth.demoPlayer, email: 'player1@groupgame.local', password: 'Player123!' },
-  { role: ru.auth.demoAdmin, email: 'admin@groupgame.local', password: 'Admin123!' },
-  { role: ru.auth.demoModerator, email: 'moderator@groupgame.local', password: 'Moderator123!' },
-];
+function demoRoleLabel(role: DemoAccountDto['role']): string {
+  switch (role) {
+    case 'admin':
+      return ru.auth.demoAdmin;
+    case 'moderator':
+      return ru.auth.demoModerator;
+    default:
+      return ru.auth.demoPlayer;
+  }
+}
 
 export function LoginPage() {
   usePageTitle(ru.auth.title);
@@ -37,6 +44,16 @@ export function LoginPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Режим узнаём у API: в Production демо-доступы не отдаются и блок на странице входа скрыт.
+  const systemInfoQuery = useQuery({
+    queryKey: ['system', 'info'],
+    queryFn: systemApi.info,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const demoAccounts =
+    systemInfoQuery.data?.demoAccessEnabled === true ? systemInfoQuery.data.demoAccounts : [];
 
   if (status === 'loading') return <BootScreen />;
   if (status === 'authenticated') return <Navigate to={from} replace />;
@@ -232,28 +249,30 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="auth-card__demo">
-            <div className="auth-card__demo-title">{ru.auth.demoTitle}</div>
-            <p className="field__hint" style={{ marginTop: 4 }}>
-              {MOCK_MODE ? 'Mock-режим включён: ' : ''}
-              {ru.auth.demoHint}
-            </p>
-            <div className="auth-card__demo-rows">
-              {DEMO_ACCOUNTS.map((account) => (
-                <div className="auth-card__demo-row" key={account.email}>
-                  <span className="auth-card__demo-role">{account.role}</span>
-                  <button
-                    type="button"
-                    className="auth-card__demo-credentials"
-                    onClick={() => fillDemo(account.email, account.password)}
-                    title={ru.auth.fillDemo}
-                  >
-                    {account.email} / {account.password}
-                  </button>
-                </div>
-              ))}
+          {demoAccounts.length > 0 ? (
+            <div className="auth-card__demo">
+              <div className="auth-card__demo-title">{ru.auth.demoTitle}</div>
+              <p className="field__hint" style={{ marginTop: 4 }}>
+                {MOCK_MODE ? 'Mock-режим включён: ' : ''}
+                {ru.auth.demoHint}
+              </p>
+              <div className="auth-card__demo-rows">
+                {demoAccounts.map((account) => (
+                  <div className="auth-card__demo-row" key={account.email}>
+                    <span className="auth-card__demo-role">{demoRoleLabel(account.role)}</span>
+                    <button
+                      type="button"
+                      className="auth-card__demo-credentials"
+                      onClick={() => fillDemo(account.email, account.password)}
+                      title={ru.auth.fillDemo}
+                    >
+                      {account.email} / {account.password}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : null}
 
           <p className="auth-card__footer">{ru.auth.footer}</p>
         </div>

@@ -1,6 +1,5 @@
 import { getLocaleTag } from '@/i18n';
 import { ApiError, statusMessage } from './errors';
-import { mockRequest } from './mock';
 import type { AuthResponse, LoginRequest, ProblemDetails } from './types';
 import { buildQueryString, normalizeQuery } from '@/lib/query';
 
@@ -140,6 +139,9 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 
 async function transport<T>(options: TransportOptions): Promise<T> {
   if (MOCK_MODE) {
+    // Mock-API подгружается лениво: в production-сборке (VITE_API_MOCK != true) этот код
+    // вырезается, а демо-логины/пароли не попадают в основной JS-бандл.
+    const { mockRequest } = await import('./mock');
     return mockRequest<T>({
       method: options.method,
       path: options.path,

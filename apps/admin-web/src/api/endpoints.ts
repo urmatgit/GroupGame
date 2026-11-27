@@ -880,6 +880,23 @@ export const adminApi = {
   },
 };
 
+export interface DemoAccountDto {
+  role: 'player' | 'admin' | 'moderator';
+  email: string;
+  password: string;
+}
+
+/** Публичная информация о режиме API (Production не отдаёт демо-доступы). */
+export interface SystemInfoDto {
+  environment: string;
+  demoAccessEnabled: boolean;
+  demoAccounts: DemoAccountDto[];
+}
+
+export const systemApi = {
+  info: () => request<SystemInfoDto>('/system/info'),
+};
+
 export const referenceApi = {
   sports: () => request<SportDto[]>('/sports'),
   sportLevels: (sportId: string) => request<SportLevelDto[]>(`/sports/${sportId}/levels`),

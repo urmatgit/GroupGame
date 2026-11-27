@@ -36,11 +36,14 @@ describe('App: маршрутизация и экран входа', () => {
     expect(screen.getByLabelText(ru.auth.email)).toBeInTheDocument();
   });
 
-  it('показывает демо-доступы на экране входа', async () => {
+  it('на экране входа показывает форму; демо-доступы рендерятся только по данным API', async () => {
     renderApp('/login');
     await waitFor(() => {
-      expect(screen.getByText(ru.auth.demoTitle)).toBeInTheDocument();
+      expect(screen.getByLabelText(ru.auth.email)).toBeInTheDocument();
     });
-    expect(screen.getByText(/admin@groupgame\.local/)).toBeInTheDocument();
+    // API в unit-тестах недоступен — блок демо-доступов не должен появляться (fail-safe).
+    await waitFor(() => {
+      expect(screen.queryByText(ru.auth.demoTitle)).not.toBeInTheDocument();
+    });
   });
 });
