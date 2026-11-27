@@ -3,9 +3,9 @@ using GroupGame.Application.Abstractions;
 namespace GroupGame.Application.Features.Payments;
 
 /// <summary>
-/// Провайдер-заглушка для окружений без реального платёжного сервиса (Production по умолчанию):
+/// Провайдер-заглушка на период, пока внешний реальный платёжный сервис Production ещё не выбран:
 /// симулятор оплаты в Production запрещён, поэтому checkout возвращает управляемую ошибку
-/// «онлайн-оплата недоступна», а подписку активирует администратор вручную.
+/// «онлайн-оплата недоступна», а подписку активирует администратор вручную (временная схема, ADR-0004).
 /// </summary>
 public sealed class DisabledPaymentGateway : IPaymentGateway
 {
@@ -20,8 +20,8 @@ public sealed class DisabledPaymentGateway : IPaymentGateway
             $"disabled_{Guid.NewGuid():N}",
             PaymentResultStatus.Failed,
             ConfirmationUrl: null,
-            FailureReason: "Онлайн-оплата недоступна: платёжный сервис не подключён. " +
-                           "Подписку может активировать администратор."));
+            FailureReason: "Онлайн-оплата недоступна: внешний платёжный сервис ещё не подключён " +
+                           "(провайдер не выбран). Подписку может активировать администратор."));
 }
 
 /// <summary>
@@ -42,7 +42,8 @@ public static class PaymentGatewayResolver
             {
                 throw new InvalidOperationException(
                     "Симулятор оплаты (Payments:Provider=Simulated) запрещён в Production. " +
-                    "Укажите реального провайдера или Payments:Provider=Disabled.");
+                    "Production использует внешнего реального провайдера; пока он не выбран — " +
+                    "Payments:Provider=Disabled.");
             }
 
             return new SimulatedPaymentGateway();
@@ -56,7 +57,7 @@ public static class PaymentGatewayResolver
         throw new InvalidOperationException(
             $"Платёжный провайдер «{provider}» не зарегистрирован. " +
             $"Доступны: {SimulatedPaymentGateway.ProviderCode} (только Development/Test) и " +
-            $"{DisabledPaymentGateway.ProviderCode} (Production без оплаты). " +
+            $"{DisabledPaymentGateway.ProviderCode} (Production: внешний провайдер ещё не выбран). " +
             "Для реального провайдера добавьте реализацию IPaymentGateway в PaymentsModule.");
     }
 }

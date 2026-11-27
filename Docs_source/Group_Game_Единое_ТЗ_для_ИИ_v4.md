@@ -13,7 +13,7 @@
 > `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/DATABASE.md`, `docs/ER_DIAGRAM.md`,
 > `docs/BUSINESS_RULES.md`, `docs/TESTING.md`, `docs/openapi.json`, ADR
 > `docs/adr/0001-background-jobs-quartz.md`, `docs/adr/0002-cqrs.md`,
-`docs/adr/0003-native-aot-not-used.md`, `README.md`.
+`docs/adr/0003-native-aot-not-used.md`, `docs/adr/0004-production-payments-external-tbd.md`, `README.md`.
 
 ---
 
@@ -55,7 +55,7 @@
 | CR-01 | Сервисы должны работать только по HTTPS | API, Vite и Expo web работают только по TLS (API `https://127.0.0.1:5443`, web `https://127.0.0.1:5173`, Expo web через HTTPS-прокси `https://127.0.0.1:8082`); HTTP-листенеры не запускаются, HSTS + редирект | ✅ |
 | CR-02 | Три режима запуска: Development, Test, Production | `ASPNETCORE_ENVIRONMENT` + `scripts/run-api.ps1 -Mode`; отдельные `appsettings.{Development,Test,Production}.json`; профили в `launchSettings.json` | ✅ |
 | CR-03 | Production-база — только `GroupeGameBase` | Development/Test — `GroupeGameBaseTest`; Production — `GroupeGameBase`; интеграционные тесты — отдельная `GroupeGame_test` | ✅ |
-| CR-04 | В Production симулятор оплаты не должен работать | `Payments:Provider=Disabled`; checkout → `503 PAYMENT_UNAVAILABLE`; `simulate-payment` запрещён; `Simulated` в Production ломает старт (fail fast) | ✅ |
+| CR-04 | В Production оплата — через внешний реальный провайдер, не симулятор | Симулятор разрешён только Development/Test; `Simulated` в Production → fail fast. Провайдер пока не выбран, поэтому в Production временный `Payments:Provider=Disabled`: checkout → `503 PAYMENT_UNAVAILABLE`, подписку активирует администратор вручную. Когда провайдер выбран — реализация `IPaymentGateway` + `Payments:Provider=<провайдер>` (ADR-0004) | ✅ (внешний провайдер — 🔜) |
 | CR-05 | В Production не должно быть демо-данных | Сидируются только роли, права, тарифы и администратор из `Seed__AdminEmail`/`Seed__AdminPassword`; демо-пользователи/игры — только Development/Test | ✅ |
 | CR-06 | Админ должен вручную управлять подписками пользователей | Активация без оплаты (`provider=Manual`, срок), приостановка (`Suspended`), возобновление, удаление; только Administrator; `AuditLog` | ✅ |
 | CR-07 | Платёжный сервис должен быть легко заменяемым | `IPaymentGateway`, `SimulatedPaymentGateway`, `DisabledPaymentGateway`, `PaymentGatewayResolver`; провайдер задаётся `Payments:Provider`; реальный сервис — новая реализация + регистрация | ✅ |
@@ -176,15 +176,18 @@ scripts/                         build.ps1, test.ps1, run-api.ps1, certs.ps1, db
 |---|---|---|---|---|
 | **Development** | `GroupeGameBaseTest` | ✅ `Simulated` | ✅ создаются | авто при старте |
 | **Test** | `GroupeGameBaseTest` | ✅ `Simulated` | ✅ создаются | авто при старте |
-| **Production** | **`GroupeGameBase`** | ❌ `Disabled` | ❌ нет | только вручную (`-Migrate` / `dotnet ef database update`) |
+| **Production** | **`GroupeGameBase`** | **внешний реальный** (симулятор запрещён; пока провайдер не выбран — `Disabled`, ручная активация) | ❌ нет | только вручную (`-Migrate` / `dotnet ef database update`) |
 
 Обязательные правила:
 
 1. **Production использует только `GroupeGameBase`**; Development/Test — только
    `GroupeGameBaseTest`. Отдельная `GroupeGame_test` предназначена только интеграционным тестам.
-2. **Production не запускает симулятор оплаты:** `Payments:Provider=Disabled`, checkout возвращает
-   `503 PAYMENT_UNAVAILABLE`, `simulate-payment` запрещён, подписку активирует администратор.
-   Если в Production задан `Payments:Provider=Simulated` — API **не стартует** (fail fast).
+2. **Production рассчитан на внешний реальный платёжный сервис.** Симулятор оплаты в Production
+   **запрещён** (`Payments:Provider=Simulated` → API не стартует, fail fast). Конкретный провайдер
+   пока не выбран, поэтому в Production временно стоит `Payments:Provider=Disabled`: checkout
+   возвращает `503 PAYMENT_UNAVAILABLE`, а подписку активирует администратор вручную. Когда провайдер
+   выбран — реализация `IPaymentGateway` + `Payments:Provider=<провайдер>` (ADR-0004); это временное
+   состояние, а не политика «оплата в Production отключена».
 3. В Production сидируются только справочники (роли, права, тарифы) и администратор из
    `Seed__AdminEmail`/`Seed__AdminPassword`; демо-пользователи и игры не создаются.
 4. Прод-секреты (`ConnectionStrings__Default`, `Jwt__SigningKey`, `Seed__*`) — только из окружения;
@@ -369,8 +372,9 @@ Visibility, CancellationDeadlineHours, Status, CreatedAt, UpdatedAt.
 
 - `SimulatedPaymentGateway` (`Payments:Provider=Simulated`) — демо-провайдер для Development/Test:
   создаёт платёж `Pending`, страницу-симулятор; реальные деньги не списываются.
-- `DisabledPaymentGateway` (`Payments:Provider=Disabled`) — Production по умолчанию: checkout
-  возвращает понятную ошибку, активация — администратором.
+- `DisabledPaymentGateway` (`Payments:Provider=Disabled`) — **временная заглушка Production** на
+  период, пока внешний реальный провайдер не выбран: checkout возвращает понятную ошибку,
+  активация подписки — администратором.
 - `PaymentGatewayResolver` выбирает реализацию по конфигурации и режиму; неизвестный провайдер —
   ошибка старта. Реальный провайдер (ЮKassa/Stripe/Google Play/Apple IAP) подключается новой
   реализацией интерфейса + регистрацией в `PaymentsModule`, без изменения обработчиков.
@@ -389,9 +393,12 @@ Visibility, CancellationDeadlineHours, Status, CreatedAt, UpdatedAt.
 4. До подтверждения администратором права **не действуют**. Повторный checkout того же тарифа
    возвращает существующую `Pending`/`PendingApproval` подписку (симулятор можно открыть снова).
 
-**Production:** `Payments:Provider=Disabled`; симулятор запрещён; `Simulated` в Production —
-fail fast на старте. Ошибка оплаты — `503 PAYMENT_UNAVAILABLE` (локализована). Подписку активирует
-администратор вручную/подтверждением.
+**Production:** оплата — через **внешний реальный провайдер** (web-сервис и/или Google Play
+Billing / Apple IAP; конкретный сервис пока не выбран). Симулятор запрещён, `Simulated` в Production —
+fail fast на старте. Пока провайдер не выбран/не подключён, временно `Payments:Provider=Disabled`:
+ошибка оплаты `503 PAYMENT_UNAVAILABLE` (локализована), подписку активирует администратор вручную/
+подтверждением (ADR-0004). После подключения провайдера оплата проходит через него; администраторское
+подтверждение остаётся для ручных/офлайн-оплат и спорных платежей.
 
 **Сущность:** `Subscription` дополнена `PaidAt`, `ConfirmedAt`, `ConfirmedByUserId` (FK на Users);
 используется `ExternalId` провайдера. Миграции EF Core в репозитории.
@@ -553,9 +560,10 @@ cities, venues, notifications/broadcast, settings, stats, audit, plans); Technic
 3. **Create/Update/Cancel Game:** entitlement; `OrganizerId` из JWT; валидация; конфликт площадки
    `VENUE_TIME_CONFLICT`; история и уведомления (`GameChanged`/`GameCancelled`).
 4. **Template Generation:** валидация правила повторения; идемпотентная генерация; без дублей.
-5. **Premium Checkout (демо):** checkout → `Pending`; simulate → `PendingApproval`; admin confirm →
-   `Active` + права; admin reject → `Cancelled`; права только после подтверждения; в Production
-   checkout → `503 PAYMENT_UNAVAILABLE`.
+5. **Premium Checkout (демо, Development/Test):** checkout → `Pending`; simulate → `PendingApproval`;
+   admin confirm → `Active` + права; admin reject → `Cancelled`; права только после подтверждения.
+   **Production:** оплата через внешний реальный провайдер (TBD); пока он не подключён — временный
+   `Disabled` → checkout `503` и ручная активация администратором (ADR-0004).
 6. **Admin manual subscription management:** activate (`Manual`, срок) / pause (`Suspended`) /
    resume / delete; только Administrator; аудит; права меняются сразу.
 7. **Reminder 12h:** каждый запуск `GameReminderJob` выбирает игры в окне до 12 ч, отправляет
@@ -642,7 +650,7 @@ mobile **73 Jest**; E2E-сценарии оплаты Premium и мобильн�
 | A13 | Админ вручную активирует/приостанавливает/возобновляет/удаляет подписку; модератор — 403; аудит |
 | A14 | Checkout → `Pending` + платёж; simulate → `PendingApproval`; admin confirm → `Active` + права; reject → `Cancelled` |
 | A15 | Напоминание `Reminder12h` за 12 часов, без повторов |
-| A16 | Режимы: Development/Test — `GroupeGameBaseTest` + симулятор; Production — `GroupeGameBase`, симулятор запрещён (`503`/fail-fast), ручная активация работает |
+| A16 | Режимы: Development/Test — `GroupeGameBaseTest` + демо-оплата; Production — `GroupeGameBase`, оплата через внешний реальный провайдер (TBD; пока `Disabled` → checkout `503`, ручная активация), симулятор запрещён (fail-fast) |
 | A17 | APK собирается вручную скриптом, устанавливается на телефон, работает против API (adb reverse) |
 | A18 | Мобильный веб открывается по `https://localhost:8082`, вход и лента работают |
 
@@ -695,8 +703,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 ## 29. Известные ограничения и следующий этап
 
 **Ограничения (осознанные):**
-- Реальные платёжные провайдеры не подключены: в Development/Test — симулятор с подтверждением
-  администратора, в Production оплата отключена (активация администратором). Архитектура готова.
+- Реальный внешний платёжный провайдер ещё не выбран/не подключён. В Development/Test — демо-симулятор
+  с подтверждением администратора; в Production — временный `Disabled` (checkout 503, активация
+  администратором), хотя целевая схема Production — внешний реальный сервис. Архитектура готова:
+  `IPaymentGateway` + `Payments:Provider` (ADR-0004); это временное состояние, а не «оплата отключена».
 - Push в локальном окружении — no-op без `Push__ExpoAccessToken`; in-app уведомления полностью
   работают. E-mail — заглушка (`LogEmailSender`).
 - APK подписан debug-ключом (ручная установка), не для Google Play/App Store.
@@ -709,8 +719,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
   деградируют без блокировки записи.
 
 **Следующие этапы (🔜):**
-1. Подключение реального платёжного провайдера (ЮKassa/Stripe) и/или Google Play Billing/Apple IAP
-   через `IPaymentGateway` + подтверждение оплаты/вебхуки.
+1. Выбор и подключение внешнего реального платёжного провайдера (ЮKassa/Stripe и/или Google Play
+   Billing/Apple IAP) через `IPaymentGateway` + подтверждение оплаты/вебхуки; после этого в Production
+   `Payments:Provider=<провайдер>`, временный `Disabled` снимается.
 2. Реальная отправка e-mail и push (FCM/APNs) с шаблонами и локализацией.
 3. Публикация мобильного приложения в сторах: собственный keystore, CI/EAS-подпись, store-иконки.
 4. Экспорт данных/юридические требования (GDPR/локальное законодательство), расширенная аналитика.
@@ -727,7 +738,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 | `GROUPGAME_TEST_CONNECTION` | отдельная БД интеграционных тестов (`GroupeGame_test`) |
 | `Jwt__SigningKey` | ключ подписи JWT, ≥32 символов (Production — только env) |
 | `Jwt__AccessTokenMinutes`, `Jwt__RefreshTokenDays` | сроки жизни токенов |
-| `Payments__Provider` | `Simulated` (Dev/Test) / `Disabled` (Production) |
+| `Payments__Provider` | `Simulated` (только Dev/Test) / `Disabled` (Production, временно пока внешний провайдер не выбран) / `<провайдер>` (Production после подключения) |
 | `Database__AutoMigrate` | авто-миграции (Dev/Test — true; Production — только вручную) |
 | `Seed__AdminEmail`, `Seed__AdminPassword` | bootstrap администратора в Production |
 | `Cors__AllowedOrigins__*` | разрешённые https-origin |
@@ -767,8 +778,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1
 4. Клиенты работают только через REST API; backend — источник истины.
 5. HTTPS-only; JWT + refresh-ротация; секреты только из окружения.
 6. CQRS-архитектура backend и модульная регистрация сервисов.
-7. Режимы Development/Test/Production с базами `GroupeGameBaseTest`/`GroupeGameBase` и запретом
-   симулятора оплаты в Production.
-8. Платёжный слой — заменяемый `IPaymentGateway`; ручное подтверждение оплаты администратором
-   в демо-режиме.
+7. Режимы Development/Test/Production с базами `GroupeGameBaseTest`/`GroupeGameBase`; симулятор
+   оплаты запрещён в Production.
+8. Платёжный слой — заменяемый `IPaymentGateway`. Production — внешний реальный провайдер (пока не
+   выбран: временный `Disabled` и ручная активация администратором, ADR-0004); симулятор — только
+   Development/Test.
 9. APK — только ручная сборка; автосборка не добавляется без согласования.

@@ -7,8 +7,9 @@
 # Режимы (см. appsettings.<Mode>.json):
 #   Development — БД GroupeGameBaseTest, демо-данные, симулятор оплаты включён;
 #   Test        — БД GroupeGameBaseTest, демо-данные, симулятор оплаты включён (для приёмочных прогонов);
-#   Production  — БД GroupeGameBase, демо-данные не создаются, симулятор оплаты ЗАПРЕЩЁН
-#                 (Payments:Provider=Disabled; подписку активирует администратор), миграции — только с -Migrate.
+#   Production  — БД GroupeGameBase, демо-данные не создаются, оплата через внешний реальный
+#                 провайдер (симулятор ЗАПРЕЩЁН); пока провайдер не выбран — Payments:Provider=Disabled:
+#                 checkout 503, подписку активирует администратор; миграции только с -Migrate.
 #
 # Production-секреты берутся из переменных окружения (ConnectionStrings__Default, Jwt__SigningKey,
 # Seed__AdminEmail/Seed__AdminPassword). Для локальной проверки допускается fallback на локальные
@@ -143,10 +144,16 @@ $env:Kestrel__Endpoints__Https__Url = "https://127.0.0.1:$Port"
 $env:Https__Port = "$Port"
 $env:GROUPGAME_API_URL = "https://127.0.0.1:$Port"
 
-$simulatorState = if ($paymentProvider -eq 'Simulated') { 'ВКЛЮЧЁН (демо)' } else { 'ЗАПРЕЩЁН' }
+$paymentInfo = if ($paymentProvider -eq 'Simulated') {
+    'Simulated (демо-оплата; только Development/Test)'
+} elseif ($paymentProvider -eq 'Disabled') {
+    'Disabled — внешний провайдер ещё не выбран: online-оплата недоступна, подписку активирует администратор'
+} else {
+    "$paymentProvider (внешний провайдер)"
+}
 Write-Output "Режим:      $Mode"
 Write-Output "База:       $dbName"
-Write-Output "Оплата:     provider=$paymentProvider, симулятор $simulatorState"
+Write-Output "Оплата:     $paymentInfo"
 Write-Output "Миграции:   $(if ($settings.Database.AutoMigrate) { 'применяются при старте' } else { 'выключены (запустите с -Migrate или dotnet ef database update)' })"
 Write-Output "API:        https://127.0.0.1:$Port (HTTPS-only)"
 

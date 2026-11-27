@@ -5,8 +5,9 @@
 репозитории нет (APK — принципиально только вручную).
 
 Архитектура режимов — ТЗ v4.0 §5: **Production использует только `GroupeGameBase`**, демо-данные
-не создаются, **симулятор оплаты запрещён** (`Payments:Provider=Disabled`, `Simulated` в Production
-ломает старт).
+не создаются, оплата — через **внешний реальный провайдер** (симулятор запрещён; пока провайдер
+не выбран — временный `Payments:Provider=Disabled` и ручная активация администратором, `Simulated`
+в Production ломает старт; ADR-0004).
 
 ---
 
@@ -205,7 +206,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
 `GroupGame.Api` + `.so`, runtime на VPS не нужен). Скрипт:
 
 - собирает backend в Release (`dotnet publish`) → `artifacts/production/api`;
-- проверяет, что в `appsettings.Production.json` `Payments:Provider=Disabled`, `AutoMigrate=false`,
+- проверяет production-конфиг: `Payments:Provider` не `Simulated` (сейчас временно `Disabled` — внешний
+  провайдер ещё не выбран, после подключения указывается `<провайдер>`), `AutoMigrate=false`,
   `Jwt:SigningKey` пуст (секрет только из окружения);
 - собирает admin-web с `VITE_API_BASE_URL=https://api.<домен>` → `artifacts/production/web`.
 
@@ -240,9 +242,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
 | `Kestrel__Certificates__Default__Path` / `...__Password` | публичный PFX, если TLS терминирует Kestrel |
 | `Push__ExpoAccessToken` | токен Expo для push (пусто = in-app без push) |
 
-`Payments__Provider` в Production менять нельзя на `Simulated` (API не стартует). Провайдер
-`Disabled` означает: онлайн-оплата отключена, подписку активирует администратор вручную. Подключение
-реального провайдера — следующий этап (реализация `IPaymentGateway`).
+`Payments__Provider` в Production не может быть `Simulated` (API не стартует). Production рассчитан
+на внешний реальный провайдер; пока сервис не выбран, стоит временный `Disabled`: онлайн-оплата
+недоступна (checkout `503`), подписку активирует администратор вручную. После выбора провайдера —
+реализация `IPaymentGateway` + `Payments__Provider=<провайдер>` (API не меняется, ADR-0004).
 
 ### 3.3. Запуск
 
@@ -408,7 +411,7 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 
 - [ ] `ASPNETCORE_ENVIRONMENT=Production`
 - [ ] БД — только `GroupeGameBase`; строка подключения из окружения
-- [ ] `Payments:Provider=Disabled` (симулятор в Production запрещён; `Simulated` → API не стартует)
+- [ ] `Payments:Provider=Disabled` временно (внешний провайдер ещё не выбран; `Simulated` → API не стартует). После подключения провайдера — `Payments:Provider=<провайдер>`
 - [ ] `Database:AutoMigrate=false`, миграции применены вручную
 - [ ] Демо-данных нет (создаются только справочники + админ из `Seed__*`)
 - [ ] `Jwt__SigningKey` задан (≥32 символов, уникальный), не в репозитории
@@ -430,8 +433,9 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 3. Каталог игр открывается, игрок может записаться/отмениться.
 4. Организатор с Premium создаёт игру и личный зал.
 5. Уведомления приходят (in-app; push — если настроен).
-6. **Оплата в Production отключена:** checkout Premium → `503 PAYMENT_UNAVAILABLE`; администратор
-   вручную активирует подписку (раздел «Подписки»).
+6. **Оплата:** пока внешний реальный провайдер не подключён — checkout Premium → `503 PAYMENT_UNAVAILABLE`,
+   администратор вручную активирует подписку (раздел «Подписки»). После подключения провайдера —
+   оплата проходит через него; ручное подтверждение остаётся для офлайн/спорных платежей.
 7. Мобильный клиент (APK/AAB-сборка) входит и работает против `https://api.<домен>`.
 8. Проверка фоновых задач: за 12 часов до игры приходит `Reminder12h` (на тестовой игре).
 
@@ -456,8 +460,8 @@ Bundle id должен совпадать с `expo.ios.bundleIdentifier`.
 
 | Симптом | Причина/решение |
 |---|---|
-| API не стартует с «Симулятор оплаты … запрещён в Production» | В Production задан `Payments__Provider=Simulated`; уберите переменную/задайте `Disabled` |
-| checkout 503 `PAYMENT_UNAVAILABLE` | Это ожидаемое поведение Production без реального провайдера — активируйте подписку вручную |
+| API не стартует с «Симулятор оплаты … запрещён в Production» | В Production задан `Payments__Provider=Simulated`; задайте внешнего провайдера (когда выбран) или временный `Disabled` |
+| checkout 503 `PAYMENT_UNAVAILABLE` | Внешний провайдер ещё не подключён (`Disabled`) — активируйте подписку вручную; после выбора провайдера настройте `Payments__Provider` |
 | 500 после деплоя | Не задан `Jwt__SigningKey` (или короче 32 символов) / не применены миграции |
 | CORS-ошибки в браузере | `Cors__AllowedOrigins__*` не совпадают с https-доменом приложения |
 | «Failed to find target android-37.0» при APK | Не установлены SDK/NDK — используйте `scripts\build-apk.ps1` (сам проверит/доставит JDK, SDK, ninja) |

@@ -184,7 +184,7 @@ maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",gener
 |---|---|---|
 | GET | `/api/subscriptions/plans` | тарифы с правами |
 | GET | `/api/subscriptions/me` | текущая подписка, права, использование |
-| POST | `/api/subscriptions/checkout` | создаёт подписку в статусе `Pending` и платёж во внешнем сервисе `{planCode}` (в Development/Test — симулятор `Simulated`; в Production провайдер `Disabled` → `503 PAYMENT_UNAVAILABLE`, активация администратором) |
+| POST | `/api/subscriptions/checkout` | создаёт подписку в статусе `Pending` и платёж во внешнем сервисе `{planCode}` (Development/Test — симулятор `Simulated`; Production — внешний реальный провайдер, пока не выбран → `Disabled`: `503 PAYMENT_UNAVAILABLE`, активация администратором) |
 | POST | `/api/subscriptions/{id}/simulate-payment` | «оплата» на странице-симуляторе внешнего сервиса: подписка → `PendingApproval` (ждёт подтверждения администратора) |
 | POST | `/api/subscriptions/cancel` | отмена автопродления |
 | POST | `/api/billing/webhook` | заглушка платёжного callback (идемпотентно, требует подписи); ответ `{status: "Activated"|"Cancelled"|"Duplicate"|"Ignored", duplicate, subscriptionId}` |

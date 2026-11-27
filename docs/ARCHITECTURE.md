@@ -171,8 +171,9 @@ sequenceDiagram
 * Логи: Serilog, структурированные, с `TraceId`; без секретов и PII.
 * Конфигурация: три режима запуска — `Development`, `Test`, `Production`
   (`scripts/run-api.ps1 -Mode`). Development/Test используют `GroupeGameBaseTest` и демо-оплату,
-  Production — только `GroupeGameBase`, без демо-данных и без симулятора оплаты
-  (`Payments:Provider=Disabled`; `Simulated` в Production запрещён на старте). Секреты только через
+  Production — только `GroupeGameBase`, без демо-данных; оплата — через внешний реальный провайдер
+  (конкретный сервис пока не выбран → временный `Payments:Provider=Disabled` и ручная активация
+  администратором; `Simulated` в Production запрещён на старте; ADR-0004). Секреты только через
   переменные окружения (`.env.example` без значений; `.local/proxy.env` не коммитится).
 * Резервное копирование PostgreSQL: `pg_dump`/WAL-архив, регулярная проверка восстановления.
 * CI (`.github/workflows/ci.yml`): restore → build → unit-тесты → запуск PostgreSQL-сервиса →
@@ -184,19 +185,20 @@ sequenceDiagram
 |---|---|---|
 | 1 | проектирование, ER, OpenAPI, каркас, авторизация, справочники | реализовано |
 | 2 | MVP: профиль, каталог, создание игры, Main/Waitlist, транзакционная очередь, отмены, уведомления, мои игры, базовая админка | реализовано |
-| 3 | шаблоны, посещаемость, рейтинги, blacklist, жалобы, подписки/entitlements, статистика, платежи | реализовано; реальный провайдер подключается через `IPaymentGateway`, в демо — симулятор |
+| 3 | шаблоны, посещаемость, рейтинги, blacklist, жалобы, подписки/entitlements, статистика, платежи | реализовано; внешний провайдер платежей пока не выбран (Production: временный `Disabled` + ручная активация), демо — симулятор Development/Test |
 
 ## 10. Известные ограничения и следующий шаг
 
-* Реальные платежи (Google Play Billing / Apple IAP / web) не подключены. Платёжный слой вынесен за
-  заменяемый интерфейс `IPaymentGateway` (`GroupGame.Application/Features/Payments`): в MVP
-  зарегистрирован `SimulatedPaymentGateway` (`Payments:Provider=Simulated`). Демо-флоу Premium:
-  checkout создаёт подписку `Pending` и платёж → клиент открывает страницу-симулятор оплаты и вызывает
-  `simulate-payment` (подписка `PendingApproval`, деньги не списываются) → администратор подтверждает
-  оплату (`confirm-payment`), подписка становится `Active` и выдаёт права; до подтверждения права
-  не действуют. `HandleBillingWebhookCommand` принимает подписанные callback-и реальных провайдеров.
-  Подключение реального сервиса — новая реализация интерфейса + ветка регистрации в `PaymentsModule`,
-  без изменения обработчиков подписок.
+* Внешний реальный платёжный провайдер пока не выбран. Production спроектирован под реальный
+  сервис (web/Google Play/Apple); до его подключения включён временный `Payments:Provider=Disabled`:
+  checkout → `503 PAYMENT_UNAVAILABLE`, подписку активирует администратор вручную (ADR-0004) —
+  это временная схема, а не политика «оплата в Production отключена». Платёжный слой — заменяемый
+  `IPaymentGateway` (`GroupGame.Application/Features/Payments`): `SimulatedPaymentGateway` работает
+  только в Development/Test (демо-флоу: checkout → `Pending` → `simulate-payment` → `PendingApproval`
+  → admin `confirm-payment` → `Active`; до подтверждения права не действуют), `DisabledPaymentGateway`
+  — временная заглушка Production. `HandleBillingWebhookCommand` принимает подписанные callback-и
+  реальных провайдеров; подключение сервиса — новая реализация интерфейса + регистрация в
+  `PaymentsModule`, без изменения обработчиков подписок.
 * Подписками можно управлять вручную из админ-панели (`/api/admin/subscriptions/*`, только
   `Administrator`): активация без оплаты (`provider: Manual`), приостановка (`Suspended`),
   возобновление, удаление; каждое действие пишется в `AuditLog`.

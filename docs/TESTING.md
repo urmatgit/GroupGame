@@ -41,6 +41,7 @@
 | A14 | Оплата подписки проходит через заменяемый `IPaymentGateway`: checkout создаёт `Pending`-подписку и платёж симулятора (`provider: Simulated`, `externalId: sim_*`); активация — только после подтверждения администратора | `UnitTests/Subscriptions/PaymentGatewayTests`, `SubscriptionsTests.Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval` |
 | A15 | За 12 часов до игры участнику основного состава приходит `Reminder12h`; повторно не отправляется | `IntegrationTests/Games/GameJobsTests.Reminders_Send12hNoticeWhenGameStartsInTenHours` |
 | A16 | Premium: checkout → `Pending`, оплата на странице-симуляторе → `PendingApproval`, подтверждение администратором → `Active` и права; отклонение → `Cancelled`; до подтверждения прав нет | `IntegrationTests/Admin/AdminSubscriptionsTests.PaymentFlow_*`, `SubscriptionsTests.Checkout_CreatesPendingPayment_SimulatedPaymentAwaitsAdminApproval` |
+| A17 | Режимы: Development/Test — `GroupeGameBaseTest` + демо-оплата; Production — `GroupeGameBase`, оплата через внешний реальный провайдер (TBD; пока `Disabled` → checkout `503`, ручная активация), симулятор запрещён (fail-fast) | `PaymentGatewayResolverTests`, `scripts\run-api.ps1 -Mode` |
 
 ## Запуск
 

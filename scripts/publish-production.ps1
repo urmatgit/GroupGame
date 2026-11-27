@@ -9,7 +9,8 @@
 #      деплой = копирование папки; -SelfContained:$false — framework-dependent)
 #      -ReadyToRun — ускорение холодного старта, -Runtime linux-arm64 — для ARM-сервера.
 #   2. Проверяет, что опубликованный appsettings.Production.json соответствует рабочему режиму
-#      (Payments:Provider=Disabled, пустой Jwt:SigningKey, AutoMigrate=false).
+#      (Payments:Provider != Simulated; сейчас временно Disabled — внешний провайдер ещё не выбран,
+#      после подключения — <провайдер>; пустой Jwt:SigningKey; AutoMigrate=false).
 #   3. Собирает admin-web с VITE_API_BASE_URL=<ApiBaseUrl> и копирует dist в artifacts\production\web.
 #   4. Печатает чек-лист публикации (секреты окружения, миграции, HTTPS, seed администратора).
 #
@@ -104,8 +105,9 @@ $productionConfig = Join-Path $apiOut 'appsettings.Production.json'
 if (-not (Test-Path $productionConfig)) { throw 'В публикации отсутствует appsettings.Production.json' }
 $config = Get-Content $productionConfig -Raw | ConvertFrom-Json
 $provider = $config.Payments.Provider
-if ($provider -ne 'Disabled') {
-    throw "appsettings.Production.json: Payments:Provider=$provider, ожидается Disabled (симулятор оплаты в Production запрещён)."
+if ($provider -eq 'Simulated') {
+    throw "appsettings.Production.json: Payments:Provider=$provider; симулятор в Production запрещён. " +
+          "Ожидается внешний реальный провайдер или временный Disabled (провайдер ещё не выбран)."
 }
 if ($config.Database.AutoMigrate -eq $true) {
     throw 'appsettings.Production.json: Database:AutoMigrate=true, для Production ожидается false (миграции вручную).'
@@ -113,7 +115,12 @@ if ($config.Database.AutoMigrate -eq $true) {
 if ($config.Jwt.SigningKey) {
     throw 'appsettings.Production.json не должен содержать Jwt:SigningKey — ключ задаётся только через окружение.'
 }
-Write-Step 'Production-конфигурация в порядке: Payments=Disabled, AutoMigrate=false, секреты не встроены.'
+if ($provider -eq 'Disabled') {
+    Write-Step 'Production-конфигурация: Payments=Disabled — внешний провайдер ещё не выбран (временно, ручная активация админом); AutoMigrate=false; секреты не встроены.'
+}
+else {
+    Write-Step "Production-конфигурация: внешний провайдер Payments=$provider; AutoMigrate=false; секреты не встроены."
+}
 
 # --- Web: vite build с production API URL --------------------------------------------------
 if (-not $SkipWeb) {
@@ -167,7 +174,7 @@ Write-Output '     Seed__AdminPassword=<надёжный пароль>'
 Write-Output '     Cors__AllowedOrigins__0=https://<домен веб-приложения>'
 Write-Output '  3. HTTPS: публичный сертификат (Kestrel Certificates:Default:Path/Password или reverse-proxy с TLS).'
 Write-Output '  4. Web: раздавайте папку web статикой с SPA-fallback на index.html и HTTPS.'
-Write-Output '  5. Проверьте: /health/ready=200, вход админа, каталог, checkout → 503 PAYMENT_UNAVAILABLE (симулятор в Production запрещён).'
+Write-Output '  5. Проверьте: /health/ready=200, вход админа, каталог; пока внешний провайдер не подключён — checkout Premium → 503 PAYMENT_UNAVAILABLE и ручная активация админом (после подключения провайдера — оплата через него).'
 Write-Output "  6. Запуск на VPS: $(if ($SelfContained) { 'копируйте папку и запускайте ./GroupGame.Api (runtime не нужен);' } else { 'установите aspnetcore-runtime-10.0 и запускайте dotnet GroupGame.Api.dll;' })"
 Write-Output '     systemd/nginx-пример — docs/DEPLOYMENT.md §3.3–3.4.'
 Write-Output '  7. APK/AAB для сторов — только вручную: scripts\build-apk.ps1 -Production -KeystorePath ... -Format aab'

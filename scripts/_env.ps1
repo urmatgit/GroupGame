@@ -27,7 +27,8 @@ if (-not $env:NO_PROXY) { $env:NO_PROXY = 'localhost,127.0.0.1,::1,[::1]' }
 
 # Режимы запуска (scripts/run-api.ps1 -Mode Development|Test|Production):
 #   Development/Test -> база GroupeGameBaseTest (демо-данные, симулятор оплаты включён);
-#   Production       -> база GroupeGameBase (демо-данных нет, симулятор оплаты запрещён).
+#   Production       -> база GroupeGameBase (демо-данных нет; оплата — внешний реальный провайдер,
+#                       пока не выбран -> Payments:Provider=Disabled и ручная активация админом).
 # Для интеграционных тестов — отдельная база GroupeGame_test (не пересекается с режимами запуска).
 $env:GROUPGAME_DEV_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGameBaseTest;Username=postgres;Password=IamAdmin1'
 $env:GROUPGAME_TEST_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGame_test;Username=postgres;Password=IamAdmin1'

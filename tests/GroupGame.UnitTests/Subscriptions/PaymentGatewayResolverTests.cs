@@ -62,6 +62,7 @@ public sealed class PaymentGatewayResolverTests
 
         Assert.Equal(PaymentResultStatus.Failed, session.Status);
         Assert.Contains("Онлайн-оплата недоступна", session.FailureReason);
+        Assert.Contains("внешний платёжный сервис ещё не подключён", session.FailureReason);
     }
 
     [Fact]

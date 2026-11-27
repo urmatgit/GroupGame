@@ -65,7 +65,7 @@ PFX из `.local\certs` в «Доверенные корневые центры 
 |---|---|---|---|
 | Development | `GroupeGameBaseTest` | да (демо-оплата) | да |
 | Test | `GroupeGameBaseTest` | да (демо-оплата) | да |
-| Production | `GroupeGameBase` | **нет** (`Payments:Provider=Disabled`) | нет (только справочники + админ из `Seed:*`) |
+| Production | `GroupeGameBase` | **внешний реальный** (провайдер не выбран → `Disabled`, активация админом) | нет (только справочники + админ из `Seed:*`) |
 
 Отдельная база `GroupeGame_test` используется **только** интеграционными тестами xUnit
 (`tests/GroupGame.IntegrationTests/Harness/TestDatabase.cs`), чтобы прогоны не затрагивали данные
@@ -109,7 +109,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\db.ps1
 |---|---|---|---|---|---|
 | Разработка | `Development` | `GroupeGameBaseTest` | да | да | авто при старте |
 | Тестовый | `Test` | `GroupeGameBaseTest` | да | да | авто при старте |
-| Рабочий | `Production` | `GroupeGameBase` | **запрещён** | нет | только вручную (`-Migrate`) |
+| Рабочий | `Production` | `GroupeGameBase` | **внешний реальный** (симулятор запрещён; пока провайдер не выбран — `Disabled`, ручная активация) | нет | только вручную (`-Migrate`) |
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Development  # разработка
@@ -119,10 +119,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-api.ps1 -Mode Pr
 
 Правила режимов:
 
-- **Production не запускает симулятор оплаты**: `appsettings.Production.json` задаёт
-  `Payments:Provider=Disabled`; checkout возвращает `503 PAYMENT_UNAVAILABLE`, подписку активирует
-  администратор вручную. Если в Production явно указать `Payments:Provider=Simulated`, API
-  **не стартует** (fail fast) — защита от случайного включения демо-оплаты.
+- **Production рассчитан на внешний реальный платёжный сервис** (ЮKassa/Stripe/Google Play/Apple —
+  конкретный провайдер пока не выбран). Симулятор в Production запрещён: `Payments:Provider=Simulated`
+  → API **не стартует** (fail fast). Пока провайдер не выбран/не подключён, в
+  `appsettings.Production.json` стоит временная заглушка `Payments:Provider=Disabled`: checkout
+  возвращает `503 PAYMENT_UNAVAILABLE`, а подписку активирует администратор вручную.
+  Подключение провайдера — реализация `IPaymentGateway` + `Payments:Provider=<провайдер>`, без
+  изменения API (ADR-0004).
 - **Production использует только `GroupeGameBase`**, Development/Test — только `GroupeGameBaseTest`.
 - В Production демо-пользователи/игры не создаются: сидируются только роли, права, тарифы и
   администратор из `Seed__AdminEmail` / `Seed__AdminPassword` (если заданы).
@@ -198,8 +201,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-apk.ps1 `
 ```
 
 В Production действуют: `ASPNETCORE_ENVIRONMENT=Production`, база только `GroupeGameBase`,
-демо-данные не создаются, симулятор оплаты запрещён (`Payments:Provider=Disabled`),
-секреты — только через переменные окружения. Подробный чек-лист, миграции, HTTPS/reverse-proxy,
+демо-данные не создаются, симулятор запрещён (Production — под внешний реальный провайдер;
+пока он не выбран — `Disabled` и ручная активация администратором), секреты — только через
+переменные окружения. Подробный чек-лист, миграции, HTTPS/reverse-proxy,
 публикация в Google Play/TestFlight и откат — в `docs/DEPLOYMENT.md`.
 
 #### Сборка APK для установки на телефон
@@ -319,6 +323,9 @@ Premium: создание и организация игр.
 права не действуют. Реальный сервис (ЮKassa, Stripe, Google Play) подключается новой реализацией
 интерфейса в `PaymentsModule`, без изменения обработчиков и API; идемпотентный
 `POST /api/billing/webhook` уже поддерживается.
+В **Production** предусмотрен внешний реальный провайдер (симулятор запрещён). Пока конкретный
+сервис не выбран и не подключён — временный режим `Payments:Provider=Disabled`: онлайн-оплата
+недоступна, подписки активирует администратор вручную (ADR-0004).
 
 **Ручное управление подписками (админ).** Администратор активирует подписку пользователю без оплаты
 (срок в месяцах), приостанавливает (статус `Suspended` — права не действуют), возобновляет и удаляет
