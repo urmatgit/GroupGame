@@ -55,6 +55,11 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
             .WithMany(template => template.Games)
             .HasForeignKey(game => game.TemplateId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(game => game.Photos)
+            .WithOne(photo => photo.Game)
+            .HasForeignKey(photo => photo.GameId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.HasOne<User>()
             .WithMany()
             .HasForeignKey(game => game.CancelledByUserId)
@@ -78,6 +83,17 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
             .IsUnique()
             .HasFilter("\"TemplateId\" IS NOT NULL")
             .HasDatabaseName("UX_Games_TemplateId_StartDateTimeUtc");
+    }
+}
+
+public sealed class GamePhotoConfiguration : IEntityTypeConfiguration<GamePhoto>
+{
+    public void Configure(EntityTypeBuilder<GamePhoto> builder)
+    {
+        builder.ToTable("GamePhotos");
+        builder.Property(photo => photo.Url).RequiredText(512);
+        builder.HasIndex(photo => new { photo.GameId, photo.SortOrder })
+            .HasDatabaseName("IX_GamePhotos_GameId_SortOrder");
     }
 }
 

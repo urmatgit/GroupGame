@@ -27,6 +27,7 @@ public class GroupGameDbContext : DbContext, IAppDbContext
     public DbSet<UserSport> UserSports => Set<UserSport>();
     public DbSet<Game> Games => Set<Game>();
     public DbSet<GameParticipant> GameParticipants => Set<GameParticipant>();
+    public DbSet<GamePhoto> GamePhotos => Set<GamePhoto>();
     public DbSet<GameParticipantHistory> GameParticipantHistory => Set<GameParticipantHistory>();
     public DbSet<GameAttendance> GameAttendances => Set<GameAttendance>();
     public DbSet<GameHistory> GameHistory => Set<GameHistory>();

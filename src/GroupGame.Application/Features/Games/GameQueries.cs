@@ -191,6 +191,7 @@ internal static class GameViewFactory
             .Include(game => game.City)
             .Include(game => game.Level)
             .Include(game => game.Organizer)
+            .Include(game => game.Photos)
             .FirstOrDefaultAsync(game => game.Id == gameId, cancellationToken);
 
     public static async Task<GameDto> LoadDtoAsync(IAppDbContext db, ICurrentUser currentUser, IClock clock,
@@ -281,6 +282,7 @@ internal static class GameViewFactory
             .Include(game => game.City)
             .Include(game => game.Level)
             .Include(game => game.Organizer)
+            .Include(game => game.Photos)
             .AsQueryable();
 
         // The public catalog never exposes drafts or non-public games; cancelled games are hidden

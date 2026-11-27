@@ -565,6 +565,12 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 
 ![Мобильный каталог: форматы](docs/screenshots/58-mobile-catalog-universal.png)
 
+### Галерея фото площадки
+
+![Несколько фото площадки и обложка](docs/screenshots/59-web-game-gallery.png)
+
+![Полноэкранный просмотр фото](docs/screenshots/60-web-game-gallery-fullscreen.png)
+
 ### Каталог игр на карте
 
 ![Вкладка «На карте» — игры из результата поиска на карте площадок](docs/screenshots/51-web-catalog-map-tab.png)

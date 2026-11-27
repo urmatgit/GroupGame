@@ -23,6 +23,7 @@ public interface IAppDbContext
     DbSet<UserSport> UserSports { get; }
     DbSet<Game> Games { get; }
     DbSet<GameParticipant> GameParticipants { get; }
+    DbSet<GamePhoto> GamePhotos { get; }
     DbSet<GameParticipantHistory> GameParticipantHistory { get; }
     DbSet<GameAttendance> GameAttendances { get; }
     DbSet<GameHistory> GameHistory { get; }

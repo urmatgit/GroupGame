@@ -1109,6 +1109,12 @@ export const playerApi = {
     const result = await uploadFile<{ url: string }>(`/games/${gameId}/photo`, file);
     return result.url;
   },
+  setGameCover: async (gameId: string, photoId: string): Promise<string> => {
+    const result = await request<{ url: string }>(`/games/${gameId}/photos/${photoId}/cover`, { method: 'POST' });
+    return result.url;
+  },
+  deleteGamePhoto: (gameId: string, photoId: string): Promise<void> =>
+    request<void>(`/games/${gameId}/photos/${photoId}`, { method: 'DELETE' }),
   uploadMyPhoto: async (file: File): Promise<string> => {
     const result = await uploadFile<{ url: string }>('/users/me/photo', file);
     return result.url;

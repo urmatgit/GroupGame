@@ -42,6 +42,8 @@ public class Game : AuditableEntity
     public GameTemplate? Template { get; set; }
 
     public ICollection<GameParticipant> Participants { get; set; } = new List<GameParticipant>();
+    /// <summary>Фотографии площадки (первая/выбранная — обложка в каталоге).</summary>
+    public ICollection<GamePhoto> Photos { get; set; } = new List<GamePhoto>();
     public ICollection<GameHistory> History { get; set; } = new List<GameHistory>();
     public ICollection<GameAttendance> Attendance { get; set; } = new List<GameAttendance>();
 
@@ -75,6 +77,15 @@ public class Game : AuditableEntity
         var openedAt = RatingsOpenAt ?? CompletedAt?.AddHours(ratingWindowHours);
         return openedAt is not null && now >= openedAt;
     }
+}
+
+public class GamePhoto : Entity
+{
+    public Guid GameId { get; set; }
+    public Game Game { get; set; } = null!;
+    public string Url { get; set; } = null!;
+    public int SortOrder { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
 public class GameParticipant : AuditableEntity

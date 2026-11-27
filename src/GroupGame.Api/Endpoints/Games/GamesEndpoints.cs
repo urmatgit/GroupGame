@@ -74,6 +74,27 @@ public sealed class GamesEndpoints : IEndpointGroup
             .WithName("UploadGamePhoto")
             .WithSummary("Загрузить фото площадки/обложку игры");
 
+        games.MapPost("/{id:guid}/photos/{photoId:guid}/cover",
+                async (Guid id, Guid photoId, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                {
+                    var url = await dispatcher.SendAsync<SetGameCoverCommand, string>(
+                        new SetGameCoverCommand(id, photoId), cancellationToken);
+                    return Results.Ok(new { url });
+                })
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("SetGameCover");
+
+        games.MapDelete("/{id:guid}/photos/{photoId:guid}",
+                async (Guid id, Guid photoId, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                {
+                    await dispatcher.SendAsync(new DeleteGamePhotoCommand(id, photoId), cancellationToken);
+                    return Results.NoContent();
+                })
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("DeleteGamePhoto");
+
         games.MapGet("/{id:guid}/participants", async (Guid id, IQueryDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
                 Results.Ok(await dispatcher.QueryAsync<GetGameParticipantsQuery, GameParticipantsDto>(

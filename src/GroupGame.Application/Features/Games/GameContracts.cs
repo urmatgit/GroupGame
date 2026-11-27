@@ -10,6 +10,8 @@ public sealed record GameOrganizerDto(Guid Id, string DisplayName, string? Photo
 public sealed record GameMyParticipationDto(ParticipantStatus Status, int? QueuePosition, DateTimeOffset JoinedAt);
 
 /// <summary>Game card returned by the catalog and by the details endpoint (all calculated fields are server-side).</summary>
+public sealed record GamePhotoDto(Guid Id, string Url, bool IsCover);
+
 public sealed record GameDto(
     Guid Id,
     string Name,
@@ -39,6 +41,7 @@ public sealed record GameDto(
     string? Description,
     string? Rules,
     string? CoverImageUrl,
+    IReadOnlyList<GamePhotoDto> Photos,
     GameFormat Format,
     GameVisibility Visibility,
     GameStatus Status,
@@ -167,6 +170,9 @@ internal static class GameMapper
             game.Description,
             game.Rules,
             game.CoverImageUrl,
+            game.Photos.OrderBy(photo => photo.SortOrder)
+                .Select(photo => new GamePhotoDto(photo.Id, photo.Url, photo.Url == game.CoverImageUrl))
+                .ToList(),
             game.Format,
             game.Visibility,
             game.Status,

@@ -56,6 +56,7 @@ export function PlayerGamePage() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, AttendanceMarkPayload['status']>>({});
   const [ratingsOpen, setRatingsOpen] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [ratingComment, setRatingComment] = useState('');
 
@@ -84,7 +85,27 @@ export function PlayerGamePage() {
   });
 
   const uploadPhotoMutation = useMutation({
-    mutationFn: (file: File) => playerApi.uploadGamePhoto(id, file),
+    mutationFn: async (files: File[]) => {
+      for (const file of files) await playerApi.uploadGamePhoto(id, file);
+    },
+    onSuccess: async () => {
+      toast.success(ru.toast.saved);
+      await invalidateGame();
+    },
+    onError: (error) =>
+      toast.error(ru.toast.error, (error as ApiError).message ?? ru.errors.unknown),
+  });
+  const coverMutation = useMutation({
+    mutationFn: (photoId: string) => playerApi.setGameCover(id, photoId),
+    onSuccess: async () => {
+      toast.success(ru.toast.saved);
+      await invalidateGame();
+    },
+    onError: (error) =>
+      toast.error(ru.toast.error, (error as ApiError).message ?? ru.errors.unknown),
+  });
+  const deletePhotoMutation = useMutation({
+    mutationFn: (photoId: string) => playerApi.deleteGamePhoto(id, photoId),
     onSuccess: async () => {
       toast.success(ru.toast.saved);
       await invalidateGame();
@@ -278,10 +299,11 @@ export function PlayerGamePage() {
           <span>{game.coverImageUrl ? ru.player.game.uploadPhoto : ru.player.game.coverPhoto}</span>
           <input
             type="file"
+            multiple
             accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) uploadPhotoMutation.mutate(file);
+              const files = Array.from(event.target.files ?? []);
+              if (files.length) uploadPhotoMutation.mutate(files);
               event.target.value = '';
             }}
             disabled={uploadPhotoMutation.isPending}
@@ -289,6 +311,45 @@ export function PlayerGamePage() {
           {uploadPhotoMutation.isPending ? <span className="text-sm muted">{ru.player.game.uploadingPhoto}</span> : null}
           <span className="field__hint">{ru.player.game.coverPhotoHint}</span>
         </label>
+      ) : null}
+
+      {(game.photos ?? []).length > 0 ? (
+        <div className="game-gallery" aria-label={ru.player.game.coverPhoto}>
+          {(game.photos ?? []).map((photo) => (
+            <div key={photo.id} className={`game-gallery__item${photo.isCover ? ' game-gallery__item--cover' : ''}`}>
+              <button
+                type="button"
+                className="game-gallery__image-button"
+                onClick={() => setPhotoPreview(resolveMediaUrl(photo.url))}
+                aria-label={ru.player.game.openPhoto}
+              >
+                <img src={resolveMediaUrl(photo.url) ?? undefined} alt={game.venueName ?? game.name} loading="lazy" />
+              </button>
+              {photo.isCover ? <span className="game-gallery__cover-label">{ru.player.game.coverLabel}</span> : null}
+              {isOrganizer ? (
+                <div className="game-gallery__actions">
+                  {!photo.isCover ? (
+                    <button type="button" className="link-button" onClick={() => coverMutation.mutate(photo.id)}>
+                      {ru.player.game.makeCover}
+                    </button>
+                  ) : null}
+                  <button type="button" className="link-button link-button--danger" onClick={() => deletePhotoMutation.mutate(photo.id)}>
+                    {ru.common.delete}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {photoPreview ? (
+        <div className="image-fullscreen" role="dialog" aria-modal="true" onClick={() => setPhotoPreview(null)}>
+          <button type="button" className="image-fullscreen__close" onClick={() => setPhotoPreview(null)} aria-label={ru.common.close}>
+            ×
+          </button>
+          <img src={photoPreview} alt={game.venueName ?? game.name} />
+        </div>
       ) : null}
 
       {game.status === 'Cancelled' ? (

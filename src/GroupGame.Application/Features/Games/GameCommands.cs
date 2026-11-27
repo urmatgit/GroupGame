@@ -212,6 +212,13 @@ public sealed record CancelGameCommand(Guid GameId, string? Reason = null) : ICo
 public sealed record UpdateGamePhotoCommand(Guid GameId, Stream Content, long Length, string FileName,
     string ContentType) : ICommand<string>;
 
+/// <summary>Выбрать фото площадки обложкой каталога.</summary>
+public sealed record SetGameCoverCommand(Guid GameId, Guid PhotoId) : ICommand<string>;
+
+/// <summary>Удалить фото площадки.</summary>
+public sealed record DeleteGamePhotoCommand(Guid GameId, Guid PhotoId) : ICommand;
+
+
 public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameDto>
 {
     private readonly IAppDbContext _db;
@@ -687,9 +694,87 @@ public sealed class UpdateGamePhotoHandler : ICommandHandler<UpdateGamePhotoComm
 
         var url = await _fileStorage.SaveImageAsync(command.Content, command.FileName, command.ContentType,
             cancellationToken);
-        game.CoverImageUrl = url;
+        var sortOrder = await _db.GamePhotos.CountAsync(photo => photo.GameId == game.Id, cancellationToken);
+        _db.GamePhotos.Add(new GamePhoto
+        {
+            GameId = game.Id,
+            Url = url,
+            SortOrder = sortOrder,
+            CreatedAt = _clock.UtcNow
+        });
+        // Первое фото становится обложкой, дальше организатор может выбрать другое.
+        game.CoverImageUrl ??= url;
         game.UpdatedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
         return url;
+    }
+}
+
+
+public sealed class SetGameCoverHandler : ICommandHandler<SetGameCoverCommand, string>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+
+    public SetGameCoverHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    public async Task<string> HandleAsync(SetGameCoverCommand command, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        var game = await _db.Games.FirstOrDefaultAsync(item => item.Id == command.GameId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Игра не найдена.");
+        if (game.OrganizerId != userId && !_currentUser.IsInRole(SystemRoles.Administrator))
+            throw AppExceptions.Forbidden("Менять обложку может организатор или администратор.");
+        var photo = await _db.GamePhotos.FirstOrDefaultAsync(item =>
+            item.Id == command.PhotoId && item.GameId == command.GameId, cancellationToken)
+                    ?? throw AppExceptions.NotFound("Фото не найдено.");
+        game.CoverImageUrl = photo.Url;
+        game.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+        return photo.Url;
+    }
+}
+
+public sealed class DeleteGamePhotoHandler : ICommandHandler<DeleteGamePhotoCommand>
+{
+    private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
+
+    public DeleteGamePhotoHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _clock = clock;
+    }
+
+    public async Task HandleAsync(DeleteGamePhotoCommand command, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.RequireUserId();
+        var game = await _db.Games.FirstOrDefaultAsync(item => item.Id == command.GameId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Игра не найдена.");
+        if (game.OrganizerId != userId && !_currentUser.IsInRole(SystemRoles.Administrator))
+            throw AppExceptions.Forbidden("Удалять фото может организатор или администратор.");
+        var photo = await _db.GamePhotos.FirstOrDefaultAsync(item =>
+            item.Id == command.PhotoId && item.GameId == command.GameId, cancellationToken)
+                    ?? throw AppExceptions.NotFound("Фото не найдено.");
+        _db.GamePhotos.Remove(photo);
+        if (game.CoverImageUrl == photo.Url)
+        {
+            game.CoverImageUrl = await _db.GamePhotos
+                .Where(item => item.GameId == game.Id && item.Id != photo.Id)
+                .OrderBy(item => item.SortOrder)
+                .Select(item => item.Url)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        game.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
     }
 }

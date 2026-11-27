@@ -192,6 +192,12 @@ export interface GameOrganizerDto {
   ratingCount: number;
 }
 
+export interface GamePhotoDto {
+  id: string;
+  url: string;
+  isCover: boolean;
+}
+
 export interface GameDto {
   id: string;
   name: string;
@@ -221,6 +227,8 @@ export interface GameDto {
   rules: string | null;
   /** URL фото площадки/обложки, загруженного организатором. */
   coverImageUrl?: string | null;
+  /** Фото площадки (обложка + галерея). */
+  photos?: GamePhotoDto[];
   /** Формат события (по умолчанию Game). */
   format?: GameFormat;
   visibility: GameVisibility;

@@ -130,7 +130,9 @@
 | GET | `/api/games/{id}` | детали (доступ по видимости) |
 | PUT | `/api/games/{id}` | редактирование организатором/админом; существенные изменения → история + уведомления |
 | POST | `/api/games/{id}/cancel` | `{reason}` → отмена, уведомления участникам |
-| POST | `/api/games/{id}/photo` | multipart `file` (jpeg/png/webp/gif ≤5 МБ), организатор/администратор → `{url}`; фото площадки в карточке |
+| POST | `/api/games/{id}/photo` | multipart `file` (jpeg/png/webp/gif ≤5 МБ), организатор/администратор → `{url}`; добавляет фото площадки в галерею, первое становится обложкой |
+| POST | `/api/games/{id}/photos/{photoId}/cover` | выбрать фото обложкой каталога → `{url}` |
+| DELETE | `/api/games/{id}/photos/{photoId}` | удалить фото галереи |
 | GET | `/api/games/{id}/participants` | `{main:[], waitlist:[]}`; участник: фото, рейтинг, `levelName`, `reliability` (0..100) |
 | GET | `/api/games/{id}/history` | история изменений игры |
 | POST | `/api/games/{id}/join` | запись: 201 `ParticipationDto` (Main или Waitlist) |
@@ -142,7 +144,9 @@
 | GET | `/api/games/{id}/ratings` | оценки игры (после раскрытия) |
 | POST | `/api/games/{id}/reports` | жалоба на игру |
 
-`CreateGameRequest`: `{sportId,name,levelId?,venueId?,customAddress?,startDateTimeUtc,durationMinutes,
+`GameDto` содержит `coverImageUrl` (обложка каталога) и `photos[]` (галерея площадки: id/url/isCover).
+
+`CreateGameRequest`: `{sportId,format?,name,levelId?,venueId?,customAddress?,startDateTimeUtc,durationMinutes,
 timeZoneId,maxPlayers,priceAmount,currency,description?,rules?,visibility,cancellationDeadlineHours}`.
 
 Правила площадки при создании/изменении: `venueId` — площадка платформы или собственный личный зал

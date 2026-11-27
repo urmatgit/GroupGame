@@ -629,6 +629,34 @@ namespace GroupGame.Infrastructure.Migrations
                     b.ToTable("GameParticipantHistory", (string)null);
                 });
 
+            modelBuilder.Entity("GroupGame.Domain.Entities.GamePhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId", "SortOrder")
+                        .HasDatabaseName("IX_GamePhotos_GameId_SortOrder");
+
+                    b.ToTable("GamePhotos", (string)null);
+                });
+
             modelBuilder.Entity("GroupGame.Domain.Entities.GameTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1951,6 +1979,17 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Navigation("Game");
                 });
 
+            modelBuilder.Entity("GroupGame.Domain.Entities.GamePhoto", b =>
+                {
+                    b.HasOne("GroupGame.Domain.Entities.Game", "Game")
+                        .WithMany("Photos")
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+                });
+
             modelBuilder.Entity("GroupGame.Domain.Entities.GameTemplate", b =>
                 {
                     b.HasOne("GroupGame.Domain.Entities.City", "City")
@@ -2279,6 +2318,8 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Navigation("History");
 
                     b.Navigation("Participants");
+
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("GroupGame.Domain.Entities.GameTemplate", b =>
