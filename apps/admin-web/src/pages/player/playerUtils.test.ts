@@ -73,8 +73,8 @@ describe('player game helpers', () => {
     expect(joinButtonLabel(full)).toBe('Записаться в резерв');
   });
 
-  it('forbids joining own game, repeated join and closed games', () => {
-    expect(canJoinGame(makeGame(), 'org-1')).toBe(false);
+  it('allows organizer to join own open game; forbids repeated join and closed games', () => {
+    expect(canJoinGame(makeGame(), 'org-1')).toBe(true);
     expect(canJoinGame(makeGame({ myParticipation: { status: 'Main' } }), 'user-1')).toBe(false);
     expect(canJoinGame(makeGame({ status: 'Cancelled' }), 'user-1')).toBe(false);
     expect(canJoinGame(makeGame({ status: 'Completed' }), 'user-1')).toBe(false);

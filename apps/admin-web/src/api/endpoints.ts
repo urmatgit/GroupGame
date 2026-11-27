@@ -23,6 +23,7 @@ import type {
   GameTemplateDto,
   NotificationDto,
   PagedResult,
+  PublicUserProfileDto,
   ResolveComplaintRequest,
   Role,
   StatsDto,
@@ -1149,7 +1150,8 @@ export const playerApi = {
   ): Promise<UserDto> => request<UserDto>('/users/me', { method: 'PUT', body: payload }),
   updateSports: (sports: Array<{ sportId: string; levelId: string | null }>): Promise<UserDto> =>
     request<UserDto>('/users/me/sports', { method: 'PUT', body: { sports } }),
-  publicProfile: (userId: string): Promise<UserDto> => request<UserDto>(`/users/${userId}`),
+  publicProfile: (userId: string): Promise<PublicUserProfileDto> =>
+    request<PublicUserProfileDto>(`/users/${userId}`),
   userRatings: async (userId: string): Promise<GameRatingDto[]> =>
     normalizeRatings(await request<unknown>(`/users/${userId}/ratings`, { query: { page: 1, pageSize: 50 } })),
 

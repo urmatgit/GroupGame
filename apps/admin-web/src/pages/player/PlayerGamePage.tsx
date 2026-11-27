@@ -476,7 +476,7 @@ export function PlayerGamePage() {
                 <div className="info-row">
                   <span className="info-row__label">{ru.player.game.organizer}</span>
                   <span className="info-row__value">
-                    <Link to={`/play/profile`} className="link">
+                    <Link to={`/play/users/${game.organizer.id}`} className="link">
                       {game.organizer.displayName}
                     </Link>
                     {game.organizer.ratingCount > 0 ? (

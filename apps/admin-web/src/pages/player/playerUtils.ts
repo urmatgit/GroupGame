@@ -57,9 +57,8 @@ export function isOrganizerOf(game: GameDto, userId: string | null | undefined):
   return Boolean(userId && game.organizer?.id === userId);
 }
 
-/** Запись доступна, если сервер не запретил её явно и это не наша же игра. */
-export function canJoinGame(game: GameDto, userId: string | null | undefined): boolean {
-  if (isOrganizerOf(game, userId)) return false;
+/** Запись доступна, если сервер не запретил её явно; организатор тоже может участвовать. */
+export function canJoinGame(game: GameDto, _userId: string | null | undefined): boolean {
   if (game.myParticipation && (game.myParticipation.status === 'Main' || game.myParticipation.status === 'Waitlist')) {
     return false;
   }

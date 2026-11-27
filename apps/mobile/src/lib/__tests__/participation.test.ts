@@ -137,7 +137,10 @@ describe('правила записи и отмены (клиентская пр
   });
 
   it('определяет основное действие для организатора и игрока', () => {
-    expect(getPrimaryAction(makeGame(), 'organizer-1', NOW).kind).toBe('manage');
+    expect(getPrimaryAction(makeGame(), 'organizer-1', NOW).kind).toBe('join');
+    expect(
+      getPrimaryAction(makeGame({ myParticipation: { status: 'Main' } }), 'organizer-1', NOW).kind,
+    ).toBe('manage');
     expect(getPrimaryAction(makeGame(), 'player-1', NOW).kind).toBe('join');
     expect(
       getPrimaryAction(makeGame({ myParticipation: { status: 'Main' } }), 'player-1', NOW).kind,

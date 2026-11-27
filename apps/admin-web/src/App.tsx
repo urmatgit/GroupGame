@@ -34,6 +34,7 @@ import { PlayerNotificationsPage } from '@/pages/player/PlayerNotificationsPage'
 import { ProfilePage } from '@/pages/player/ProfilePage';
 import { SubscriptionPage } from '@/pages/player/SubscriptionPage';
 import { PlayerSettingsPage } from '@/pages/player/PlayerSettingsPage';
+import { PublicProfilePage } from '@/pages/player/PublicProfilePage';
 
 /**
  * Куда отправить пользователя после входа:
@@ -71,6 +72,7 @@ export function App() {
           <Route path="play/venues" element={<MyVenuesPage />} />
           <Route path="play/notifications" element={<PlayerNotificationsPage />} />
           <Route path="play/profile" element={<ProfilePage />} />
+          <Route path="play/users/:id" element={<PublicProfilePage />} />
           <Route path="play/subscription" element={<SubscriptionPage />} />
           <Route path="play/settings" element={<PlayerSettingsPage />} />
 

@@ -1085,6 +1085,17 @@ export const ru = {
       status: 'Статус',
       registeredAt: 'Регистрация',
     },
+    publicProfile: {
+      title: 'Профиль',
+      subtitle: 'Профиль организатора — режим просмотра',
+      organizerProfile: 'Организатор',
+      back: 'К каталогу',
+      memberSince: 'На сайте с',
+      statsTitle: 'Статистика',
+      sportsTitle: 'Виды спорта',
+      noSports: 'Виды спорта не указаны',
+      noRatings: 'Оценок пока нет',
+    },
     venues: {
       title: 'Мои площадки',
       subtitle: 'Личные залы: видны только вам и доступны при создании игры',

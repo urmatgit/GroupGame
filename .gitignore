@@ -69,3 +69,6 @@ src/GroupGame.Api/wwwroot/uploads/
 /.local/npm-cache
 /.local/pgdata
 /.local/tools
+
+# Local secrets, runtime outputs and helper scripts
+.local/

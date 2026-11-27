@@ -547,6 +547,10 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 
 ### Карточка игры
 ![Карточка игры](docs/screenshots/16-game-detail.png)
+### Публичный профиль организатора
+
+![Профиль организатора в режиме просмотра](docs/screenshots/64-web-public-organizer-profile.png)
+
 ### Регистрация игрока (веб)
 
 ![Страница регистрации](docs/screenshots/63-web-registration.png)

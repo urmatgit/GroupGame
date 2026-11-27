@@ -262,6 +262,19 @@ export interface MyParticipationDto {
   queuePosition?: number | null;
 }
 
+export interface PublicUserProfileDto {
+  id: string;
+  displayName: string;
+  photoUrl: string | null;
+  cityId: string | null;
+  cityName: string | null;
+  createdAt: string;
+  sports: MySportDto[];
+  rating: number | null;
+  ratingCount: number;
+  attendance: AttendanceSummaryDto;
+}
+
 export interface MySportDto {
   sportId: string;
   sportCode: string;

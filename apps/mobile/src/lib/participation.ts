@@ -279,10 +279,18 @@ export function getPrimaryAction(
   userId: string | null | undefined,
   now: Date = new Date(),
 ): PrimaryAction {
+  const participation = normalizeParticipationStatus(game.myParticipation?.status);
   if (isOrganizer(game, userId)) {
+    // Организатор может сам участвовать: пока он не записан и набор открыт — предлагаем запись,
+    // после записи основная кнопка остаётся «Управление игрой».
+    if (participation !== 'Main' && participation !== 'Waitlist') {
+      const join = getJoinAvailability(game, now);
+      if (join.allowed) {
+        return { kind: join.mode === 'waitlist' ? 'waitlist' : 'join', label: join.label, disabled: false };
+      }
+    }
     return { kind: 'manage', label: strings.game.manage, disabled: false };
   }
-  const participation = normalizeParticipationStatus(game.myParticipation?.status);
   if (participation === 'Main' || participation === 'Waitlist') {
     const leave = getLeaveAvailability(game, now);
     return {
