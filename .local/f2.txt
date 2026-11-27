@@ -1,0 +1,87 @@
+﻿### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.AdminGames_ListDetailAndModeratorCancellation
+   Assert.Contains() Failure: Filter not matched in collection
+   Collection: []
+### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.Settings_GetAndValidatedPut
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "boolean"
+   Actual: "Integer"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.ModerationActions_ListAppliedSanctions
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "warning"
+   Actual: "Warning"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.AdminSubscriptions_ListContainsDemoPremium
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "active"
+   Actual: "Active"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Auth.UserProfileTests.UploadPhoto_RejectsFilesAboveFiveMegabytes
+   Expected 400 BadRequest, got 401 Unauthorized. Body: {"type":"https://httpstatuses.io/401","title":"UNAUTHORIZED","status":401,"detail":"\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F.","traceId":"0HNQAR7IVQ06L"}
+### GroupGame.IntegrationTests.Auth.SubscriptionsTests.Webhook_CancellationEvent_DisablesAutoRenew
+   Assert.False() Failure
+   Expected: False
+   Actual: True
+### GroupGame.IntegrationTests.Complaints.ComplaintsEndpointsTests.ResolveWithWarning_CreatesModerationAction_NotifiesAndAudits
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "resolved"
+   Actual: "Resolved"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Complaints.ComplaintsEndpointsTests.CreateComplaint_OnUser_AppearsInMyReports
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "new"
+   Actual: "New"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Complaints.ComplaintsEndpointsTests.AdminQueue_And_Detail_ProvideContext
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "fraud"
+   Actual: "Fraud"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Games.GamesCatalogTests.Catalog_SortsByStartTime_AndSupportsGeoRadius
+   Expected one of [OK], got 400 BadRequest. Body: {"type":"https://httpstatuses.io/400","title":"VALIDATION_ERROR","status":400,"detail":"Failed to bind parameter \u0022Nullable\u003CGameSortField\u003E Sort\u0022 from \u0022startAt\u0022.","traceId":"0HNQAR7IVQ0D6"}
+### GroupGame.IntegrationTests.Games.GamesCatalogTests.Catalog_FiltersByDateAndLocalTimeWindow
+   Microsoft.EntityFrameworkCore.DbUpdateException : An error occurred while saving the entity changes. See the inner exception for details.
+   ---- System.ArgumentException : Cannot write DateTimeOffset with Offset=03:00:00 to PostgreSQL type 'timestamp with time zone', only offset 0 (UTC) is supported. (Parameter 'value')
+### GroupGame.IntegrationTests.Games.GameJobsTests.RatingsWindow_MakesRatingsVisibleAndNotifiesParticipantsOnce
+   Assert.Equal() Failure: Values differ
+   Expected: 1
+   Actual: 2
+### GroupGame.IntegrationTests.Games.GameJobsTests.RatingsWindow_NotOpenedBeforeConfiguredWindow
+   Assert.Equal() Failure: Values differ
+   Expected: 0
+   Actual: 1
+### GroupGame.IntegrationTests.Games.GameJobsTests.Reminders_Send3hNoticeWhenGameIsClose
+   Assert.Equal() Failure: Values differ
+   Expected: 1
+   Actual: 2
+### GroupGame.IntegrationTests.Games.AttendanceRatingsTests.Attendance_MarksMainParticipants_Idempotently
+   Expected 422 UnprocessableEntity, got 400 BadRequest. Body: {"type":"https://httpstatuses.io/400","title":"VALIDATION_ERROR","status":400,"detail":"\u041E\u0442\u043C\u0435\u0447\u0430\u0442\u044C \u043C\u043E\u0436\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u0443\u0447\u0430\u0441\u0442\u043D\u0438\u043A\u043E\u0432 \u043E\u0441\u043D\u043E\u0432\u043D\u043E\u0433\u043E \u0441\u043F\u0438\u0441\u043A\u0430 \u044D\u0442\u043E\u0439 \u0438\u0433\u0440\u044B.","traceId":"0HNQAR7IVQ0DO"}
+### GroupGame.IntegrationTests.Games.AttendanceRatingsTests.Ratings_AreHiddenUntilWindow_ThenVisibleWithNotification
+   Assert.Equal() Failure: Values differ
+   Expected: 0
+   Actual: 1
+### GroupGame.IntegrationTests.Notifications.NotificationsEndpointsTests.InboxAndUnreadCount_ReflectCreatedNotifications
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "joinConfirmed"
+   Actual: "JoinConfirmed"
+   ↑ (pos 0)
+### GroupGame.IntegrationTests.Notifications.NotificationsEndpointsTests.AdminJournal_AndBroadcast_AreRoleProtected
+   Assert.Contains() Failure: Filter not matched in collection
+   Collection: [{"id":"206c2fbf-a46f-439d-bc7a-3286b2c043c0","userId":"f99d1250-0398-435f-a287-30762f5f6e55","userDisplayName":"Ольга Смирнова","userEmail":"player2@groupgame.local","type":"SubscriptionChanged","title":"Подписка","message":"Тариф обновлён.","isRead":false,"createdAt":"2026-11-25T09:56:50.554892+00:00","pushAttempts":0,"pushNextAttemptAt":"2026-11-25T09:56:50.554892+00:00"}]
+### GroupGame.IntegrationTests.Smoke.TemplateIdempotencySmokeTests.GenerateTemplate_Twice_CreatesInstancesOnlyOnce
+   Первая генерация должна создать экземпляры, ответ: {"templateId":"ccc43df9-66c3-4c49-bdc3-efd23274caf0","created":0,"skipped":0,"gameIds":[]}
+### GroupGame.IntegrationTests.Smoke.ParticipationSmokeTests.ConcurrentJoin_ForTheLastPlace_ExactlyOneMain
+   Expected one of [Created], got 400 BadRequest. Body: {"type":"https://httpstatuses.io/400","title":"VALIDATION_ERROR","status":400,"detail":"\u041A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E \u0438\u0433\u0440\u043E\u043A\u043E\u0432 \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0442 2 \u0434\u043E 100.","traceId":"0HNQAR7IVQ0F2"}
+### GroupGame.IntegrationTests.Smoke.ParticipationSmokeTests.LeaveMain_PromotesExactlyOneFromWaitlist
+   Expected one of [Created], got 400 BadRequest. Body: {"type":"https://httpstatuses.io/400","title":"VALIDATION_ERROR","status":400,"detail":"\u041A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E \u0438\u0433\u0440\u043E\u043A\u043E\u0432 \u0434\u043E\u043B\u0436\u043D\u043E \u0431\u044B\u0442\u044C \u043E\u0442 2 \u0434\u043E 100.","traceId":"0HNQAR7IVQ0FI"}
+### GroupGame.IntegrationTests.Smoke.CatalogSmokeTests.Catalog_SortByStartAt_IsAscending
+   Expected one of [OK], got 400 BadRequest. Body: {"type":"https://httpstatuses.io/400","title":"VALIDATION_ERROR","status":400,"detail":"Failed to bind parameter \u0022Nullable\u003CGameSortField\u003E Sort\u0022 from \u0022startAt\u0022.","traceId":"0HNQAR7IVQ0GM"}
+### GroupGame.IntegrationTests.ArchitectureTests.EveryRestEndpoint_IsUnderApiPrefix
+   Все REST-endpoint'ы должны быть под /api: /

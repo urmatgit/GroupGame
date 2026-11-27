@@ -1,0 +1,110 @@
+﻿### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.AdminGames_ListDetailAndModeratorCancellation
+   Сообщение об ошибке:
+   Assert.Contains() Failure: Filter not matched in collection
+   Collection: []
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.AdminGames_ListDetailAndModeratorCancellation() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Admin\AdminOpsEndpointsTests.cs:line 90
+   --- End of stack trace from previous location ---
+   FROM "SystemSettings" AS s
+### GroupGame.IntegrationTests.Admin.AdminOpsEndpointsTests.Settings_GetAndValidatedPut
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "boolean"
+   Actual:   "integer"
+   ↑ (pos 0)
+   Трассировка стека:
+### GroupGame.IntegrationTests.Auth.UserProfileTests.UploadPhoto_RejectsFilesAboveFiveMegabytes
+   Сообщение об ошибке:
+   Expected 400 BadRequest, got 401 Unauthorized. Body: {"type":"https://httpstatuses.io/401","title":"UNAUTHORIZED","status":401,"detail":"\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F.","traceId":"0HNQAR3Q617T5"}
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Harness.ApiTestBase.AssertProblemAsync(HttpResponseMessage response, HttpStatusCode expectedStatus, String[] allowedErrorCodes) in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Harness\ApiTestBase.cs:line 115
+   at GroupGame.IntegrationTests.Auth.UserProfileTests.UploadPhoto_RejectsFilesAboveFiveMegabytes() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\UserProfileTests.cs:line 170
+   --- End of stack trace from previous location ---
+### GroupGame.IntegrationTests.Auth.SubscriptionsTests.GetMySubscription_PremiumPlayer_ReportsPlanAndEntitlementStates
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "Active"
+   Actual:   "active"
+   ↑ (pos 0)
+   Трассировка стека:
+### GroupGame.IntegrationTests.Auth.SubscriptionsTests.Checkout_ActivatesPlanForFreeUser
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "Active"
+   Actual:   "active"
+   ↑ (pos 0)
+   Трассировка стека:
+### GroupGame.IntegrationTests.Auth.SubscriptionsTests.GetPlans_ReturnsActivePlansWithEntitlements
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "Month"
+   Actual:   "month"
+   ↑ (pos 0)
+   Трассировка стека:
+### GroupGame.IntegrationTests.Auth.SubscriptionsTests.Webhook_CancellationEvent_DisablesAutoRenew
+   Сообщение об ошибке:
+   Assert.False() Failure
+   Expected: False
+   Actual:   True
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Auth.SubscriptionsTests.Webhook_CancellationEvent_DisablesAutoRenew() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\SubscriptionsTests.cs:line 242
+   --- End of stack trace from previous location ---
+### GroupGame.IntegrationTests.Auth.AuthFlowTests.Register_CreatesActiveUserWithTokensAndDefaultRole
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   ↓ (pos 0)
+   Expected: "Active"
+   Actual:   "active"
+   ↑ (pos 0)
+   Трассировка стека:
+### GroupGame.IntegrationTests.Auth.AuthFlowTests.Refresh_RotatesToken_AndRejectsReplay
+   Сообщение об ошибке:
+   Expected one of [OK], got 500 InternalServerError. Body: {"type":"https://httpstatuses.io/500","title":"INTERNAL","status":500,"detail":"\u0412\u043D\u0443\u0442\u0440\u0435\u043D\u043D\u044F\u044F \u043E\u0448\u0438\u0431\u043A\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430.","traceId":"0HNQAR3Q617U3"}
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Harness.ApiTestBase.AssertSuccessAsync(HttpResponseMessage response, HttpStatusCode[] expected) in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Harness\ApiTestBase.cs:line 104
+   at GroupGame.IntegrationTests.Auth.AuthFlowTests.Refresh_RotatesToken_AndRejectsReplay() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\AuthFlowTests.cs:line 155
+   --- End of stack trace from previous location ---
+   FROM "Users" AS u)
+### GroupGame.IntegrationTests.Auth.AdminUsersTests.ChangeStatus_RestoresUser
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   Expected: "Active"
+   Actual:   null
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Auth.AdminUsersTests.ChangeStatus_RestoresUser() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\AdminUsersTests.cs:line 146
+   --- End of stack trace from previous location ---
+### GroupGame.IntegrationTests.Auth.AdminUsersTests.ChangeStatus_BlocksUserRevokesSessionsAndWritesAudit
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   Expected: "Blocked"
+   Actual:   null
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Auth.AdminUsersTests.ChangeStatus_BlocksUserRevokesSessionsAndWritesAudit() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\AdminUsersTests.cs:line 119
+   --- End of stack trace from previous location ---
+### GroupGame.IntegrationTests.Auth.AdminUsersTests.Details_ReturnsCardWithSubscriptionAndStats
+   Сообщение об ошибке:
+   Assert.Equal() Failure: Strings differ
+   Expected: "Active"
+   Actual:   null
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Auth.AdminUsersTests.Details_ReturnsCardWithSubscriptionAndStats() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Auth\AdminUsersTests.cs:line 88
+   --- End of stack trace from previous location ---
+### GroupGame.IntegrationTests.Catalog.CatalogEndpointsTests.Cities_SearchFilterIsServerSide
+   Сообщение об ошибке:
+   Assert.Single() Failure: The collection was empty
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Catalog.CatalogEndpointsTests.Cities_SearchFilterIsServerSide() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Catalog\CatalogEndpointsTests.cs:line 60
+   --- End of stack trace from previous location ---
+   FROM "Users" AS u)
+   FROM "SystemSettings" AS s
+### GroupGame.IntegrationTests.Catalog.CatalogEndpointsTests.Venues_FilterByCityAndSearch
+   Сообщение об ошибке:
+   Assert.Contains() Failure: Filter not matched in collection
+   Collection: []
+   Трассировка стека:
+   at GroupGame.IntegrationTests.Catalog.CatalogEndpointsTests.Venues_FilterByCityAndSearch() in C:\Git\My\GroupGame\tests\GroupGame.IntegrationTests\Catalog\CatalogEndpointsTests.cs:line 90
+   --- End of stack trace from previous location ---
