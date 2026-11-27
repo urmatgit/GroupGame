@@ -536,6 +536,10 @@ scripts/                    build.ps1, test.ps1, db.ps1, run-api.ps1, smoke.ps1,
 ### Пользователи
 ![Пользователи](docs/screenshots/02-users.png)
 
+### Пользователи — подписка
+
+![Подписка в таблице пользователей](docs/screenshots/54-web-users-subscription.png)
+
 ### Игры
 ![Игры](docs/screenshots/03-games.png)
 

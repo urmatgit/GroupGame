@@ -153,6 +153,17 @@ const fixtures: Record<string, unknown> = {
         roles: ['User'],
         emailConfirmed: true,
         createdAt: '2026-11-25T10:00:00+00:00',
+        planCode: 'premium',
+        subscription: {
+          id: 'sub1',
+          planCode: 'premium',
+          planName: 'Premium',
+          status: 'Active',
+          currentPeriodStart: '2026-11-15T10:00:00+00:00',
+          currentPeriodEnd: '2026-12-15T10:00:00+00:00',
+          autoRenew: true,
+          provider: 'Manual',
+        },
       },
     ],
     page: 1,
@@ -298,6 +309,9 @@ describe('admin DTO normalization', () => {
     expect(user.accountStatus).toBe('Active');
     expect(user.roles).toEqual(['User']);
     expect(user.preferredLanguage).toBe('ru');
+    expect(user.subscription?.planName).toBe('Premium');
+    expect(user.subscription?.status).toBe('Active');
+    expect(user.subscription?.currentPeriodEnd).toBe('2026-12-15T10:00:00+00:00');
   });
 
   it('admin notification journal exposes user name', async () => {

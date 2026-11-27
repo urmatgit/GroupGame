@@ -380,6 +380,8 @@ export const ru = {
       columnGames: 'Игр',
       columnAttendance: 'Посещаемость',
       columnCreated: 'Регистрация',
+      columnSubscription: 'Подписка',
+      columnSubscriptionUntil: 'Действует до',
       openCard: 'Открыть карточку',
       detailTitle: 'Карточка пользователя',
       detailSubtitle: 'Профиль, роли, сессии и активность',

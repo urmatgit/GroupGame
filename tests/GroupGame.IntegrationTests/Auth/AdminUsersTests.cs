@@ -40,6 +40,27 @@ public sealed class AdminUsersTests : ApiTestBase
     }
 
     [Fact]
+    public async Task List_IncludesActiveSubscriptionPlanAndTerm()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+        using var client = CreateApiClient(moderator.AccessToken);
+
+        using var response = await client.GetAsync("/api/admin/users?search=player1&page=1&pageSize=20");
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var page = await TestJson.ReadRootAsync(response);
+
+        var player = page.Element("items").EnumerateArray()
+            .Single(item => item.Text("email") == TestDataSeeder.PlayerEmail);
+        Assert.Equal(TestDataSeeder.PremiumPlanCode, player.Text("planCode"));
+
+        var subscription = player.GetProperty("subscription");
+        Assert.Equal("Premium", subscription.Text("planName"));
+        Assert.Equal("Active", subscription.Text("status"));
+        Assert.False(string.IsNullOrWhiteSpace(subscription.Text("currentPeriodEnd")));
+        Assert.False(string.IsNullOrWhiteSpace(subscription.Text("currentPeriodStart")));
+    }
+
+    [Fact]
     public async Task List_AsRegularUser_ReturnsForbidden()
     {
         var player = await IssueSessionAsync(TestDataSeeder.PlayerEmail);

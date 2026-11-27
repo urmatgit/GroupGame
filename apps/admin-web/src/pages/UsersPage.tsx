@@ -117,6 +117,31 @@ export function UsersPage() {
       ),
     },
     {
+      key: 'subscription',
+      header: ru.pages.users.columnSubscription,
+      sortValue: (user) => user.subscription?.planName ?? '',
+      render: (user) =>
+        user.subscription ? (
+          <div className="stack" style={{ gap: 2 }}>
+            <span>{user.subscription.planName}</span>
+            <span className="text-xs muted">
+              {ru.statuses.subscription[user.subscription.status]}
+            </span>
+          </div>
+        ) : (
+          <span className="muted">{ru.pages.users.noSubscription}</span>
+        ),
+    },
+    {
+      key: 'subscriptionUntil',
+      header: ru.pages.users.columnSubscriptionUntil,
+      sortValue: (user) => user.subscription?.currentPeriodEnd ?? '',
+      render: (user) =>
+        user.subscription?.currentPeriodEnd
+          ? formatDate(user.subscription.currentPeriodEnd)
+          : '—',
+    },
+    {
       key: 'city',
       header: ru.pages.users.columnCity,
       sortValue: (user) => user.cityName,

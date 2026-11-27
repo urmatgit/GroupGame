@@ -244,7 +244,7 @@ ParticipantJoined|ParticipantLeft`.
 | Метод | Путь | Описание |
 |---|---|---|
 | GET | `/api/admin/dashboard` | сводка: пользователи, игры, жалобы, подписки, тренды за 30 дней |
-| GET | `/api/admin/users` | `?search=&role=&status=&page=&pageSize=` |
+| GET | `/api/admin/users` | `?search=&role=&status=&page=&pageSize=`; в элементе списка есть `planCode` и `subscription` (тариф, статус, срок `currentPeriodEnd`) |
 | GET | `/api/admin/users/{id}` | карточка пользователя: роли, сессии, подписка, игры, жалобы |
 | PUT | `/api/admin/users/{id}/status` | `{status:Active|Suspended|Blocked, reason}` |
 | PUT | `/api/admin/users/{id}/roles` | `{roles:["User","Moderator"]}` (только Administrator) |

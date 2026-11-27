@@ -307,6 +307,8 @@ export const ky: Record<string, string> = {
   'pages.users.columnGames': 'Оюндар',
   'pages.users.columnAttendance': 'Катышуу',
   'pages.users.columnCreated': 'Каттоо',
+  'pages.users.columnSubscription': 'Жазылуу',
+  'pages.users.columnSubscriptionUntil': 'Мөөнөтү',
   'pages.users.openCard': 'Карточканы ачуу',
   'pages.users.detailTitle': 'Колдонуучунун карточкасы',
   'pages.users.detailSubtitle': 'Профиль, ролдор, сессиялар жана активдүүлүк',

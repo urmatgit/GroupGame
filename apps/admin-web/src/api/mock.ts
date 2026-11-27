@@ -170,13 +170,21 @@ function makeUser(
   };
 }
 
+const inDays = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
 const users: UserDto[] = [
-  makeUser(1, 'admin@groupgame.local', 'Алексей', 'Админов', ['User', 'Administrator'], 'Active', 'Москва'),
+  makeUser(1, 'admin@groupgame.local', 'Алексей', 'Админов', ['User', 'Administrator'], 'Active', 'Москва', {
+    subscription: { planCode: 'premium', planName: 'Premium', status: 'Active', currentPeriodEnd: inDays(20) },
+  }),
   makeUser(2, 'moderator@groupgame.local', 'Мария', 'Модераторова', ['User', 'Moderator'], 'Active', 'Санкт-Петербург'),
-  makeUser(3, 'player1@groupgame.local', 'Иван', 'Петров', ['User'], 'Active', 'Москва', { attendanceRate: 0.95 }),
+  makeUser(3, 'player1@groupgame.local', 'Иван', 'Петров', ['User'], 'Active', 'Москва', {
+    attendanceRate: 0.95,
+    subscription: { planCode: 'premium', planName: 'Premium', status: 'Active', currentPeriodEnd: inDays(14) },
+  }),
   makeUser(4, 'player2@groupgame.local', 'Анна', 'Смирнова', ['User'], 'Active', 'Санкт-Петербург', {
     attendanceRate: 0.72,
     noShowCount: 2,
+    subscription: { planCode: 'premium', planName: 'Premium', status: 'Suspended', currentPeriodEnd: inDays(7) },
   }),
   makeUser(5, 'player3@groupgame.local', 'Дмитрий', 'Козлов', ['User'], 'Suspended', 'Москва', { noShowCount: 4 }),
   makeUser(6, 'player4@groupgame.local', 'Елена', 'Волкова', ['User'], 'Active', 'Москва'),

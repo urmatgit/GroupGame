@@ -25,6 +25,13 @@ export interface ProblemDetails {
 export type Role = 'User' | 'Moderator' | 'Administrator';
 export type AccountStatus = 'Active' | 'Suspended' | 'Blocked';
 
+export interface UserSubscriptionSummary {
+  planCode: string;
+  planName: string;
+  status: SubscriptionStatus;
+  currentPeriodEnd: string;
+}
+
 export interface UserDto {
   id: string;
   email: string;
@@ -41,6 +48,8 @@ export interface UserDto {
   attendanceRate: number;
   noShowCount: number;
   gamesPlayed: number;
+  /** Активная/приостановленная подписка (для таблицы пользователей в админке). */
+  subscription?: UserSubscriptionSummary | null;
 }
 
 export interface AuthResponse {

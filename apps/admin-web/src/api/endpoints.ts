@@ -547,6 +547,22 @@ function normalizeTemplatesPage(data: unknown): PagedResult<GameTemplateDto> {
 
 function normalizeAdminUser(raw: unknown): UserDto {
   const item = asRecord(raw);
+  const rawSubscription = item.subscription ? asRecord(item.subscription) : null;
+  const subscription = rawSubscription
+    ? {
+        planCode: toText(rawSubscription.planCode),
+        planName: toText(rawSubscription.planName) || toText(rawSubscription.planCode),
+        status: toText(rawSubscription.status) as SubscriptionStatus,
+        currentPeriodEnd: toText(rawSubscription.currentPeriodEnd),
+      }
+    : toNullableText(item.planCode)
+      ? {
+          planCode: toText(item.planCode),
+          planName: toText(item.planName) || toText(item.planCode),
+          status: 'Active' as const,
+          currentPeriodEnd: '',
+        }
+      : null;
   return {
     id: toText(item.id),
     email: toText(item.email),
@@ -563,6 +579,7 @@ function normalizeAdminUser(raw: unknown): UserDto {
     attendanceRate: toNumber(item.attendanceRate),
     noShowCount: toNumber(item.noShowCount),
     gamesPlayed: toNumber(item.gamesPlayed),
+    subscription,
   } as UserDto;
 }
 

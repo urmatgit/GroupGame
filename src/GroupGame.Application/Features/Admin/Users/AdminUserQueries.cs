@@ -84,26 +84,54 @@ public sealed class GetAdminUsersQueryHandler :
             .Select(link => new { link.UserId, Name = link.Role.Name })
             .ToListAsync(cancellationToken);
 
-        var plans = await _db.Subscriptions.AsNoTracking()
+        // Тариф и срок подписки для колонок «Подписка» / «Действует до».
+        var subscriptionRows = await _db.Subscriptions.AsNoTracking()
             .Where(subscription => ids.Contains(subscription.UserId)
-                                   && subscription.Status == SubscriptionStatus.Active
-                                   && subscription.CurrentPeriodEnd > now)
-            .Select(subscription => new { subscription.UserId, subscription.Plan.Code })
+                                   && (subscription.Status == SubscriptionStatus.Active
+                                       || subscription.Status == SubscriptionStatus.Suspended))
+            .Select(subscription => new
+            {
+                subscription.UserId,
+                subscription.Id,
+                PlanCode = subscription.Plan.Code,
+                PlanName = subscription.Plan.Name,
+                subscription.Status,
+                subscription.CurrentPeriodStart,
+                subscription.CurrentPeriodEnd,
+                subscription.AutoRenew,
+                subscription.Provider
+            })
             .ToListAsync(cancellationToken);
 
-        var items = rows.Select(row => new AdminUserListItemDto(
-                row.Id,
-                row.Email,
-                row.FirstName,
-                row.LastName,
-                AdminUserReader.BuildDisplayName(row.FirstName, row.LastName),
-                row.Status,
-                roles.Where(link => link.UserId == row.Id).Select(link => link.Name).OrderBy(name => name)
-                    .ToList(),
-                row.EmailConfirmedAt is not null,
-                row.CreatedAt,
-                row.LastLoginAt,
-                plans.FirstOrDefault(plan => plan.UserId == row.Id)?.Code))
+        var items = rows.Select(row =>
+            {
+                var selected = subscriptionRows
+                    .Where(subscription => subscription.UserId == row.Id)
+                    .OrderByDescending(subscription => subscription.Status == SubscriptionStatus.Active
+                                                       && subscription.CurrentPeriodEnd > now)
+                    .ThenByDescending(subscription => subscription.CurrentPeriodEnd)
+                    .FirstOrDefault();
+                var subscription = selected is null
+                    ? null
+                    : new AdminSubscriptionInfoDto(selected.Id, selected.PlanCode, selected.PlanName,
+                        selected.Status, selected.CurrentPeriodStart, selected.CurrentPeriodEnd,
+                        selected.AutoRenew, selected.Provider);
+
+                return new AdminUserListItemDto(
+                    row.Id,
+                    row.Email,
+                    row.FirstName,
+                    row.LastName,
+                    AdminUserReader.BuildDisplayName(row.FirstName, row.LastName),
+                    row.Status,
+                    roles.Where(link => link.UserId == row.Id).Select(link => link.Name).OrderBy(name => name)
+                        .ToList(),
+                    row.EmailConfirmedAt is not null,
+                    row.CreatedAt,
+                    row.LastLoginAt,
+                    subscription?.PlanCode,
+                    subscription);
+            })
             .ToList();
 
         return PagedResult<AdminUserListItemDto>.Create(items, total, query.Paging);

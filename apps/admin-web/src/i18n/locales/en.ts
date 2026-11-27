@@ -307,6 +307,8 @@ export const en: Record<string, string> = {
   'pages.users.columnGames': 'Games',
   'pages.users.columnAttendance': 'Attendance',
   'pages.users.columnCreated': 'Registered',
+  'pages.users.columnSubscription': 'Subscription',
+  'pages.users.columnSubscriptionUntil': 'Valid until',
   'pages.users.openCard': 'Open profile',
   'pages.users.detailTitle': 'User profile',
   'pages.users.detailSubtitle': 'Profile, roles, sessions and activity',
