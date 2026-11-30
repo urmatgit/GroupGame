@@ -61,7 +61,7 @@ apt-get -y upgrade
 apt-get install -y \
   curl wget git rsync unzip ca-certificates openssl \
   nginx postgresql postgresql-contrib \
-  certbot python3-certbot-nginx \
+  certbot python3-certbot-nginx jq \
   ufw fail2ban
 
 timedatectl set-timezone UTC
@@ -351,32 +351,116 @@ chmod 600 /etc/groupgame/github-release-token
 
 ## 9. Скачивание и деплой через консоль Aeza
 
-На VPS в консоли Aeza:
+### 9.1. Если репозиторий приватный — не используйте direct download URL
 
-```bash
-# пример для приватного GitHub Release
-TOKEN=$(cat /etc/groupgame/github-release-token)
-BASE=https://github.com/urmatgit/GroupGame/releases/download/v2026.11.30
-VERSION=2026.11.30
+Для приватного репозитория ссылка вида
 
-curl -fL -H "Authorization: Bearer $TOKEN" \
-  -o /tmp/groupgame-prod-$VERSION.zip \
-  "$BASE/groupgame-prod-$VERSION.zip"
-
-curl -fL -H "Authorization: Bearer $TOKEN" \
-  -o /tmp/groupgame-prod-$VERSION.zip.sha256 \
-  "$BASE/groupgame-prod-$VERSION.zip.sha256"
-
-cd /tmp
-sha256sum -c groupgame-prod-$VERSION.zip.sha256
-
-rm -rf /tmp/groupgame-prod-release
-unzip -q groupgame-prod-$VERSION.zip -d /tmp/groupgame-prod-release
+```text
+https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>.zip
 ```
 
-Для публичного репозитория уберите `-H "Authorization: Bearer $TOKEN"`.
+без авторизации (или с неверным токеном) отдаёт **404**, а не 401. Это главная причина
+ошибки «не получается скачать, 404».
 
-### Первичная установка
+Используйте готовый скрипт, который скачивает asset через GitHub API:
+
+```bash
+# скрипт лежит в клоне репозитория на VPS:
+# /opt/groupgame/src/deploy/scripts/fetch-release.sh
+sudo bash /opt/groupgame/src/deploy/scripts/fetch-release.sh \
+  prod v2026.11.30 2026.11.30 /tmp/groupgame-prod-release-files
+```
+
+Для Test:
+
+```bash
+sudo bash /opt/groupgame/src/deploy/scripts/fetch-release.sh \
+  test v2026.11.30 2026.11.30 /tmp/groupgame-test-release-files
+```
+
+Скрипт:
+
+- проверяет наличие токена в `/etc/groupgame/github-release-token` (или в `GITHUB_TOKEN_FILE`);
+- для private repo скачивает asset через `https://api.github.com/repos/.../releases/assets/<id>`
+  с `Accept: application/octet-stream` — без проблем с redirect на objects.githubusercontent.com;
+- проверяет, что в релизе есть **ровно** `groupgame-<env>-<version>.zip` и `.sha256`;
+- проверяет SHA256.
+
+После скачивания:
+
+```bash
+rm -rf /tmp/groupgame-prod-release
+unzip -q /tmp/groupgame-prod-release-files/groupgame-prod-2026.11.30.zip \
+  -d /tmp/groupgame-prod-release
+```
+
+Требуется `jq` (`apt-get install -y jq`).
+
+### 9.2. Если нужен ручной способ (публичный repo / отладка)
+
+```bash
+TOKEN=$(cat /etc/groupgame/github-release-token 2>/dev/null || true)
+REPO=urmatgit/GroupGame
+TAG=v2026.11.30
+VERSION=2026.11.30
+
+# 1) проверить доступ к репозиторию
+curl -sS -o /dev/null -w 'repo HTTP %{http_code}\n' \
+  -H "Authorization: Bearer $TOKEN" \
+  "https://api.github.com/repos/$REPO"
+
+# 2) посмотреть релизы и asset-файлы
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "https://api.github.com/repos/$REPO/releases" \
+  | jq -r '.[] | [.tag_name, .draft, (.assets | map(.name) | join(", "))] | @tsv'
+
+# 3) узнать id asset и скачать через API (private-friendly)
+ASSET_ID=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+  "https://api.github.com/repos/$REPO/releases/tags/$TAG" \
+  | jq -r --arg n "groupgame-prod-$VERSION.zip" '.assets[] | select(.name==$n) | .id')
+
+curl -fL -H "Authorization: Bearer $TOKEN" \
+  -H 'Accept: application/octet-stream' \
+  -o "/tmp/groupgame-prod-$VERSION.zip" \
+  "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID"
+```
+
+### 9.3. Почему ещё бывает 404
+
+| Причина | Как проверить/исправить |
+|---|---|
+| Релиз не создан | GitHub → Releases → Draft a new release; должен быть **Published**, не Draft |
+| Тег отличается | В ссылке `.../download/v2026.11.30/...`, а релиз создан с тегом `2026.11.30`; смотрите `git tag`/Releases |
+| Не то имя asset | В релиз загружен `groupgame-prod.zip`, а запрашивается `groupgame-prod-2026.11.30.zip` |
+| Репозиторий приватный, токена нет | `curl` без токена к private asset даёт 404; создайте read-only token (`Contents: Read`) |
+| Токен без прав | Classic PAT: scope `repo`; fine-grained: `Contents: Read` на репозиторий |
+| Релиз в Draft | Draft assets не отдаются по download URL; нажмите Publish |
+| GitHub Release не создан после package | `artifacts\releases\groupgame-prod-2026.11.30.zip` есть локально, но не загружен |
+
+Быстрая диагностика для **приватного** репозитория:
+
+```bash
+TOKEN=$(cat /etc/groupgame/github-release-token)
+curl -sS -o /dev/null -w 'repo=%{http_code}\n' \
+  -H "Authorization: Bearer $TOKEN" \
+  https://api.github.com/repos/urmatgit/GroupGame
+
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  https://api.github.com/repos/urmatgit/GroupGame/releases \
+  | jq -r '.[] | [.tag_name, .draft, (.assets | map(.name) | join(", "))] | @tsv'
+```
+
+- `repo=404` → токен неверный/просрочен/без доступа к репозиторию (для private GitHub скрывает
+  существование репозитория).
+- `repo=200`, но релиза нет в списке → создайте/опубликуйте Release.
+- Релиз есть, но asset-имя другое → переименуйте asset при загрузке или используйте фактическое имя.
+- Релиз — `draft: true` → опубликуйте.
+
+### 9.4. Первичная установка и обновление
+
+
+
+#### Первичная установка
 
 Production:
 
@@ -410,7 +494,7 @@ systemctl status groupgame-test-api --no-pager
 curl -k https://127.0.0.1:5444/health/ready
 ```
 
-### Обновление
+#### Обновление
 
 ```bash
 # скачать новый релиз по HTTPS (как выше), проверить SHA256, распаковать
