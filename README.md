@@ -206,7 +206,7 @@ npx tsc --noEmit        # проверка типов
 для эмулятора Android используйте `https://10.0.2.2:5443`; для физического устройства — LAN-адрес с доверенным сертификатом или reverse-proxy).
 ### 5. Публикация в Production
 
-Пошаговая инструкция — [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Кратко:
+Пошаговая инструкция — [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Для двух контуров Test + Production на одном VPS Ubuntu 26.04 (Aeza, в том числе первый вход без SSH на 22 порт) — [`docs/DEPLOYMENT_TEST_PROD_AEZA.md`](docs/DEPLOYMENT_TEST_PROD_AEZA.md). Кратко:
 
 ```powershell
 # backend сразу под Linux (linux-x64 self-contained) + web (Production-режим)
@@ -410,6 +410,7 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 | [`Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md`](Docs_source/Group_Game_Единое_ТЗ_для_ИИ_v4.md) | актуальное единое ТЗ v4.0: требования, режимы запуска, реестр замечаний и дополнений |
 | [`docs/LOAD_TESTING.md`](docs/LOAD_TESTING.md) | нагрузочная имитация ≈1000 пользователей: запуск, отчёт, ограничения |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | публикация в Production: backend, web, БД, Android AAB, Google Play, откат |
+| [`docs/DEPLOYMENT_TEST_PROD_AEZA.md`](docs/DEPLOYMENT_TEST_PROD_AEZA.md) | Test + Production на одном VPS Ubuntu 26.04 (aeza.net): первый вход без SSH 22, nginx, две БД, systemd, TLS, миграции |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
 | [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
 | [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | ER-диаграмма PostgreSQL (Mermaid) |

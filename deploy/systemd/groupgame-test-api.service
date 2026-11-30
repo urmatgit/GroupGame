@@ -1,0 +1,22 @@
+[Unit]
+Description=Group Game API (Test)
+Documentation=https://github.com/urmatgit/GroupGame/blob/master/docs/DEPLOYMENT_TEST_PROD_AEZA.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=groupgame
+Group=groupgame
+WorkingDirectory=/opt/groupgame/test/api
+EnvironmentFile=/etc/groupgame/test-api.env
+ExecStart=/opt/groupgame/test/api/GroupGame.Api
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/groupgame/test/api/wwwroot /opt/groupgame/test/api/.local
