@@ -411,6 +411,7 @@ API: `/api/admin/subscriptions/*`, UI — раздел «Подписки» и �
 | [`docs/LOAD_TESTING.md`](docs/LOAD_TESTING.md) | нагрузочная имитация ≈1000 пользователей: запуск, отчёт, ограничения |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | публикация в Production: backend, web, БД, Android AAB, Google Play, откат |
 | [`docs/DEPLOYMENT_TEST_PROD_AEZA.md`](docs/DEPLOYMENT_TEST_PROD_AEZA.md) | Test + Production на одном VPS Ubuntu 26.04 (aeza.net): первый вход без SSH 22, nginx, две БД, systemd, TLS, миграции |
+| [`docs/DEPLOYMENT_NO_SSH_AEZA.md`](docs/DEPLOYMENT_NO_SSH_AEZA.md) | Развёртывание без SSH: консоль Aeza + HTTPS-релизы (GitHub Releases/S3), deploy-release.sh, Test и Production |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, диаграммы, ключевые сценарии, безопасность, эксплуатация |
 | [`docs/API.md`](docs/API.md) | каталог REST-эндпоинтов, форматы DTO и ошибок |
 | [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md) | ER-диаграмма PostgreSQL (Mermaid) |
