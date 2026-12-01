@@ -148,6 +148,9 @@ if [ -d "$API/wwwroot/uploads" ]; then
 fi
 rm -rf "$TEST"
 mkdir -p "$TEST"
+rm -rf "$TEST"
+mkdir -p "$TEST"
+
 # ZIP собран на Windows, поэтому внутри могут быть обратные слэши в путях
 # (web\\brand\\logo.png). Linux unzip на таких архивах ругается/выходит с ошибкой.
 # Распаковываем через Python и нормализуем пути к виду web/brand/logo.png.
