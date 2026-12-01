@@ -490,7 +490,16 @@ else {
 Write-Step "Собираю: $($gradleTasks -join ', ') (архитектура: $Arch) ..."
 Push-Location $android
 try {
-    & .\gradlew.bat @gradleTasks "-PreactNativeArchitectures=$Arch" --no-daemon *> $logPath
+    # native stderr от Gradle (deprecation notes) при ErrorActionPreference=Stop
+    # PowerShell 5.1 превращает в terminating error — ослабляем только на время вызова.
+    $savedEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & .\gradlew.bat @gradleTasks "-PreactNativeArchitectures=$Arch" --no-daemon *> $logPath
+    }
+    finally {
+        $ErrorActionPreference = $savedEap
+    }
     $exit = $LASTEXITCODE
     if ($exit -ne 0) {
         Write-Output "Gradle завершился с ошибкой (exit $exit). Последние строки лога:"
