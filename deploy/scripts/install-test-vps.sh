@@ -245,6 +245,26 @@ for name in ("appsettings.json", "appsettings.Test.json"):
         handle.write("\n")
 PY
 
+# В некоторых сборках web API URL вшит абсолютом (например, https://IP).
+# Для Test за тем же nginx это должно быть относительное /api.
+python3 - "$WEB" <<'PY'
+import glob
+import os
+import re
+import sys
+
+web_dir = sys.argv[1]
+pattern = re.compile(r"https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:/api)?")
+for path in glob.glob(os.path.join(web_dir, "assets", "*.js")):
+    with open(path, encoding="utf-8") as handle:
+        content = handle.read()
+    updated = pattern.sub("/api", content)
+    if updated != content:
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(updated)
+        print(f"patched API base in {path}")
+PY
+
 chown -R "$APP_USER:$APP_USER" "$API"
 chown -R "$APP_USER:www-data" "$WEB"
 # nginx (www-data) должен пройти через /opt/groupgame и /opt/groupgame/test
