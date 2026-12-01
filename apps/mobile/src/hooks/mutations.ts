@@ -105,6 +105,14 @@ export function useUpdateGame(gameId: string | undefined) {
   });
 }
 
+export function useUploadGamePhoto(gameId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (formData: FormData) => gamesApi.uploadPhoto(gameId ?? '', formData),
+    onSuccess: () => invalidateGame(queryClient, gameId),
+  });
+}
+
 export function useCancelGame(gameId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -209,6 +209,8 @@ export const ky: Record<string, any> = {
   'game.free': 'Акысыз',
   'game.description': 'Сүрөттөмө',
   'game.openPhoto': 'Сүрөттү толук экранда ачуу',
+  'game.addPhoto': 'Аянтчанын сүрөтүн кошуу',
+  'game.photoPermission': 'Галереяга жетүү жок. Түзмөктүн жөндөөлөрүндөн уруксат бериңиз.',
   'game.coverLabel': 'Обложка',
   'game.previousPhoto': 'Мурунку сүрөт',
   'game.nextPhoto': 'Кийинки сүрөт',

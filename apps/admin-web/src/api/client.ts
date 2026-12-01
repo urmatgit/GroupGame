@@ -139,28 +139,35 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 
 /**
  * Multipart-загрузка файла (фото площадки/профиля). Использует тот же access-token и разбор
- * ProblemDetails, что и JSON-запросы.
+ * ProblemDetails, что и JSON-запросы, и, как request(), обновляет сессию при 401.
  */
 export async function uploadFile<T>(path: string, file: File, field = 'file'): Promise<T> {
   const url = `${API_BASE}${path}`;
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'Accept-Language': getLocaleTag(),
-  };
-  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-  const form = new FormData();
-  form.append(field, file, file.name);
 
-  let response: Response;
-  try {
-    response = await fetch(url, { method: 'POST', headers, body: form, credentials: 'same-origin' });
-  } catch (error) {
-    throw new ApiError({
-      status: 0,
-      code: 'NETWORK_ERROR',
-      message: 'Нет связи с API. Проверьте, что backend запущен и адрес API доступен.',
-      cause: error,
-    });
+  const send = async (): Promise<Response> => {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Accept-Language': getLocaleTag(),
+    };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const form = new FormData();
+    form.append(field, file, file.name);
+    try {
+      return await fetch(url, { method: 'POST', headers, body: form, credentials: 'same-origin' });
+    } catch (error) {
+      throw new ApiError({
+        status: 0,
+        code: 'NETWORK_ERROR',
+        message: 'Нет связи с API. Проверьте, что backend запущен и адрес API доступен.',
+        cause: error,
+      });
+    }
+  };
+
+  let response = await send();
+  if (response.status === 401 && readRefreshToken()) {
+    await refreshSession();
+    response = await send();
   }
   if (!response.ok) throw await parseErrorResponse(response);
   return parseResponseBody<T>(response);

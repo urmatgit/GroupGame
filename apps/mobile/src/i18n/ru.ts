@@ -238,6 +238,8 @@ export const ru = {
     free: 'Бесплатно',
     description: 'Описание',
     openPhoto: 'Открыть фото на весь экран',
+    addPhoto: 'Добавить фото площадки',
+    photoPermission: 'Нет доступа к галерее. Разрешите доступ в настройках.',
     coverLabel: 'Обложка',
     previousPhoto: 'Предыдущее фото',
     nextPhoto: 'Следующее фото',

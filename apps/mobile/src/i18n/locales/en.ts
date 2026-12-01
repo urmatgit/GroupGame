@@ -209,6 +209,8 @@ export const en: Record<string, any> = {
   'game.free': 'Free',
   'game.description': 'Description',
   'game.openPhoto': 'Open photo full screen',
+  'game.addPhoto': 'Add venue photo',
+  'game.photoPermission': 'No gallery access. Allow it in device settings.',
   'game.coverLabel': 'Cover',
   'game.previousPhoto': 'Previous photo',
   'game.nextPhoto': 'Next photo',

@@ -210,6 +210,9 @@ export const gamesApi = {
   get(id: string): Promise<GameDto> {
     return apiRequest<GameDto>(`/api/games/${encodeURIComponent(id)}`);
   },
+  uploadPhoto(id: string, formData: FormData): Promise<{ url: string }> {
+    return apiUpload<{ url: string }>(`/api/games/${encodeURIComponent(id)}/photo`, formData);
+  },
   update(id: string, payload: UpdateGameRequest): Promise<GameDto> {
     return apiRequest<GameDto>(`/api/games/${encodeURIComponent(id)}`, {
       method: 'PUT',

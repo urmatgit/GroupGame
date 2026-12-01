@@ -12,6 +12,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
 import {
   Image,
@@ -42,7 +43,7 @@ import { TextField } from '@/components/ui/TextField';
 import { colors, radius, shadows, spacing } from '@/design/tokens';
 import { useAuth } from '@/auth/AuthContext';
 import { useGame, useGameParticipants } from '@/hooks/queries';
-import { useJoinGame, useLeaveGame } from '@/hooks/mutations';
+import { useJoinGame, useLeaveGame, useUploadGamePhoto } from '@/hooks/mutations';
 import { strings } from '@/i18n';
 import { formatDateTime, formatDuration, formatGameWhen, formatMoney } from '@/lib/datetime';
 import { resolveMediaUrl } from '@/lib/media';
@@ -75,12 +76,14 @@ export default function GameDetailsScreen() {
   const participantsQuery = useGameParticipants(gameId);
   const joinMutation = useJoinGame(gameId);
   const leaveMutation = useLeaveGame(gameId);
+  const uploadPhotoMutation = useUploadGamePhoto(gameId);
 
   const [sheet, setSheet] = useState<SheetKind>('none');
   const [leaveReason, setLeaveReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [joinResult, setJoinResult] = useState<ParticipationDto | null>(null);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const game = gameQuery.data;
   const participants = participantsQuery.data;
@@ -131,6 +134,34 @@ export default function GameDetailsScreen() {
   const occupancy = getOccupancy(game);
   const action = getPrimaryAction(game, user?.id, now);
   const canManage = isOrganizer(game, user?.id);
+
+  const pickGamePhoto = async (): Promise<void> => {
+    setPhotoError(null);
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setPhotoError(strings.game.photoPermission);
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    const formData = new FormData();
+    formData.append(
+      'file',
+      {
+        uri: asset.uri,
+        name: asset.fileName ?? 'game-photo.jpg',
+        type: asset.mimeType ?? 'image/jpeg',
+      } as unknown as Blob,
+    );
+    uploadPhotoMutation.mutate(formData, {
+      onError: (error) => setPhotoError(describeError(error).message),
+    });
+  };
   const rating = canRateGame(game, user?.id, now);
   const myParticipation = game.myParticipation;
   const mainParticipants = participants?.main ?? [];
@@ -263,6 +294,17 @@ export default function GameDetailsScreen() {
             {game.levelName ? <Badge label={game.levelName} tone="neutral" /> : null}
             <Badge label={getVisibilityLabel(game.visibility)} tone="neutral" />
           </View>
+
+          {canManage ? (
+            <Button
+              label={strings.game.addPhoto}
+              variant="secondary"
+              size="sm"
+              loading={uploadPhotoMutation.isPending}
+              onPress={pickGamePhoto}
+            />
+          ) : null}
+          {photoError ? <Notice tone="danger" message={photoError} /> : null}
 
           {photos.length > 0 ? (
             <ScrollView
