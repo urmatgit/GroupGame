@@ -200,25 +200,16 @@ rm -f "$TMP_ZIP" "$TMP_SHA"
 # ------------------------------------------------------------------ JWT/PFX/env
 log "Генерирую JWT/PFX/env"
 JWT_KEY="$(openssl rand -base64 48 | tr -d '\n')"
-PFX_PASS="$(openssl rand -hex 16)"
-cd /etc/groupgame
-openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
-  -subj "/CN=127.0.0.1" -keyout test-api.key -out test-api.crt >/dev/null 2>&1
-openssl pkcs12 -export -out test-api.pfx \
-  -inkey test-api.key -in test-api.crt -passout "pass:$PFX_PASS" >/dev/null 2>&1
-chown root:"$APP_USER" test-api.pfx test-api.key test-api.crt
-chmod 640 test-api.pfx test-api.key test-api.crt
+# TLS снаружи терминирует nginx; Kestrel слушает HTTP только на loopback.
 
 cat > "$ENV_FILE" <<EOF
 ASPNETCORE_ENVIRONMENT=Test
-ASPNETCORE_URLS=https://127.0.0.1:${API_PORT}
+ASPNETCORE_URLS=http://127.0.0.1:${API_PORT}
 ConnectionStrings__Default=Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Test
 Jwt__SigningKey=${JWT_KEY}
 Cors__AllowedOrigins__0=https://${DOMAIN}
 Https__Port=${API_PORT}
-Https__Enforce=true
-Kestrel__Certificates__Default__Path=/etc/groupgame/test-api.pfx
-Kestrel__Certificates__Default__Password=${PFX_PASS}
+Https__Enforce=false
 Payments__Provider=Simulated
 Database__AutoMigrate=true
 EOF
@@ -240,7 +231,7 @@ systemctl restart groupgame-test-api
 log "Жду health Test API"
 HEALTH_OK=0
 for _ in $(seq 1 30); do
-  if curl -kfsS --max-time 3 "https://127.0.0.1:${API_PORT}/health/ready" >/dev/null 2>&1; then
+  if curl -fsS --max-time 3 "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null 2>&1; then
     HEALTH_OK=1; break
   fi
   sleep 2
@@ -300,8 +291,7 @@ server {
     index index.html;
 
     location /api/ {
-        proxy_pass https://127.0.0.1:${API_PORT}/api/;
-        proxy_ssl_verify off;
+        proxy_pass http://127.0.0.1:${API_PORT}/api/;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
@@ -309,14 +299,12 @@ server {
     }
 
     location /uploads/ {
-        proxy_pass https://127.0.0.1:${API_PORT}/uploads/;
-        proxy_ssl_verify off;
+        proxy_pass http://127.0.0.1:${API_PORT}/uploads/;
         proxy_set_header Host \$host;
     }
 
     location /health/ {
-        proxy_pass https://127.0.0.1:${API_PORT}/health/;
-        proxy_ssl_verify off;
+        proxy_pass http://127.0.0.1:${API_PORT}/health/;
         proxy_set_header Host \$host;
     }
 
