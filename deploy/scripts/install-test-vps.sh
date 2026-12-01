@@ -190,6 +190,8 @@ if [ -n "$UPLOADS_SAVE" ] && [ -d "$UPLOADS_SAVE/uploads" ]; then
 fi
 [ -f "$API/GroupGame.Api" ] || die "в релизе нет api/GroupGame.Api"
 [ -f "$WEB/index.html" ] || die "в релизе нет web/index.html"
+# ReadWritePaths в systemd требует существующие каталоги, иначе 226/NAMESPACE
+install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$API/wwwroot" "$API/.local"
 # ZIP с Windows не сохраняет executable bit — ставим явно
 chmod +x "$API/GroupGame.Api"
 [ -x "$API/GroupGame.Api" ] || die "не удалось сделать GroupGame.Api исполняемым"
