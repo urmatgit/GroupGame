@@ -156,6 +156,10 @@ chown -R "$APP_USER:$APP_USER" "$API"
 chown -R "$APP_USER:www-data" "$WEB"
 chmod 755 "$ROOT" "$TEST"
 chmod -R g+rX "$WEB"
+# Загрузки должны быть записываемы сервисом groupgame
+install -d -o "$APP_USER" -g "$APP_USER" -m 775 "$API/wwwroot/uploads"
+chown -R "$APP_USER:$APP_USER" "$API/wwwroot"
+chmod -R u+rwX,g+rwX "$API/wwwroot"
 
 log "Запускаю groupgame-test-api"
 systemctl start groupgame-test-api
