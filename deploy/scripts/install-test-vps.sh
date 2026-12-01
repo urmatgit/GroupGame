@@ -139,6 +139,7 @@ sed -i 's/\r$//' "$TMP_SHA"
 ( cd /tmp && sha256sum -c "$(basename "$TMP_SHA")" )
 
 log "Распаковываю в $TEST"
+log "Свободно на диске: $(df -h / | awk 'NR==2{print $4}')"
 # сохранить загруженные фото при повторном запуске
 UPLOADS_SAVE=""
 if [ -d "$API/wwwroot/uploads" ]; then
@@ -147,7 +148,14 @@ if [ -d "$API/wwwroot/uploads" ]; then
 fi
 rm -rf "$TEST"
 mkdir -p "$TEST"
-unzip -q "$TMP_ZIP" -d "$TEST"
+if ! unzip -q -o "$TMP_ZIP" -d "$TEST"; then
+  echo "" >&2
+  echo "unzip завершился с ошибкой. Диагностика:" >&2
+  df -h / >&2 || true
+  ls -lh "$TMP_ZIP" >&2 || true
+  unzip -t "$TMP_ZIP" >&2 || true
+  die "не удалось распаковать релиз. Смотрите вывод выше."
+fi
 if [ -n "$UPLOADS_SAVE" ] && [ -d "$UPLOADS_SAVE/uploads" ]; then
   install -d -o "$APP_USER" -g "$APP_USER" "$API/wwwroot"
   rm -rf "$API/wwwroot/uploads"
