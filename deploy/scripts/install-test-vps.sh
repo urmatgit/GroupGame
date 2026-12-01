@@ -88,27 +88,32 @@ fi
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB_NAME" -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto;'
 
 # ------------------------------------------------------------------ исходники
+# Не используем git clone: у private repo бывает путаница с токеном в remote URL,
+# credential helper и запросом пароля. GitHub API tarball + Bearer token надёжнее.
 TOKEN=""
 if [ -s "$TOKEN_FILE" ]; then TOKEN="$(tr -d '\r\n' < "$TOKEN_FILE")"; fi
-[ -n "$TOKEN" ] || log "Токен $TOKEN_FILE пуст — пробую публичный clone (для private нужен токен)"
 
-git_env() {
-  if [ -n "$TOKEN" ]; then
-    git -c http.extraHeader="Authorization: Bearer $TOKEN" -c credential.helper= "$@"
-  else
-    git "$@"
-  fi
-}
-
-log "Клонирую/обновляю исходники в $SRC"
-if [ -d "$SRC/.git" ]; then
-  GIT_TERMINAL_PROMPT=0 git_env -C "$SRC" fetch --depth 1 origin master
-  git -C "$SRC" reset --hard FETCH_HEAD
+log "Скачиваю исходники в $SRC"
+SRC_TAR=/tmp/groupgame-src.tar.gz
+rm -f "$SRC_TAR"
+if [ -n "$TOKEN" ]; then
+  curl -fL --retry 2 --max-time 300 \
+    -H "Authorization: Bearer $TOKEN" \
+    -H 'Accept: application/vnd.github+json' \
+    -o "$SRC_TAR" \
+    "https://api.github.com/repos/urmatgit/GroupGame/tarball/master" \
+    || die "не удалось скачать исходники. Проверьте токен $TOKEN_FILE (Contents: Read)."
 else
-  rm -rf "$SRC"
-  GIT_TERMINAL_PROMPT=0 git_env clone --depth 1 "$REPO" "$SRC" \
-    || die "clone не удался. Проверьте токен $TOKEN_FILE (Contents: Read) и доступ к репозиторию."
+  curl -fL --retry 2 --max-time 300 -o "$SRC_TAR" \
+    "https://github.com/urmatgit/GroupGame/archive/refs/heads/master.tar.gz" \
+    || die "не удалось скачать исходники. Для private repo нужен токен в $TOKEN_FILE."
 fi
+
+rm -rf "$SRC"
+mkdir -p "$SRC"
+tar -xzf "$SRC_TAR" --strip-components=1 -C "$SRC"
+rm -f "$SRC_TAR"
+[ -f "$SRC/GroupGame.sln" ] || die "в архиве исходников нет GroupGame.sln"
 
 # ------------------------------------------------------------------ .NET SDK 10
 if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
