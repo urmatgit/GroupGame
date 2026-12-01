@@ -534,6 +534,36 @@ sudo bash /tmp/install-test-vps.sh test.mygroupgame.ru v2026.11.30 2026.11.30
 и компиляция не нужны. После запуска Test будет доступен по `https://test.mygroupgame.ru`,
 демо-доступы — в `/api/system/info`.
 
+## 9.6. Обновление Test из GitHub Release без SSH
+
+Обновить только Test (web/API), не трогая БД, nginx и env:
+
+```bash
+TOKEN=$(cat /etc/groupgame/github-release-token)
+REPO=urmatgit/GroupGame
+
+ASSET_ID=$(curl -sS -H "Authorization: Bearer $TOKEN" \
+  "https://api.github.com/repos/$REPO/releases/latest" \
+  | jq -r '.assets[] | select(.name=="update-test-from-release.sh") | .id')
+
+curl -fL -H "Authorization: Bearer $TOKEN" \
+  -H 'Accept: application/octet-stream' \
+  -o /tmp/update-test-from-release.sh \
+  "https://api.github.com/repos/$REPO/releases/assets/$ASSET_ID"
+
+sudo bash /tmp/update-test-from-release.sh
+```
+
+Скрипт сам находит последний Release, скачивает `groupgame-test-*.zip`, проверяет SHA256,
+сохраняет `wwwroot/uploads`, обновляет `/opt/groupgame/test`, чинит Kestrel на HTTP loopback,
+запускает `groupgame-test-api`, проверяет health и перезагружает nginx.
+
+Обновить конкретную версию:
+
+```bash
+sudo bash /tmp/update-test-from-release.sh v2026.12.01
+```
+
 ## 10. Проверка
 
 ```bash
