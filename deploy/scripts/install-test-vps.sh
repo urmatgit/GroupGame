@@ -69,7 +69,16 @@ ufw allow 80/tcp >/dev/null 2>&1 || true
 ufw allow 443/tcp >/dev/null 2>&1 || true
 
 # ------------------------------------------------------------------ пользователь/каталоги
-id "$APP_USER" >/dev/null 2>&1 || adduser --system --home "$ROOT" --shell /bin/bash "$APP_USER"
+# adduser --system на Ubuntu может создать пользователя без одноимённой группы,
+# поэтому группу создаём отдельно и делаем её основной для пользователя.
+if ! getent group "$APP_USER" >/dev/null 2>&1; then
+  groupadd --system "$APP_USER"
+fi
+if ! id "$APP_USER" >/dev/null 2>&1; then
+  useradd --system --home "$ROOT" --shell /bin/bash --gid "$APP_USER" "$APP_USER"
+else
+  usermod -g "$APP_USER" "$APP_USER"
+fi
 install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$TEST" "$API" "$API/wwwroot" "$API/.local" "$WEB"
 install -d -o root -g "$APP_USER" -m 750 /etc/groupgame
 
