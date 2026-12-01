@@ -39,10 +39,18 @@ public sealed class UserEndpoints : IEndpointGroup
             .WithSummary("Замена списка видов спорта и уровней");
 
         group.MapPost("/me/photo",
-                async (IFormFile file, ICommandDispatcher dispatcher,
+                async (HttpRequest request, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    if (file is null)
+                    // Читаем форму вручную, а не через IFormFile: для form-эндпоинтов
+                    // RequestDelegateFactory создаёт отдельный delegate, из-за которого
+                    // на некоторых окружениях терялся HttpContext.User (401 в handler).
+                    if (!request.HasFormContentType)
+                        throw AppExceptions.Validation("Ожидается multipart/form-data.");
+
+                    var form = await request.ReadFormAsync(cancellationToken);
+                    var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+                    if (file is null || file.Length == 0)
                         throw AppExceptions.Validation("Файл изображения не передан.");
 
                     await using var stream = file.OpenReadStream();

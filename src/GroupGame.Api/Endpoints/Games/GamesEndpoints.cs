@@ -58,11 +58,20 @@ public sealed class GamesEndpoints : IEndpointGroup
             .WithSummary("Отменить игру с уведомлением участников");
 
         games.MapPost("/{id:guid}/photo",
-                async (Guid id, IFormFile file, ICommandDispatcher dispatcher,
+                async (Guid id, HttpRequest request, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>
                 {
-                    if (file is null) throw GroupGame.Application.Common.AppExceptions.Validation(
-                        "Файл изображения не передан.");
+                    // Ручное чтение формы вместо IFormFile — не теряем HttpContext.User
+                    // в form-request delegate (иначе handler получает 401/Unauthorized).
+                    if (!request.HasFormContentType)
+                        throw GroupGame.Application.Common.AppExceptions.Validation(
+                            "Ожидается multipart/form-data.");
+
+                    var form = await request.ReadFormAsync(cancellationToken);
+                    var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+                    if (file is null || file.Length == 0)
+                        throw GroupGame.Application.Common.AppExceptions.Validation(
+                            "Файл изображения не передан.");
                     await using var stream = file.OpenReadStream();
                     var url = await dispatcher.SendAsync<UpdateGamePhotoCommand, string>(
                         new UpdateGamePhotoCommand(id, stream, file.Length, file.FileName, file.ContentType),
