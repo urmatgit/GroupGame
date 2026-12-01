@@ -219,6 +219,32 @@ EOF
 chown root:"$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
 
+# appsettings.json жёстко задаёт Kestrel HTTPS 5443 и Windows-store сертификат.
+# На Linux это падает ещё до старта. Для Test правим опубликованный appsettings:
+# Kestrel слушает HTTP loopback, TLS остаётся на nginx.
+python3 - "$API" "$API_PORT" <<'PY'
+import json
+import os
+import sys
+
+api_dir, port = sys.argv[1], sys.argv[2]
+for name in ("appsettings.json", "appsettings.Test.json"):
+    path = os.path.join(api_dir, name)
+    if not os.path.exists(path):
+        continue
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    kestrel = data.setdefault("Kestrel", {})
+    endpoints = kestrel.setdefault("Endpoints", {})
+    https = endpoints.setdefault("Https", {})
+    https["Url"] = f"http://127.0.0.1:{port}"
+    kestrel.pop("Certificates", None)
+    data.setdefault("Https", {})["Enforce"] = False
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+PY
+
 chown -R "$APP_USER:$APP_USER" "$API"
 chown -R "$APP_USER:www-data" "$WEB"
 chmod -R g+rX "$WEB"
