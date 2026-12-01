@@ -81,7 +81,8 @@ if ($Production) {
     Write-Output '==> Режим: PRODUCTION (release-подпись, без доверия dev-сертификату).'
 }
 
-function Write-Step([string]$Message) { Write-Output "==> $Message" }
+# Write-Host, а не Write-Output: прогресс не должен попадать в значения, которые возвращают функции.
+function Write-Step([string]$Message) { Write-Host "==> $Message" }
 
 function Get-ProxyUri {
     $file = Join-Path $root '.local\proxy.env'
