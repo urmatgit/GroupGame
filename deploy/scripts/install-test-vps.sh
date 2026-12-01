@@ -147,6 +147,9 @@ if [ -n "$UPLOADS_SAVE" ] && [ -d "$UPLOADS_SAVE/uploads" ]; then
 fi
 [ -f "$API/GroupGame.Api" ] || die "в релизе нет api/GroupGame.Api"
 [ -f "$WEB/index.html" ] || die "в релизе нет web/index.html"
+# ZIP с Windows не сохраняет executable bit — ставим явно
+chmod +x "$API/GroupGame.Api"
+[ -x "$API/GroupGame.Api" ] || die "не удалось сделать GroupGame.Api исполняемым"
 rm -f "$TMP_ZIP" "$TMP_SHA"
 
 # ------------------------------------------------------------------ JWT/PFX/env
