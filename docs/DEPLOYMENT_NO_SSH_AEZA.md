@@ -508,40 +508,31 @@ sudo bash /tmp/groupgame-prod-release/deploy/scripts/deploy-release.sh \
 
 ---
 
-## 9.5. Самый простой путь: один скрипт для Test
+## 9.5. Самый простой путь: один скрипт, без сборки на VPS
 
-Если Release ещё не создан (или лень разбираться с asset/tag/токеном), Test можно поднять
-из исходников одной командой. Скрипт сам установит PostgreSQL/.NET/Node, создаст
-`GroupeGameBaseTest`, соберёт API и web, настроит systemd, nginx и TLS для вашего домена.
+Для VPS с небольшим диском (10 ГБ) используйте **готовый Test-релиз**: скрипт ничего не собирает,
+а скачивает `groupgame-test-<version>.zip` через GitHub API, проверяет SHA256, распаковывает,
+настраивает PostgreSQL/systemd/nginx/TLS и запускает.
 
-Предварительно: A-запись домена уже указывает на IP VPS; в `/etc/groupgame/github-release-token`
-лежит GitHub token с доступом к репозиторию; в панели Aeza открыты 80/443.
+Предварительно: A-запись домена указывает на IP VPS; в панели Aeza открыты 80/443; в
+`/etc/groupgame/github-release-token` лежит GitHub-токен с **Contents: Read**.
 
 В консоли Aeza:
 
 ```bash
 TOKEN=$(cat /etc/groupgame/github-release-token)
 
-# скачать скрипт через GitHub API (private-friendly)
 curl -fsSL -H "Authorization: Bearer $TOKEN" \
   -H 'Accept: application/vnd.github.raw' \
   "https://api.github.com/repos/urmatgit/GroupGame/contents/deploy/scripts/install-test-vps.sh?ref=master" \
   -o /tmp/install-test-vps.sh
 
-sudo bash /tmp/install-test-vps.sh test.mygroupgame.ru
+sudo bash /tmp/install-test-vps.sh test.mygroupgame.ru v2026.11.30 2026.11.30
 ```
 
-Если API contents недоступен — клонируйте репозиторий и запустите оттуда:
-
-```bash
-git -c http.extraHeader="Authorization: Bearer $TOKEN" \
-  clone --depth 1 https://github.com/urmatgit/GroupGame.git /opt/groupgame/src
-
-sudo bash /opt/groupgame/src/deploy/scripts/install-test-vps.sh test.mygroupgame.ru
-```
-
-Скрипт сборки занимает несколько минут; после завершения Test будет доступен по
-`https://test.mygroupgame.ru`, а демо-доступы — в `/api/system/info`.
+Скрипт скачивает только ~65 МБ ZIP и распаковывает `api/`, `web/`, `deploy/`; .NET SDK, Node.js
+и компиляция не нужны. После запуска Test будет доступен по `https://test.mygroupgame.ru`,
+демо-доступы — в `/api/system/info`.
 
 ## 10. Проверка
 

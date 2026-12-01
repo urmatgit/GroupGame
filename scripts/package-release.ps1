@@ -96,7 +96,7 @@ Remove-Item $staging -Recurse -Force
 
 $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $shaPath = "$zipPath.sha256"
-"$hash  $zipName" | Set-Content -Path $shaPath -Encoding ASCII
+[System.IO.File]::WriteAllText($shaPath, "$hash  $zipName`n", (New-Object System.Text.UTF8Encoding($false)))
 
 $sizeMb = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
 Write-Output ''

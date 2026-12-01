@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Однокомандный запуск Test-контура Group Game на Ubuntu 26.04 в консоли Aeza.
+# Установка ТОЛЬКО готового Test-релиза Group Game на VPS (без сборки и без SSH).
 #
 #   sudo bash install-test-vps.sh test.mygroupgame.ru
+#   sudo bash install-test-vps.sh test.mygroupgame.ru v2026.11.30 2026.11.30
 #
 # Что делает:
-#   1. ставит и запускает PostgreSQL, создаёт GroupeGameBaseTest и роль groupgame_test;
-#   2. клонирует репозиторий (токен из /etc/groupgame/github-release-token для private);
-#   3. собирает API (linux-x64 self-contained) и web (API base = /api, тот же домен);
-#   4. генерирует env/JWT/PFX, ставит systemd-сервис groupgame-test-api;
-#   5. выпускает TLS через Let's Encrypt и настраивает nginx на test.mygroupgame.ru;
-#   6. запускает и проверяет /health/ready и /api/system/info.
+#   1. ставит/запускает PostgreSQL, создаёт GroupeGameBaseTest;
+#   2. скачивает groupgame-test-<version>.zip через GitHub API (Bearer token);
+#   3. проверяет SHA256, распаковывает api/web/deploy в /opt/groupgame/test;
+#   4. генерирует env/JWT/PFX, ставит systemd groupgame-test-api;
+#   5. выпускает TLS Let's Encrypt и настраивает nginx на указанный домен;
+#   6. запускает и проверяет health/test API.
 #
-# Повторный запуск безопасен: обновит код/артефакты, перезапустит сервис.
-# Секреты и пароли генерируются заново; БД не пересоздаётся.
+# Ничего не собирает: требуется только скачать ~65 МБ и распаковать.
+# Токен: /etc/groupgame/github-release-token (fine-grained, Contents: Read).
 set -Eeuo pipefail
 
 DOMAIN="${1:-test.mygroupgame.ru}"
+TAG="${2:-v2026.11.30}"
+VERSION="${3:-2026.11.30}"
 DOMAIN="${DOMAIN#http://}"
 DOMAIN="${DOMAIN#https://}"
 DOMAIN="${DOMAIN%%/*}"
 
 APP_USER=groupgame
 ROOT=/opt/groupgame
-SRC="$ROOT/src"
 TEST="$ROOT/test"
 API="$TEST/api"
 WEB="$TEST/web"
@@ -31,51 +33,53 @@ DB_NAME=GroupeGameBaseTest
 DB_USER=groupgame_test
 ENV_FILE=/etc/groupgame/test-api.env
 TOKEN_FILE=/etc/groupgame/github-release-token
-REPO=https://github.com/urmatgit/GroupGame.git
+REPO=urmatgit/GroupGame
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-admin@$DOMAIN}"
+TMP_ZIP="/tmp/groupgame-test-${VERSION}.zip"
+TMP_SHA="${TMP_ZIP}.sha256"
+TMP_JSON="/tmp/groupgame-release-${TAG}.json"
 
-log()  { printf '\n==> %s\n' "$*"; }
-die()  { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+log() { printf '\n==> %s\n' "$*"; }
+die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "запустите от root: sudo bash $0 $DOMAIN"
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "некорректный домен: $DOMAIN"
 
-log "Test-контур: домен $DOMAIN, API 127.0.0.1:$API_PORT, БД $DB_NAME"
+log "Test: домен $DOMAIN, release $TAG, версия $VERSION"
+
+# на VPS с диском 10 ГБ не держим исходники/сборочные каталоги
+rm -rf "$ROOT/src"
 
 # ------------------------------------------------------------------ пакеты
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y \
-  curl wget git unzip rsync jq openssl ca-certificates \
+  curl wget unzip jq openssl ca-certificates \
   nginx postgresql postgresql-contrib certbot python3-certbot-nginx \
-  ufw fail2ban build-essential gnupg
+  ufw fail2ban
+apt-get clean
 
 systemctl enable --now postgresql
 systemctl enable --now nginx
 pg_isready >/dev/null || die "PostgreSQL не запустился"
 log "PostgreSQL запущен: $(pg_isready)"
 
-# firewall для ACME/HTTPS (в панели Aeza тоже должны быть открыты 80/443)
+# firewall для ACME/HTTPS; в панели Aeza тоже должны быть открыты 80/443
 ufw allow 80/tcp >/dev/null 2>&1 || true
 ufw allow 443/tcp >/dev/null 2>&1 || true
 
 # ------------------------------------------------------------------ пользователь/каталоги
 id "$APP_USER" >/dev/null 2>&1 || adduser --system --home "$ROOT" --shell /bin/bash "$APP_USER"
-install -d -o "$APP_USER" -g "$APP_USER" -m 750 \
-  "$TEST" "$API" "$API/wwwroot" "$API/.local" "$WEB" "$ROOT/deploy"
+install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$TEST" "$API" "$API/wwwroot" "$API/.local" "$WEB"
 install -d -o root -g "$APP_USER" -m 750 /etc/groupgame
 
 # ------------------------------------------------------------------ DNS
 RESOLVED="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')"
 [ -n "$RESOLVED" ] || die "$DOMAIN не разрешается в DNS. Создайте A-запись на IP VPS и повторите."
 log "DNS: $DOMAIN -> $RESOLVED"
-PUBLIC_IP="$(curl -4 -fsS --max-time 10 https://api.ipify.org 2>/dev/null || true)"
-if [ -n "$PUBLIC_IP" ] && [ "$RESOLVED" != "$PUBLIC_IP" ]; then
-  log "ВНИМАНИЕ: DNS ($RESOLVED) не равен внешнему IP VPS ($PUBLIC_IP). Certbot может не выпустить сертификат."
-fi
 
-# ------------------------------------------------------------------ БД
-log "PostgreSQL: роль и база"
+# ------------------------------------------------------------------ PostgreSQL
+log "PostgreSQL: роль и база $DB_NAME"
 DB_PASS="$(openssl rand -hex 24)"
 if [ "$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='$DB_USER'")" != "1" ]; then
   runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "CREATE ROLE $DB_USER LOGIN PASSWORD '$DB_PASS';"
@@ -87,86 +91,63 @@ if [ "$(runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datnam
 fi
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -d "$DB_NAME" -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto;'
 
-# ------------------------------------------------------------------ исходники
-# Не используем git clone: у private repo бывает путаница с токеном в remote URL,
-# credential helper и запросом пароля. GitHub API tarball + Bearer token надёжнее.
+# ------------------------------------------------------------------ release по HTTPS
 TOKEN=""
 if [ -s "$TOKEN_FILE" ]; then TOKEN="$(tr -d '\r\n' < "$TOKEN_FILE")"; fi
+[ -n "$TOKEN" ] || die "нет токена $TOKEN_FILE (нужен GitHub Contents: Read)"
 
-log "Скачиваю исходники в $SRC"
-SRC_TAR=/tmp/groupgame-src.tar.gz
-rm -f "$SRC_TAR"
-if [ -n "$TOKEN" ]; then
-  curl -fL --retry 2 --max-time 300 \
-    -H "Authorization: Bearer $TOKEN" \
-    -H 'Accept: application/vnd.github+json' \
-    -o "$SRC_TAR" \
-    "https://api.github.com/repos/urmatgit/GroupGame/tarball/master" \
-    || die "не удалось скачать исходники. Проверьте токен $TOKEN_FILE (Contents: Read)."
-else
-  curl -fL --retry 2 --max-time 300 -o "$SRC_TAR" \
-    "https://github.com/urmatgit/GroupGame/archive/refs/heads/master.tar.gz" \
-    || die "не удалось скачать исходники. Для private repo нужен токен в $TOKEN_FILE."
+log "Проверяю GitHub Release $TAG"
+HTTP_CODE="$(curl -sS -L --max-time 30 -o "$TMP_JSON" -w '%{http_code}' \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Accept: application/vnd.github+json' \
+  "https://api.github.com/repos/$REPO/releases/tags/$TAG" || true)"
+[ "$HTTP_CODE" = "200" ] || die "GitHub API вернул $HTTP_CODE для $TAG. Проверьте тег/токен/публикацию Release."
+
+ZIP_NAME="groupgame-test-${VERSION}.zip"
+SHA_NAME="${ZIP_NAME}.sha256"
+asset_id() {
+  jq -r --arg n "$1" '.assets[] | select(.name == $n) | .id // empty' "$TMP_JSON" | head -n1
+}
+ZIP_ID="$(asset_id "$ZIP_NAME")"
+SHA_ID="$(asset_id "$SHA_NAME")"
+[ -n "$ZIP_ID" ] && [ -n "$SHA_ID" ] || {
+  echo "В Release $TAG нет asset-файлов $ZIP_NAME и $SHA_NAME. Есть:" >&2
+  jq -r '.assets[]?.name // "(нет)"' "$TMP_JSON" >&2
+  exit 1
+}
+
+log "Скачиваю $ZIP_NAME"
+curl -fL --retry 2 --max-time 300 \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/octet-stream' \
+  -o "$TMP_ZIP" "https://api.github.com/repos/$REPO/releases/assets/$ZIP_ID"
+curl -fL --retry 2 --max-time 120 \
+  -H "Authorization: Bearer $TOKEN" -H 'Accept: application/octet-stream' \
+  -o "$TMP_SHA" "https://api.github.com/repos/$REPO/releases/assets/$SHA_ID"
+
+log "Проверяю SHA256"
+# .sha256 мог быть загружен с Windows (CRLF); sha256sum ждёт LF
+sed -i 's/\r$//' "$TMP_SHA"
+( cd /tmp && sha256sum -c "$(basename "$TMP_SHA")" )
+
+log "Распаковываю в $TEST"
+# сохранить загруженные фото при повторном запуске
+UPLOADS_SAVE=""
+if [ -d "$API/wwwroot/uploads" ]; then
+  UPLOADS_SAVE="$(mktemp -d)"
+  cp -a "$API/wwwroot/uploads" "$UPLOADS_SAVE/"
 fi
-
-rm -rf "$SRC"
-mkdir -p "$SRC"
-tar -xzf "$SRC_TAR" --strip-components=1 -C "$SRC"
-rm -f "$SRC_TAR"
-[ -f "$SRC/GroupGame.sln" ] || die "в архиве исходников нет GroupGame.sln"
-
-# ------------------------------------------------------------------ .NET SDK 10
-if ! command -v dotnet >/dev/null 2>&1 || ! dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
-  log "Устанавливаю .NET SDK 10 в /opt/dotnet"
-  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-  bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /opt/dotnet --no-path
-  ln -sf /opt/dotnet/dotnet /usr/local/bin/dotnet
+rm -rf "$TEST"
+mkdir -p "$TEST"
+unzip -q "$TMP_ZIP" -d "$TEST"
+if [ -n "$UPLOADS_SAVE" ] && [ -d "$UPLOADS_SAVE/uploads" ]; then
+  install -d -o "$APP_USER" -g "$APP_USER" "$API/wwwroot"
+  rm -rf "$API/wwwroot/uploads"
+  cp -a "$UPLOADS_SAVE/uploads" "$API/wwwroot/uploads"
+  rm -rf "$UPLOADS_SAVE"
 fi
-if [ -x /opt/dotnet/dotnet ]; then
-  export DOTNET_ROOT=/opt/dotnet
-  export PATH="/opt/dotnet:$PATH"
-fi
-export DOTNET_CLI_HOME=/tmp/groupgame-dotnet-home
-export NUGET_PACKAGES=/tmp/groupgame-nuget
-export DOTNET_CLI_TELEMETRY_OPTOUT=1
-dotnet --list-sdks | grep -q '^10\.' || die ".NET SDK 10 не установлен"
-
-# ------------------------------------------------------------------ Node.js 20+
-node_major() { node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
-if ! command -v node >/dev/null 2>&1 || [ "$(node_major)" -lt 20 ]; then
-  log "Устанавливаю Node.js 22"
-  apt-get install -y nodejs npm || true
-  if ! command -v node >/dev/null 2>&1 || [ "$(node_major)" -lt 20 ]; then
-    curl -fsSL https://deb.nodesource.com/setup_22.x -o /tmp/nodesource_setup.sh
-    bash /tmp/nodesource_setup.sh
-    apt-get install -y nodejs
-  fi
-fi
-node --version
-npm --version
-
-# ------------------------------------------------------------------ сборка
-log "Останавливаю старый Test API"
-systemctl stop groupgame-test-api 2>/dev/null || true
-
-log "Собираю backend (linux-x64 self-contained)"
-dotnet restore "$SRC/GroupGame.sln" --nologo
-dotnet publish "$SRC/src/GroupGame.Api/GroupGame.Api.csproj" \
-  -c Release -r linux-x64 --self-contained -o "$API" \
-  --nologo -p:UseSharedCompilation=false
-
-log "Собираю web с API base=/api (тот же домен)"
-pushd "$SRC/apps/admin-web" >/dev/null
-npm ci --no-audit --no-fund
-rm -rf dist
-env -u VITE_API_BASE_URL npm run build
-popd >/dev/null
-rm -rf "$WEB"
-cp -r "$SRC/apps/admin-web/dist" "$WEB"
-
-chown -R "$APP_USER:$APP_USER" "$API"
-chown -R "$APP_USER:www-data" "$WEB"
-chmod -R g+rX "$WEB"
+[ -f "$API/GroupGame.Api" ] || die "в релизе нет api/GroupGame.Api"
+[ -f "$WEB/index.html" ] || die "в релизе нет web/index.html"
+rm -f "$TMP_ZIP" "$TMP_SHA"
 
 # ------------------------------------------------------------------ JWT/PFX/env
 log "Генерирую JWT/PFX/env"
@@ -196,9 +177,14 @@ EOF
 chown root:"$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
 
+chown -R "$APP_USER:$APP_USER" "$API"
+chown -R "$APP_USER:www-data" "$WEB"
+chmod -R g+rX "$WEB"
+
 # ------------------------------------------------------------------ systemd
-log "Ставлю systemd-сервис groupgame-test-api"
-install -m 644 "$SRC/deploy/systemd/groupgame-test-api.service" /etc/systemd/system/groupgame-test-api.service
+log "Ставлю systemd groupgame-test-api"
+systemctl stop groupgame-test-api 2>/dev/null || true
+install -m 644 "$TEST/deploy/systemd/groupgame-test-api.service" /etc/systemd/system/groupgame-test-api.service
 systemctl daemon-reload
 systemctl enable groupgame-test-api >/dev/null
 systemctl restart groupgame-test-api
@@ -213,7 +199,7 @@ for _ in $(seq 1 30); do
 done
 if [ "$HEALTH_OK" -ne 1 ]; then
   systemctl --no-pager --lines=80 status groupgame-test-api >&2 || true
-  die "Test API не поднялся. Смотрите journalctl -u groupgame-test-api -n 100 --no-pager"
+  die "Test API не поднялся. journalctl -u groupgame-test-api -n 100 --no-pager"
 fi
 log "Test API: healthy"
 
@@ -236,10 +222,10 @@ nginx -t
 systemctl reload nginx
 
 if [ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then
-  log "Выпускаю Let's Encrypt сертификат для $DOMAIN"
+  log "Выпускаю сертификат Let's Encrypt"
   certbot certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
     --agree-tos -m "$CERTBOT_EMAIL" --no-eff-email --non-interactive \
-    || die "certbot не смог выпустить сертификат. Проверьте DNS/порт 80/firewall Aeza."
+    || die "certbot не смог выпустить сертификат. Проверьте DNS, порт 80 и firewall Aeza."
 fi
 
 cat > /etc/nginx/sites-available/groupgame-test <<EOF
@@ -295,7 +281,6 @@ EOF
 nginx -t
 systemctl reload nginx
 
-# перезагружать nginx после обновления сертификатов
 install -d -m 755 /etc/letsencrypt/renewal-hooks/deploy
 cat >/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh <<'EOF'
 #!/bin/sh
@@ -311,9 +296,10 @@ curl -fsS "https://${DOMAIN}/" >/dev/null || die "web через nginx не от
 
 log "Test готов: https://${DOMAIN}"
 echo
-echo "Демо-доступы (из /api/system/info):"
+echo "Демо-доступы:"
 curl -fsS "https://${DOMAIN}/api/system/info" | jq . || true
 echo
 echo "Сервис: systemctl status groupgame-test-api"
 echo "Логи:   journalctl -u groupgame-test-api -n 100 --no-pager"
 echo "Nginx:  /etc/nginx/sites-available/groupgame-test"
+df -h / | tail -n 1
