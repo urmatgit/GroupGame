@@ -205,6 +205,9 @@ JWT_KEY="$(openssl rand -base64 48 | tr -d '\n')"
 cat > "$ENV_FILE" <<EOF
 ASPNETCORE_ENVIRONMENT=Test
 ASPNETCORE_URLS=http://127.0.0.1:${API_PORT}
+# appsettings.json содержит Kestrel:Endpoints:Https:Url=https://127.0.0.1:5443;
+# переопределяем endpoint на loopback HTTP, иначе Kestrel ищет сертификат localhost.
+Kestrel__Endpoints__Https__Url=http://127.0.0.1:${API_PORT}
 ConnectionStrings__Default=Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Test
 Jwt__SigningKey=${JWT_KEY}
 Cors__AllowedOrigins__0=https://${DOMAIN}
