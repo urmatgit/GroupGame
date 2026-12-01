@@ -247,6 +247,8 @@ PY
 
 chown -R "$APP_USER:$APP_USER" "$API"
 chown -R "$APP_USER:www-data" "$WEB"
+# nginx (www-data) должен пройти через /opt/groupgame и /opt/groupgame/test
+chmod 755 "$ROOT" "$TEST"
 chmod -R g+rX "$WEB"
 
 # ------------------------------------------------------------------ systemd
