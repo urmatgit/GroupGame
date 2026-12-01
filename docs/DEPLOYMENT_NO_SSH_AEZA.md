@@ -282,7 +282,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-production.p
 # миграции Production (bundle для Linux)
 dotnet ef migrations bundle `
   -p src\GroupGame.Infrastructure -s src\GroupGame.Api `
-  -c Release -r linux-x64 --self-contained -o artifacts\prod\efbundle
+  --configuration Release -r linux-x64 --self-contained -o artifacts\prod\efbundle
 ```
 
 Упакуйте релиз:

@@ -159,14 +159,14 @@ Host=<pg-host>;Port=5432;Database=GroupeGameBase;Username=groupgame_prod;Passwor
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Production'
 $env:ConnectionStrings__Default = 'Host=...;Database=GroupeGameBase;Username=groupgame_prod;Password=...'
-dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api -c Release
+dotnet ef database update -p src/GroupGame.Infrastructure -s src/GroupGame.Api --configuration Release
 ```
 
 **Вариант B — bundle миграций (рекомендуется для сервера без SDK):**
 
 ```powershell
 dotnet ef migrations bundle -p src/GroupGame.Infrastructure -s src/GroupGame.Api `
-    -c Release -r linux-x64 --self-contained -o artifacts/production/efbundle
+    --configuration Release -r linux-x64 --self-contained -o artifacts/production/efbundle
 # на сервере:
 $env:ConnectionStrings__Default = '...'
 .\efbundle.exe
@@ -175,7 +175,7 @@ $env:ConnectionStrings__Default = '...'
 Проверка «нет неприменённых изменений модели» (как в CI):
 
 ```powershell
-dotnet ef migrations has-pending-model-changes -p src/GroupGame.Infrastructure -s src/GroupGame.Api -c Release
+dotnet ef migrations has-pending-model-changes -p src/GroupGame.Infrastructure -s src/GroupGame.Api --configuration Release
 ```
 
 ### 2.3. Первый администратор

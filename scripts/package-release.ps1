@@ -25,10 +25,12 @@ param(
     [string]$Version,
 
     [string]$ArtifactsRoot = 'artifacts',
-    [string]$OutputDir = 'artifacts\releases'
+    [string]$OutputDir = 'artifacts\releases',
+    [string]$Tag = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Tag)) { $Tag = "v$Version" }
 $root = Split-Path -Parent $PSScriptRoot
 $artifactDir = Join-Path $root (Join-Path $ArtifactsRoot $Environment)
 $apiDir = Join-Path $artifactDir 'api'
@@ -79,6 +81,7 @@ $versionFile = Join-Path $staging 'VERSION'
 @(
     "environment=$Environment"
     "version=$Version"
+    "tag=$Tag"
     "builtAtUtc=$([DateTime]::UtcNow.ToString('o'))"
     "sourceCommit=$(git -C $root rev-parse --short HEAD 2>$null)"
 ) | Set-Content -Path $versionFile -Encoding ASCII
@@ -101,6 +104,6 @@ Write-Output "Готово: $zipPath ($sizeMb МБ)"
 Write-Output "SHA256: $zipPath.sha256"
 Write-Output ''
 Write-Output 'Загрузите ZIP и .sha256 в HTTPS-хранилище, например GitHub Release:'
-Write-Output "  gh release create $Version $zipPath $shaPath --repo <owner>/<repo> --title `"Group Game $Environment $Version`""
+Write-Output "  gh release create $Tag $zipPath $shaPath --repo <owner>/<repo> --title `"Group Game $Environment $Version`""
 Write-Output 'Или загрузите файлы через веб-интерфейс GitHub → Releases.'
 Write-Output 'На VPS скачайте оба файла через curl и проверьте: sha256sum -c <файл>.sha256'

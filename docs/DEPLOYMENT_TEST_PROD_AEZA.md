@@ -356,7 +356,7 @@ dotnet tool install --global dotnet-ef --version 10.*
 dotnet ef migrations bundle `
   -p src\GroupGame.Infrastructure `
   -s src\GroupGame.Api `
-  -c Release -r linux-x64 --self-contained `
+  --configuration Release -r linux-x64 --self-contained `
   -o artifacts\prod\efbundle
 ```
 
