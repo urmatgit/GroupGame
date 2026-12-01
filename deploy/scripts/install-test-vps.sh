@@ -54,7 +54,7 @@ rm -rf "$ROOT/src"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y \
-  curl wget unzip jq openssl ca-certificates \
+  curl wget unzip jq openssl ca-certificates python3 \
   nginx postgresql postgresql-contrib certbot python3-certbot-nginx \
   ufw fail2ban
 apt-get clean
@@ -148,13 +148,36 @@ if [ -d "$API/wwwroot/uploads" ]; then
 fi
 rm -rf "$TEST"
 mkdir -p "$TEST"
-if ! unzip -q -o "$TMP_ZIP" -d "$TEST"; then
+# ZIP собран на Windows, поэтому внутри могут быть обратные слэши в путях
+# (web\\brand\\logo.png). Linux unzip на таких архивах ругается/выходит с ошибкой.
+# Распаковываем через Python и нормализуем пути к виду web/brand/logo.png.
+if ! python3 - "$TMP_ZIP" "$TEST" <<'PY'
+import os
+import shutil
+import sys
+import zipfile
+
+zip_path, dest = sys.argv[1], sys.argv[2]
+os.makedirs(dest, exist_ok=True)
+with zipfile.ZipFile(zip_path) as archive:
+    for info in archive.infolist():
+        name = info.filename.replace("\\", "/").lstrip("/")
+        if not name or name.endswith("/"):
+            continue
+        parts = [part for part in name.split("/") if part not in ("", ".")]
+        if any(part == ".." for part in parts):
+            raise SystemExit(f"unsafe path in zip: {name}")
+        target = os.path.join(dest, *parts)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with archive.open(info) as source, open(target, "wb") as output:
+            shutil.copyfileobj(source, output)
+PY
+then
   echo "" >&2
-  echo "unzip завершился с ошибкой. Диагностика:" >&2
+  echo "Не удалось распаковать релиз. Диагностика:" >&2
   df -h / >&2 || true
   ls -lh "$TMP_ZIP" >&2 || true
-  unzip -t "$TMP_ZIP" >&2 || true
-  die "не удалось распаковать релиз. Смотрите вывод выше."
+  die "распаковка python3 завершилась с ошибкой"
 fi
 if [ -n "$UPLOADS_SAVE" ] && [ -d "$UPLOADS_SAVE/uploads" ]; then
   install -d -o "$APP_USER" -g "$APP_USER" "$API/wwwroot"
