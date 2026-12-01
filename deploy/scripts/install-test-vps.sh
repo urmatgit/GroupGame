@@ -8,7 +8,7 @@
 #   1. ставит/запускает PostgreSQL, создаёт GroupeGameBaseTest;
 #   2. скачивает groupgame-test-<version>.zip через GitHub API (Bearer token);
 #   3. проверяет SHA256, распаковывает api/web/deploy в /opt/groupgame/test;
-#   4. генерирует env/JWT/PFX, ставит systemd groupgame-test-api;
+#   4. генерирует env/JWT, ставит systemd groupgame-test-api;
 #   5. выпускает TLS Let's Encrypt и настраивает nginx на указанный домен;
 #   6. запускает и проверяет health/test API.
 #
@@ -197,8 +197,8 @@ chmod +x "$API/GroupGame.Api"
 [ -x "$API/GroupGame.Api" ] || die "не удалось сделать GroupGame.Api исполняемым"
 rm -f "$TMP_ZIP" "$TMP_SHA"
 
-# ------------------------------------------------------------------ JWT/PFX/env
-log "Генерирую JWT/PFX/env"
+# ------------------------------------------------------------------ JWT/env
+log "Генерирую JWT/env"
 JWT_KEY="$(openssl rand -base64 48 | tr -d '\n')"
 # TLS снаружи терминирует nginx; Kestrel слушает HTTP только на loopback.
 
