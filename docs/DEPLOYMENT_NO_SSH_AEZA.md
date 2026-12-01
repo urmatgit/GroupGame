@@ -508,6 +508,41 @@ sudo bash /tmp/groupgame-prod-release/deploy/scripts/deploy-release.sh \
 
 ---
 
+## 9.5. Самый простой путь: один скрипт для Test
+
+Если Release ещё не создан (или лень разбираться с asset/tag/токеном), Test можно поднять
+из исходников одной командой. Скрипт сам установит PostgreSQL/.NET/Node, создаст
+`GroupeGameBaseTest`, соберёт API и web, настроит systemd, nginx и TLS для вашего домена.
+
+Предварительно: A-запись домена уже указывает на IP VPS; в `/etc/groupgame/github-release-token`
+лежит GitHub token с доступом к репозиторию; в панели Aeza открыты 80/443.
+
+В консоли Aeza:
+
+```bash
+TOKEN=$(cat /etc/groupgame/github-release-token)
+
+# скачать скрипт через GitHub API (private-friendly)
+curl -fsSL -H "Authorization: Bearer $TOKEN" \
+  -H 'Accept: application/vnd.github.raw' \
+  "https://api.github.com/repos/urmatgit/GroupGame/contents/deploy/scripts/install-test-vps.sh?ref=master" \
+  -o /tmp/install-test-vps.sh
+
+sudo bash /tmp/install-test-vps.sh test.mygroupgame.ru
+```
+
+Если API contents недоступен — клонируйте репозиторий и запустите оттуда:
+
+```bash
+git -c http.extraHeader="Authorization: Bearer $TOKEN" \
+  clone --depth 1 https://github.com/urmatgit/GroupGame.git /opt/groupgame/src
+
+sudo bash /opt/groupgame/src/deploy/scripts/install-test-vps.sh test.mygroupgame.ru
+```
+
+Скрипт сборки занимает несколько минут; после завершения Test будет доступен по
+`https://test.mygroupgame.ru`, а демо-доступы — в `/api/system/info`.
+
 ## 10. Проверка
 
 ```bash
