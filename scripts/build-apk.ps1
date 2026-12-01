@@ -140,18 +140,26 @@ function Import-WindowsCaIntoJdk([string]$Jdk) {
     $stores = @('Cert:\LocalMachine\Root', 'Cert:\CurrentUser\Root', 'Cert:\LocalMachine\CA', 'Cert:\CurrentUser\CA')
     $seen = @{}
     $tmp = Join-Path $env:TEMP ("gg-ca-" + [guid]::NewGuid().ToString('N') + ".cer")
-    foreach ($store in $stores) {
-        foreach ($cert in Get-ChildItem $store -ErrorAction SilentlyContinue) {
-            if ($seen.ContainsKey($cert.Thumbprint)) { continue }
-            $seen[$cert.Thumbprint] = $true
-            $der = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
-            [System.IO.File]::WriteAllBytes($tmp, $der)
-            & $keytool -importcert -noprompt -trustcacerts -alias ("corp_" + $cert.Thumbprint) `
-                -file $tmp -keystore $cacerts -storepass changeit 2>&1 | Out-Null
+    $savedEap = $ErrorActionPreference
+    # keytool пишет предупреждения в stderr; при Stop это ложно валит сборку.
+    $ErrorActionPreference = 'Continue'
+    try {
+        foreach ($store in $stores) {
+            foreach ($cert in Get-ChildItem $store -ErrorAction SilentlyContinue) {
+                if ($seen.ContainsKey($cert.Thumbprint)) { continue }
+                $seen[$cert.Thumbprint] = $true
+                $der = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+                [System.IO.File]::WriteAllBytes($tmp, $der)
+                & $keytool -importcert -noprompt -trustcacerts -alias ("corp_" + $cert.Thumbprint) `
+                    -file $tmp -cacerts -storepass changeit 2>&1 | Out-Null
+            }
         }
     }
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    Set-Content -Path $marker -Value (Get-Date).ToString('u') -Encoding ASCII
+    finally {
+        $ErrorActionPreference = $savedEap
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        Set-Content -Path $marker -Value (Get-Date).ToString('u') -Encoding ASCII
+    }
 }
 
 function Resolve-AndroidSdk {
