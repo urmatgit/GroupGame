@@ -302,6 +302,83 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return handleResponse<T>(response);
 }
 
+/** Результат multipart-запроса, одинаковый для XHR и fetch. */
+type UploadResult = { status: number; text: string };
+
+/**
+ * React Native (Expo Winter fetch) не поддерживает FormData-части вида
+ * `{ uri, name, type }` и падает с "Unsupported FormDataPart implementation".
+ * На нативных платформах отправляем multipart через классический XMLHttpRequest:
+ * RN-сеть умеет читать файл по content:// или file:// URI.
+ */
+function uploadWithXhr(
+  url: string,
+  formData: FormData,
+  method: HttpMethod,
+  token: string | null,
+): Promise<UploadResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.timeout = 60_000;
+    const headers = authHeaders(token, false);
+    for (const [name, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(name, value);
+    }
+    xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText ?? '' });
+    xhr.onerror = () =>
+      reject(new ApiError({
+        status: 0,
+        code: 'NETWORK_ERROR',
+        detail: 'Нет связи с API. Проверьте, что backend запущен и адрес API доступен.',
+      }));
+    xhr.ontimeout = () =>
+      reject(new ApiError({
+        status: 0,
+        code: 'NETWORK_ERROR',
+        detail: 'Сервер не ответил вовремя. Попробуйте ещё раз.',
+      }));
+    xhr.send(formData);
+  });
+}
+
+async function uploadWithFetch(
+  url: string,
+  formData: FormData,
+  method: HttpMethod,
+  token: string | null,
+): Promise<UploadResult> {
+  const response = await sendRequest(url, {
+    method,
+    headers: authHeaders(token, false),
+    body: formData,
+  });
+  return { status: response.status, text: await response.text() };
+}
+
+function parseUploadResult<T>(result: UploadResult): T {
+  if (result.status < 200 || result.status >= 300) {
+    let problem: ProblemDetails = {};
+    try {
+      const parsed: unknown = result.text ? JSON.parse(result.text) : {};
+      problem = parsed && typeof parsed === 'object' ? (parsed as ProblemDetails) : {};
+    } catch {
+      // ignore
+    }
+    throw toApiError(result.status, problem);
+  }
+  if (result.status === 204 || !result.text) return undefined as T;
+  try {
+    return JSON.parse(result.text) as T;
+  } catch {
+    throw new ApiError({
+      status: result.status,
+      code: 'INVALID_RESPONSE',
+      detail: 'Сервер вернул некорректный JSON',
+    });
+  }
+}
+
 /** Загрузка файлов (multipart/form-data) — например, фото профиля. */
 export async function apiUpload<T>(
   path: string,
@@ -310,32 +387,29 @@ export async function apiUpload<T>(
 ): Promise<T> {
   const { method = 'POST', retryOnUnauthorized = true } = options;
   const url = buildUrl(path);
-
-  const init = (token: string | null): RequestInit => ({
-    method,
-    headers: authHeaders(token, false),
-    body: formData,
-  });
+  const send = (token: string | null): Promise<UploadResult> =>
+    Platform.OS === 'web'
+      ? uploadWithFetch(url, formData, method, token)
+      : uploadWithXhr(url, formData, method, token);
 
   const initialToken = await tokenStorage.getAccessToken();
-  let response = await sendRequest(url, init(initialToken));
+  let result = await send(initialToken);
   let sessionNotified = false;
-  if (response.status === 401 && retryOnUnauthorized) {
+  if (result.status === 401 && retryOnUnauthorized) {
     const refreshed = await refreshSession();
     if (refreshed) {
-      const token = await tokenStorage.getAccessToken();
-      response = await sendRequest(url, init(token));
+      result = await send(await tokenStorage.getAccessToken());
     } else {
       await tokenStorage.clearTokens();
       notifySessionExpired();
       sessionNotified = true;
     }
   }
-  if (response.status === 401 && !sessionNotified) {
+  if (result.status === 401 && !sessionNotified) {
     await tokenStorage.clearTokens();
     notifySessionExpired();
   }
-  return handleResponse<T>(response);
+  return parseUploadResult<T>(result);
 }
 
 /** Только для тестов: сброс single-flight состояния. */
