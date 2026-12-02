@@ -13,6 +13,7 @@ const FORMAT_LABEL: Record<string, string> = {
   Training: ru.player.catalog.formatTraining,
   Leisure: ru.player.catalog.formatLeisure,
   Meetup: ru.player.catalog.formatMeetup,
+  Tournament: ru.player.catalog.formatTournament,
 };
 
 interface GameTileProps {

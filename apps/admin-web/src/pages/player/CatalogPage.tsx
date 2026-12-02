@@ -146,6 +146,7 @@ export function CatalogPage() {
                 { value: 'Training', label: ru.player.catalog.formatTraining },
                 { value: 'Leisure', label: ru.player.catalog.formatLeisure },
                 { value: 'Meetup', label: ru.player.catalog.formatMeetup },
+                { value: 'Tournament', label: ru.player.catalog.formatTournament },
               ]}
               onChange={(event) => updateParam('format', event.target.value)}
             />
