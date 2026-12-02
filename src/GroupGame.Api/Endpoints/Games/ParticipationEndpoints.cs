@@ -14,11 +14,11 @@ public sealed class ParticipationEndpoints : IEndpointGroup
     {
         var games = app.MapApiGroup("games", "Participation");
 
-        games.MapPost("/{id:guid}/join", async (Guid id, ICommandDispatcher dispatcher,
+        games.MapPost("/{id:guid}/join", async (Guid id, JoinGameRequest? request, ICommandDispatcher dispatcher,
                 CancellationToken cancellationToken) =>
                 Results.Created($"/api/games/{id}/participants",
-                    await dispatcher.SendAsync<JoinGameCommand, ParticipationDto>(new JoinGameCommand(id),
-                        cancellationToken)))
+                    await dispatcher.SendAsync<JoinGameCommand, ParticipationDto>(
+                        new JoinGameCommand(id, request?.Guests ?? 0), cancellationToken)))
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
             .WithName("JoinGame")
             .WithSummary("Записаться на игру: основной список или резерв (FIFO)");

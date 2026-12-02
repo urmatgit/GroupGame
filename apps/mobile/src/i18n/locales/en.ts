@@ -275,7 +275,8 @@ export const en: Record<string, any> = {
   'join.leaveReason': 'Reason for leaving',
   'join.leaveReasonPlaceholder': 'Optional — help the organizer',
   'join.confirmTitle': 'Confirm your spot',
-  'join.confirmMainText': 'Participants: {occupied} of {max}. After joining you\'ll be in the main lineup.',
+
+  'join.playersTogether': 'Players in this booking (including you)',  'join.confirmMainText': 'Participants: {occupied} of {max}. After joining you\'ll be in the main lineup.',
   'join.confirmWaitlistText': 'No spots available. You\'ll join the waitlist and get a spot automatically.',
   'join.confirmPrice': 'Pay on site',
   'join.confirm': 'Confirm spot',
@@ -333,7 +334,8 @@ export const en: Record<string, any> = {
   'create.entitlementTemplateText': 'Creating recurring games requires a Premium subscription.',
   'create.goToSubscription': 'See plans',
   'createGame.title': 'Create game',
-  'createGame.subtitle': 'Fill in the details — participants will come',
+
+  'createGame.maxPlayersPerBooking': 'Max players per booking (n)',  'createGame.subtitle': 'Fill in the details — participants will come',
   'createGame.basicSection': 'Basics',
   'createGame.name': 'Game name',
   'createGame.namePlaceholder': 'Volleyball at sunset',

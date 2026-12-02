@@ -275,7 +275,8 @@ export const ky: Record<string, any> = {
   'join.leaveReason': 'Жокко чыгаруу себеби',
   'join.leaveReasonPlaceholder': 'Милдеттүү эмес — уюштуруучуга жардам бериңиз',
   'join.confirmTitle': 'Жазылууну ырастаңыз',
-  'join.confirmMainText': 'Катышуучулар: {occupied} / {max}. Жазылгандан кийин негизги курамга киресиз.',
+
+  'join.playersTogether': 'Өзүңүз менен кошо жазыла турган оюнчулар',  'join.confirmMainText': 'Катышуучулар: {occupied} / {max}. Жазылгандан кийин негизги курамга киресиз.',
   'join.confirmWaitlistText': 'Бош орун жок. Резервге кирип, орунду автоматтык түрдө аласыз.',
   'join.confirmPrice': 'Ошол жерде төлөө',
   'join.confirm': 'Жазылууну ырастоо',
@@ -333,7 +334,8 @@ export const ky: Record<string, any> = {
   'create.entitlementTemplateText': 'Кайталануучу оюндарды түзүү Premium жазылуусу менен жеткиликтүү.',
   'create.goToSubscription': 'Тарифтерди көрүү',
   'createGame.title': 'Оюн түзүү',
-  'createGame.subtitle': 'Параметрлерди толтуруңуз — катышуучулар табылат',
+
+  'createGame.maxPlayersPerBooking': 'Бир жазууда максимум оюнчу (n)',  'createGame.subtitle': 'Параметрлерди толтуруңуз — катышуучулар табылат',
   'createGame.basicSection': 'Негизги',
   'createGame.name': 'Оюндун аталышы',
   'createGame.namePlaceholder': 'Күн баткандагы волейбол',

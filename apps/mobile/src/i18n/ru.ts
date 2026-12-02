@@ -281,6 +281,7 @@ export const ru = {
     gameWillStart: (relative: string) => `До начала ${relative}`,
   },
   join: {
+    playersTogether: 'Сколько игроков записать вместе с собой',
     join: 'Записаться',
     joinWaitlist: 'Встать в резерв',
     joining: 'Записываемся…',
@@ -362,6 +363,7 @@ export const ru = {
     timezoneNote: (tz: string) => `Время указывается в часовом поясе устройства (${tz}).`,
   },
   createGame: {
+    maxPlayersPerBooking: 'Максимум игроков вместе с собой (n)',
     title: 'Создание игры',
     formatSection: 'Формат',
     subtitle: 'Заполните параметры — участники найдутся',

@@ -213,6 +213,7 @@ export type OrganizerDto = {
 
 export type MyParticipationDto = {
   status: ParticipationStatus;
+  guestCount?: number;
   queuePosition?: number | null;
 };
 
@@ -257,6 +258,7 @@ export type GameDto = {
   startLocal?: string | null;
   durationMinutes?: number;
   maxPlayers: number;
+  maxPlayersPerBooking?: number;
   occupiedPlaces?: number;
   waitlistCount?: number;
   freePlaces?: number;
@@ -295,6 +297,7 @@ export type CreateGameRequest = {
   durationMinutes: number;
   timeZoneId: string;
   maxPlayers: number;
+  maxPlayersPerBooking?: number;
   priceAmount: number;
   currency: string;
   description?: string | null;
@@ -315,6 +318,7 @@ export type GameParticipantDto = {
   displayName: string;
   photoUrl?: string | null;
   status: ParticipationStatus;
+  guestCount?: number;
   queuePosition?: number | null;
   joinedAt?: IsoDateTime;
   rating?: number | null;

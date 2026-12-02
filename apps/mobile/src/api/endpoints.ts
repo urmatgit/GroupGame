@@ -252,9 +252,10 @@ export const gamesApi = {
     );
     return unwrapItems(response);
   },
-  join(id: string): Promise<ParticipationDto> {
+  join(id: string, guests = 0): Promise<ParticipationDto> {
     return apiRequest<ParticipationDto>(`/api/games/${encodeURIComponent(id)}/join`, {
       method: 'POST',
+      body: { guests },
     });
   },
   leave(id: string, payload: LeaveGameRequest = {}): Promise<void> {

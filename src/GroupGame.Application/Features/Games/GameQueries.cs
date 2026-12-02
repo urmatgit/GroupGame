@@ -117,6 +117,7 @@ public sealed class GetGameParticipantsQueryHandler
                 participant.User?.PhotoUrl,
                 participant.Status,
                 participant.QueuePosition,
+                participant.GuestCount,
                 participant.JoinedAt,
                 participant.UserId == game.OrganizerId,
                 rating.Average,
@@ -261,7 +262,7 @@ internal static class GameViewFactory
             .GroupBy(participant => participant.GameId)
             .Select(group => new
             {
-                Main = group.Count(p => p.Status == ParticipantStatus.Main),
+                Main = group.Where(p => p.Status == ParticipantStatus.Main).Sum(p => 1 + p.GuestCount),
                 Waitlist = group.Count(p => p.Status == ParticipantStatus.Waitlist)
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -312,7 +313,7 @@ internal static class GameViewFactory
         if (query.MinFreePlaces is { } minFreePlaces)
         {
             source = source.Where(game =>
-                game.MaxPlayers - game.Participants.Count(p => p.Status == ParticipantStatus.Main) >= minFreePlaces);
+                game.MaxPlayers - game.Participants.Where(p => p.Status == ParticipantStatus.Main).Sum(p => 1 + p.GuestCount) >= minFreePlaces);
         }
 
         // Local time-of-day window (hours/minutes of the game's local start, stored UTC).
@@ -363,7 +364,7 @@ internal static class GameViewFactory
             GameSortField.CreatedAt => source.OrderByDescending(game => game.CreatedAt)
                 .ThenBy(game => game.StartDateTimeUtc),
             GameSortField.Popularity => source
-                .OrderByDescending(game => game.Participants.Count(p => p.Status == ParticipantStatus.Main))
+                .OrderByDescending(game => game.Participants.Where(p => p.Status == ParticipantStatus.Main).Sum(p => 1 + p.GuestCount))
                 .ThenBy(game => game.StartDateTimeUtc),
             GameSortField.Distance when hasCoordinates => ApplyDistanceOrder(source, query.Lat!.Value, query.Lng!.Value),
             _ => source.OrderBy(game => game.StartDateTimeUtc)
@@ -414,7 +415,7 @@ internal static class GameViewFactory
             .Select(group => new
             {
                 GameId = group.Key,
-                Main = group.Count(p => p.Status == ParticipantStatus.Main),
+                Main = group.Where(p => p.Status == ParticipantStatus.Main).Sum(p => 1 + p.GuestCount),
                 Waitlist = group.Count(p => p.Status == ParticipantStatus.Waitlist)
             })
             .ToListAsync(cancellationToken);

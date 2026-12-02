@@ -40,6 +40,7 @@ import { RatingStars } from '@/components/ui/RatingStars';
 import { TournamentTeamsCard } from '@/components/domain/TournamentTeamsCard';
 import { FormSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState, Notice } from '@/components/ui/States';
+import { Stepper } from '@/components/ui/Stepper';
 import { TextField } from '@/components/ui/TextField';
 import { colors, radius, shadows, spacing } from '@/design/tokens';
 import { useAuth } from '@/auth/AuthContext';
@@ -85,6 +86,7 @@ export default function GameDetailsScreen() {
   const [joinResult, setJoinResult] = useState<ParticipationDto | null>(null);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [joinSize, setJoinSize] = useState(1);
 
   const game = gameQuery.data;
   const participants = participantsQuery.data;
@@ -192,6 +194,7 @@ export default function GameDetailsScreen() {
       return;
     }
     if (action.kind === 'join' || action.kind === 'waitlist') {
+      setJoinSize(1);
       setSheet('join');
       return;
     }
@@ -203,7 +206,7 @@ export default function GameDetailsScreen() {
 
   const confirmJoin = (): void => {
     setActionError(null);
-    joinMutation.mutate(undefined, {
+    joinMutation.mutate(joinSize - 1, {
       onSuccess: (result) => {
         setJoinResult(result);
         setSheet('joinSuccess');
@@ -591,6 +594,15 @@ export default function GameDetailsScreen() {
         }
       >
         {actionError ? <Notice tone="danger" message={actionError} /> : null}
+        {(game.maxPlayersPerBooking ?? 1) > 1 ? (
+          <Stepper
+            label={strings.join.playersTogether}
+            value={joinSize}
+            min={1}
+            max={game.maxPlayersPerBooking ?? 1}
+            onChange={setJoinSize}
+          />
+        ) : null}
         <Notice
           tone="primary"
           message={

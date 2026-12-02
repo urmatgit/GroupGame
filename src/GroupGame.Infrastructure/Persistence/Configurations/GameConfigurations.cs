@@ -12,6 +12,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
         builder.ToAuditableTable("Games", table =>
         {
             table.HasCheckConstraint("CK_Games_MaxPlayers_Positive", "\"MaxPlayers\" > 0");
+            table.HasCheckConstraint("CK_Games_MaxPlayersPerBooking_Positive", "\"MaxPlayersPerBooking\" >= 1 AND \"MaxPlayersPerBooking\" <= 20");
             table.HasCheckConstraint("CK_Games_PriceAmount_NonNegative", "\"PriceAmount\" >= 0");
             table.HasCheckConstraint("CK_Games_Period", "\"EndDateTimeUtc\" > \"StartDateTimeUtc\"");
         });
@@ -163,6 +164,7 @@ public sealed class GameParticipantConfiguration : IEntityTypeConfiguration<Game
                 "\"QueuePosition\" IS NULL OR \"QueuePosition\" >= 1"));
 
         builder.Property(participant => participant.Status).EnumAsString();
+        builder.Property(participant => participant.GuestCount).HasDefaultValue(0);
         builder.Property(participant => participant.JoinedAt).IsRequired();
         builder.Property(participant => participant.CancellationReason).OptionalText(500);
 

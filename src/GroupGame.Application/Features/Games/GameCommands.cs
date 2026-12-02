@@ -185,6 +185,7 @@ public sealed record CreateGameCommand(
     int? MaxTeams = null,
     int? MaxTeamSize = null,
     bool AllowPlayerTeams = true,
+    int MaxPlayersPerBooking = 1,
     string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Изменение игры организатором/администратором; существенные правки пишутся в историю.</summary>
@@ -198,6 +199,7 @@ public sealed record UpdateGameCommand(
     int? DurationMinutes = null,
     string? TimeZoneId = null,
     int? MaxPlayers = null,
+    int? MaxPlayersPerBooking = null,
     decimal? PriceAmount = null,
     string? Currency = null,
     string? Description = null,
@@ -300,6 +302,7 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
             EndDateTimeUtc = command.StartDateTimeUtc.AddMinutes(command.DurationMinutes),
             TimeZoneId = timeZoneId,
             MaxPlayers = command.MaxPlayers,
+            MaxPlayersPerBooking = Math.Clamp(command.MaxPlayersPerBooking, 1, 20),
             PriceAmount = command.PriceAmount,
             Currency = currency,
             Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
@@ -460,11 +463,19 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
             game.Currency = currency;
         }
 
+        if (command.MaxPlayersPerBooking is { } maxPerBooking)
+        {
+            if (maxPerBooking is < 1 or > 20)
+                throw AppExceptions.Validation("Количество игроков вместе с собой должно быть от 1 до 20.");
+            game.MaxPlayersPerBooking = maxPerBooking;
+        }
+
         if (command.MaxPlayers is { } maxPlayers)
         {
             GameWriteSupport.EnsureMaxPlayers(maxPlayers);
-            var occupied = await _db.GameParticipants.CountAsync(participant =>
-                participant.GameId == gameId && participant.Status == ParticipantStatus.Main, cancellationToken);
+            var occupied = await _db.GameParticipants
+                .Where(participant => participant.GameId == gameId && participant.Status == ParticipantStatus.Main)
+                .SumAsync(participant => 1 + participant.GuestCount, cancellationToken);
             if (maxPlayers < occupied)
             {
                 throw AppExceptions.Unprocessable(
@@ -593,9 +604,10 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
         }
 
         // Server-side recalculation: a changed capacity can turn Full back into Open.
-        var mainCount = await _db.GameParticipants.CountAsync(participant =>
-            participant.GameId == gameId && participant.Status == ParticipantStatus.Main, cancellationToken);
-        game.Status = game.CalculateStatus(mainCount);
+        var occupiedSeats = await _db.GameParticipants
+            .Where(participant => participant.GameId == gameId && participant.Status == ParticipantStatus.Main)
+            .SumAsync(participant => 1 + participant.GuestCount, cancellationToken);
+        game.Status = game.CalculateStatus(occupiedSeats);
 
         await _db.SaveChangesAsync(cancellationToken);
 

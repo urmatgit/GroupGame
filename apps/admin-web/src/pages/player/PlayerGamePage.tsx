@@ -59,6 +59,8 @@ export function PlayerGamePage() {
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, AttendanceMarkPayload['status']>>({});
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const [photoPreviewIndex, setPhotoPreviewIndex] = useState<number | null>(null);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [joinSize, setJoinSize] = useState(1);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [ratingComment, setRatingComment] = useState('');
 
@@ -145,9 +147,10 @@ export function PlayerGamePage() {
   };
 
   const joinMutation = useMutation({
-    mutationFn: () => playerApi.join(id),
+    mutationFn: (guests: number) => playerApi.join(id, guests),
     onSuccess: async (result) => {
       toast.success(result.status === 'Waitlist' ? ru.player.game.waitlistSuccess : ru.player.game.joinSuccess);
+      setJoinOpen(false);
       await invalidateGame();
     },
     onError: (error) => toast.error(ru.toast.error, (error as ApiError).message),
@@ -280,7 +283,15 @@ export function PlayerGamePage() {
               <Button
                 variant="primary"
                 loading={joinMutation.isPending}
-                onClick={() => joinMutation.mutate()}
+                onClick={() => {
+                  const maxGroup = game.maxPlayersPerBooking ?? 1;
+                  if (maxGroup > 1) {
+                    setJoinSize(1);
+                    setJoinOpen(true);
+                  } else {
+                    joinMutation.mutate(0);
+                  }
+                }}
               >
                 {joinButtonLabel(game)}
               </Button>
@@ -591,6 +602,7 @@ export function PlayerGamePage() {
                           <span>
                             {participant.displayName}
                             {participant.userId === user?.id ? <span className="text-sm muted"> (вы)</span> : null}
+                            {participant.guestCount ? <span className="text-sm muted"> +{participant.guestCount} вместе</span> : null}
                             {participant.isOrganizer ? (
                               <Badge tone="info" className="ml-6">
                                 {ru.player.myGames.organizerBadge}
@@ -671,6 +683,35 @@ export function PlayerGamePage() {
           </Card>
         </aside>
       </div>
+
+      <Modal
+        open={joinOpen}
+        onClose={() => setJoinOpen(false)}
+        title={ru.player.game.joinGroupTitle}
+        subtitle={ru.player.game.joinGroupHint}
+        footer={
+          <div className="row-gap row-gap--end">
+            <Button variant="ghost" onClick={() => setJoinOpen(false)}>{ru.common.cancel}</Button>
+            <Button
+              variant="primary"
+              loading={joinMutation.isPending}
+              onClick={() => joinMutation.mutate(joinSize - 1)}
+            >
+              {ru.player.game.joinGroupConfirm}
+            </Button>
+          </div>
+        }
+      >
+        <SelectField
+          label={ru.player.game.joinGroupTitle}
+          value={String(joinSize)}
+          onChange={(event) => setJoinSize(Number(event.target.value))}
+          options={Array.from({ length: game.maxPlayersPerBooking ?? 1 }, (_, index) => ({
+            value: String(index + 1),
+            label: String(index + 1),
+          }))}
+        />
+      </Modal>
 
       <ConfirmDialog
         open={leaveOpen}

@@ -956,7 +956,11 @@ export const en: Record<string, string> = {
   'player.create.time': 'Start time',
   'player.create.duration': 'Duration, minutes',
   'player.create.maxPlayers': 'Maximum players',
-  'player.create.price': 'Price, ₽ (0 — free)',
+
+  'player.create.maxPlayersPerBooking': 'Max players per booking',
+  'player.game.joinGroupTitle': 'How many players to register',
+  'player.game.joinGroupHint': 'Including yourself',
+  'player.game.joinGroupConfirm': 'Register',  'player.create.price': 'Price, ₽ (0 — free)',
   'player.create.description': 'Description',
   'player.create.rules': 'Rules',
   'player.create.visibility': 'Visibility',

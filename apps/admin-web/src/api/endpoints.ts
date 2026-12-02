@@ -1087,8 +1087,8 @@ export const playerApi = {
   history: async (id: string): Promise<GameHistoryEntryDto[]> =>
     normalizeGameHistory(await request<unknown>(`/games/${id}/history`)),
 
-  join: (id: string): Promise<ParticipationResultDto> =>
-    request<ParticipationResultDto>(`/games/${id}/join`, { method: 'POST' }),
+  join: (id: string, guests = 0): Promise<ParticipationResultDto> =>
+    request<ParticipationResultDto>(`/games/${id}/join`, { method: 'POST', body: { guests } }),
   leave: (id: string, reason?: string | null): Promise<ParticipationResultDto> =>
     request<ParticipationResultDto>(`/games/${id}/leave`, { method: 'POST', body: { reason } }),
   cancelGame: (id: string, reason: string): Promise<GameDto> =>

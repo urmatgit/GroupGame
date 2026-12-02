@@ -15,6 +15,7 @@ import type {
   CreateGameRequest,
   CreateTemplateRequest,
   LeaveGameRequest,
+  ParticipationDto,
   NotificationPreferences,
   RemoveParticipantRequest,
   SubmitRatingsRequest,
@@ -148,8 +149,8 @@ export function useAddGameTeamMembers(gameId: string | undefined) {
 
 export function useJoinGame(gameId: string | undefined) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => gamesApi.join(gameId ?? ''),
+  return useMutation<ParticipationDto, Error, number>({
+    mutationFn: (guests: number) => gamesApi.join(gameId ?? '', guests),
     onSuccess: () => invalidateGame(queryClient, gameId),
   });
 }

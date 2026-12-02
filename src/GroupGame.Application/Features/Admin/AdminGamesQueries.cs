@@ -60,7 +60,7 @@ public sealed class GetAdminGamesQueryHandler
                 game.Venue == null ? null : game.Venue.Name, game.OrganizerId,
                 game.Organizer.FirstName + " " + game.Organizer.LastName, game.StartDateTimeUtc,
                 game.EndDateTimeUtc, game.Status, game.Visibility, game.MaxPlayers,
-                game.Participants.Count(participant => participant.Status == ParticipantStatus.Main),
+                game.Participants.Where(participant => participant.Status == ParticipantStatus.Main).Sum(participant => 1 + participant.GuestCount),
                 game.Participants.Count(participant => participant.Status == ParticipantStatus.Waitlist),
                 game.PriceAmount, game.Currency, 0, game.CreatedAt))
             .ToListAsync(cancellationToken);
@@ -184,7 +184,7 @@ internal static class AdminGameReads
                 game.Venue == null ? null : game.Venue.Name, game.OrganizerId,
                 game.Organizer.FirstName + " " + game.Organizer.LastName, game.StartDateTimeUtc,
                 game.EndDateTimeUtc, game.Status, game.Visibility, game.MaxPlayers,
-                game.Participants.Count(participant => participant.Status == ParticipantStatus.Main),
+                game.Participants.Where(participant => participant.Status == ParticipantStatus.Main).Sum(participant => 1 + participant.GuestCount),
                 game.Participants.Count(participant => participant.Status == ParticipantStatus.Waitlist),
                 game.PriceAmount, game.Currency, 0, game.CreatedAt))
             .FirstOrDefaultAsync(cancellationToken)

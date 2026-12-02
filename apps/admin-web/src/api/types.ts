@@ -175,6 +175,7 @@ export interface UpdateGamePayload {
   durationMinutes?: number;
   timeZoneId?: string;
   maxPlayers?: number;
+  maxPlayersPerBooking?: number;
   priceAmount?: number;
   currency?: string;
   description?: string | null;
@@ -247,6 +248,7 @@ export interface GameDto {
   startLocal: string;
   durationMinutes: number;
   maxPlayers: number;
+  maxPlayersPerBooking?: number;
   occupiedPlaces: number;
   waitlistCount: number;
   freePlaces: number;
@@ -403,6 +405,7 @@ export interface CreateGamePayload {
   durationMinutes: number;
   timeZoneId: string;
   maxPlayers: number;
+  maxPlayersPerBooking?: number;
   priceAmount: number;
   currency: string;
   description?: string | null;
@@ -431,6 +434,7 @@ export interface GameParticipantDto {
   photoUrl: string | null;
   status: ParticipationStatus;
   queuePosition: number | null;
+  guestCount?: number;
   joinedAt: string;
   attendance?: 'Attended' | 'NoShow' | 'Excused' | 'Unknown';
   rating?: number | null;

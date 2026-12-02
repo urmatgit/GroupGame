@@ -330,6 +330,9 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<int>("MaxPlayers")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MaxPlayersPerBooking")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("MaxTeamSize")
                         .HasColumnType("integer");
 
@@ -431,6 +434,8 @@ namespace GroupGame.Infrastructure.Migrations
 
                     b.ToTable("Games", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Games_MaxPlayersPerBooking_Positive", "\"MaxPlayersPerBooking\" >= 1 AND \"MaxPlayersPerBooking\" <= 20");
+
                             t.HasCheckConstraint("CK_Games_MaxPlayers_Positive", "\"MaxPlayers\" > 0");
 
                             t.HasCheckConstraint("CK_Games_Period", "\"EndDateTimeUtc\" > \"StartDateTimeUtc\"");
@@ -544,6 +549,11 @@ namespace GroupGame.Infrastructure.Migrations
 
                     b.Property<Guid>("GameId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("GuestCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<bool>("IsLateCancellation")
                         .HasColumnType("boolean");

@@ -97,6 +97,14 @@ export function GameFormFields({
           ]}
         />
         <TextField label={ru.player.create.name} value={state.name} onChange={(event) => onChange('name', event.target.value)} required />
+        <TextField
+          type="number"
+          min={1}
+          max={20}
+          label={ru.player.create.maxPlayersPerBooking}
+          value={state.maxPlayersPerBooking}
+          onChange={(event) => onChange('maxPlayersPerBooking', event.target.value)}
+        />
         <SelectField
           label={ru.player.create.level}
           value={state.levelId}

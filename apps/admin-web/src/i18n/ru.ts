@@ -1012,6 +1012,9 @@ export const ru = {
       markExcused: 'Уважительная причина',
       cancelledBanner: 'Игра отменена',
       fullBanner: 'Мест нет — можно записаться в резерв',
+      joinGroupTitle: 'Сколько игроков записать',
+      joinGroupHint: 'Включая себя',
+      joinGroupConfirm: 'Записаться',
     },
     myGames: {
       title: 'Мои игры',
@@ -1046,6 +1049,7 @@ export const ru = {
       time: 'Время начала',
       duration: 'Длительность, минут',
       maxPlayers: 'Максимум игроков',
+      maxPlayersPerBooking: 'Максимум игроков вместе с собой (n)',
       price: 'Стоимость, ₽ (0 — бесплатно)',
       description: 'Описание',
       descriptionHint: 'Можно оформить текст: **жирный**, *курсив*, ## заголовок, - список, [ссылка](https://...)',

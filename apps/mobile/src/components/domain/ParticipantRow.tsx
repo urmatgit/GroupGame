@@ -44,6 +44,7 @@ export function ParticipantRow({
         <View style={styles.nameRow}>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.name}>
             {participant.displayName}
+            {participant.guestCount ? ` +${participant.guestCount}` : ''}
           </AppText>
           {isOrganizer ? (
             <Badge label={strings.participants.organizerBadge} tone="primary" icon={Crown} />

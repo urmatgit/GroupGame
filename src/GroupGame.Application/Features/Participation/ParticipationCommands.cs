@@ -14,7 +14,9 @@ namespace GroupGame.Application.Features.Participation;
 /// Каждая мутация выполняется в одной транзакции, которая сначала берёт advisory lock по игре,
 /// поэтому два одновременных запроса никогда не займут одно и то же последнее место.
 /// </summary>
-public sealed record JoinGameCommand(Guid GameId) : ICommand<ParticipationDto>;
+public sealed record JoinGameRequest(int Guests = 0);
+
+public sealed record JoinGameCommand(Guid GameId, int Guests = 0) : ICommand<ParticipationDto>;
 
 /// <summary>Отмена собственного участия; после дедлайна — только организатор/админ с force и причиной.</summary>
 public sealed record LeaveGameCommand(Guid GameId, string? Reason = null, bool Force = false)
@@ -89,8 +91,31 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
             throw AppExceptions.Conflict("Вы уже записаны в эту игру.", ErrorCodes.AlreadyJoined);
         }
 
-        var mainCount = participants.Count(participant => participant.Status == ParticipantStatus.Main);
-        var status = ParticipationRules.DecideInitialStatus(mainCount, game.MaxPlayers);
+        if (command.Guests < 0)
+            throw AppExceptions.Validation("Количество дополнительных игроков не может быть отрицательным.");
+        if (command.Guests + 1 > game.MaxPlayersPerBooking)
+            throw AppExceptions.Validation(
+                $"Организатор разрешает записать вместе с собой не более {game.MaxPlayersPerBooking} игроков.");
+
+        var occupiedSeats = participants
+            .Where(participant => participant.Status == ParticipantStatus.Main)
+            .Sum(participant => 1 + participant.GuestCount);
+        var seats = 1 + command.Guests;
+        ParticipantStatus status;
+        if (occupiedSeats + seats <= game.MaxPlayers)
+        {
+            status = ParticipantStatus.Main;
+        }
+        else if (command.Guests == 0)
+        {
+            status = ParticipantStatus.Waitlist;
+        }
+        else
+        {
+            throw AppExceptions.Conflict(
+                $"Недостаточно свободных мест для группы из {seats} игроков.",
+                ErrorCodes.SlotUnavailable);
+        }
 
         // The unique index (GameId, UserId) means a previous leave leaves a Cancelled/Removed row:
         // re-joining reactivates it instead of inserting a duplicate.
@@ -104,6 +129,7 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
         }
 
         participant.Status = status;
+        participant.GuestCount = status == ParticipantStatus.Main ? command.Guests : 0;
         participant.QueuePosition = status == ParticipantStatus.Waitlist
             ? ParticipationRules.NextQueuePosition(participants)
             : null;
@@ -113,10 +139,13 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
         participant.CancelledByUserId = null;
         participant.IsLateCancellation = false;
 
-        if (status == ParticipantStatus.Main) mainCount++;
+        if (status == ParticipantStatus.Main) occupiedSeats += seats;
 
+        var seatsLabel = seats > 1 ? $" ({seats} игрока вместе)" : string.Empty;
         GameWriteSupport.AddHistory(_db, _clock, gameId, GameChangeType.ParticipantReported,
-            status == ParticipantStatus.Main ? "Участник записан в основной список" : "Участник записан в резерв",
+            status == ParticipantStatus.Main
+                ? $"Участник записан в основной список{seatsLabel}"
+                : "Участник записан в резерв",
             userId);
 
         _db.GameParticipantHistory.Add(new GameParticipantHistory
@@ -131,7 +160,7 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
             CreatedAt = now
         });
 
-        game.Status = game.CalculateStatus(mainCount);
+        game.Status = game.CalculateStatus(occupiedSeats);
 
         try
         {
@@ -146,7 +175,9 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
         if (status == ParticipantStatus.Main)
         {
             await _notifications.NotifyAsync(userId, NotificationType.JoinConfirmed, "Вы записаны на игру",
-                $"Вы записаны в основной список игры «{game.Name}».", new { gameId }, cancellationToken);
+                seats > 1
+                    ? $"Вы записались в игру «{game.Name}» вместе с {command.Guests} игроками (всего {seats})."
+                    : $"Вы записаны в основной список игры «{game.Name}».", new { gameId }, cancellationToken);
 
             if (game.Status == GameStatus.Full)
             {
@@ -257,6 +288,7 @@ public sealed class LeaveGameHandler : ICommandHandler<LeaveGameCommand, Partici
         var fromStatus = participant.Status;
         participant.Status = ParticipantStatus.Cancelled;
         participant.QueuePosition = null;
+        participant.GuestCount = 0;
         participant.LeftAt = now;
         participant.CancellationReason = string.IsNullOrWhiteSpace(command.Reason) ? null : command.Reason.Trim();
         participant.CancelledByUserId = userId;
@@ -389,6 +421,7 @@ public sealed class RemoveGameParticipantHandler : ICommandHandler<RemoveGamePar
         var fromStatus = participant.Status;
         participant.Status = ParticipantStatus.Removed;
         participant.QueuePosition = null;
+        participant.GuestCount = 0;
         participant.LeftAt = now;
         participant.CancellationReason = command.Reason!.Trim();
         participant.CancelledByUserId = actorId;
@@ -484,8 +517,10 @@ public sealed class PromoteGameParticipantHandler
                      ?? throw AppExceptions.Unprocessable("Пользователь не находится в резерве этой игры.",
                          ErrorCodes.Validation);
 
-        var mainCount = participants.Count(item => item.Status == ParticipantStatus.Main);
-        if (mainCount >= game.MaxPlayers)
+        var occupiedSeats = participants
+            .Where(item => item.Status == ParticipantStatus.Main)
+            .Sum(item => 1 + item.GuestCount);
+        if (occupiedSeats + 1 + target.GuestCount > game.MaxPlayers)
         {
             throw AppExceptions.Conflict("Свободных мест нет — продвижение невозможно.",
                 ErrorCodes.SlotUnavailable);
@@ -558,7 +593,10 @@ internal static class ParticipationOperations
         List<GameParticipant> participants, DateTimeOffset now, Guid actorId, CancellationToken cancellationToken)
     {
         if (!game.AcceptsParticipants(now)) return null;
-        if (participants.Count(participant => participant.Status == ParticipantStatus.Main) >= game.MaxPlayers)
+        var occupiedSeats = participants
+            .Where(participant => participant.Status == ParticipantStatus.Main)
+            .Sum(participant => 1 + participant.GuestCount);
+        if (occupiedSeats >= game.MaxPlayers)
         {
             return null;
         }
@@ -576,6 +614,7 @@ internal static class ParticipationOperations
         var fromStatus = promoted.Status;
         promoted.Status = ParticipantStatus.Main;
         promoted.QueuePosition = null;
+        promoted.GuestCount = 0;
 
         db.GameParticipantHistory.Add(new GameParticipantHistory
         {
@@ -600,10 +639,13 @@ internal static class ParticipationOperations
         return promoted;
     }
 
+    public static int OccupiedSeats(IEnumerable<GameParticipant> participants) =>
+        participants.Where(participant => participant.Status == ParticipantStatus.Main)
+            .Sum(participant => 1 + participant.GuestCount);
+
     public static void RecalculateStatus(Game game, List<GameParticipant> participants)
     {
-        var mainCount = participants.Count(participant => participant.Status == ParticipantStatus.Main);
-        game.Status = game.CalculateStatus(mainCount);
+        game.Status = game.CalculateStatus(OccupiedSeats(participants));
     }
 
     public static void EnsureOrganizerOrAdmin(Game game, Guid actorId, ICurrentUser currentUser)
@@ -620,7 +662,7 @@ internal static class ParticipationOperations
     public static ParticipationDto ToDto(Game game, GameParticipant participant,
         List<GameParticipant> participants, bool promotedFromWaitlist = false)
     {
-        var mainCount = participants.Count(item => item.Status == ParticipantStatus.Main);
+        var occupiedSeats = OccupiedSeats(participants);
         var waitlistCount = participants.Count(item => item.Status == ParticipantStatus.Waitlist);
         return new ParticipationDto(
             game.Id,
@@ -628,9 +670,9 @@ internal static class ParticipationOperations
             participant.Status,
             participant.QueuePosition,
             participant.JoinedAt,
-            mainCount,
+            occupiedSeats,
             waitlistCount,
-            Math.Max(0, game.MaxPlayers - mainCount),
+            Math.Max(0, game.MaxPlayers - occupiedSeats),
             game.Status,
             promotedFromWaitlist);
     }

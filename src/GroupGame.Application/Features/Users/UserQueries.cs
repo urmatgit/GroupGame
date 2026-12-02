@@ -161,9 +161,9 @@ public sealed class GetMyGamesQueryHandler : IQueryHandler<GetMyGamesQuery, Page
                     .Select(participant => (ParticipantStatus?)participant.Status)
                     .FirstOrDefault(),
                 game.MaxPlayers,
-                game.Participants.Count(participant => participant.Status == ParticipantStatus.Main),
+                game.Participants.Where(participant => participant.Status == ParticipantStatus.Main).Sum(participant => 1 + participant.GuestCount),
                 game.Participants.Count(participant => participant.Status == ParticipantStatus.Waitlist),
-                game.MaxPlayers - game.Participants.Count(participant => participant.Status == ParticipantStatus.Main),
+                game.MaxPlayers - game.Participants.Where(participant => participant.Status == ParticipantStatus.Main).Sum(participant => 1 + participant.GuestCount),
                 game.PriceAmount,
                 game.Currency))
             .ToListAsync(cancellationToken);
