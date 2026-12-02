@@ -41,6 +41,7 @@ $tag = "v$Version"
 $outDir = Join-Path $root 'artifacts\releases'
 $testDir = Join-Path $root 'artifacts\test'
 $updater = Join-Path $root 'deploy\scripts\update-test-from-release.sh'
+$installTest = Join-Path $root 'deploy\scripts\install-test-vps.sh'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 
 if ([string]::IsNullOrWhiteSpace($Token)) {
@@ -91,8 +92,8 @@ $headers = @{
 }
 $payload = @{
     tag_name         = $tag
-    name             = "Group Game Test $Version"
-    body             = 'Test release: universal platform, tournament teams, mobile fixes.'
+    name             = "Group Game $Version"
+    body             = 'Group Game Release: Test and Production artifacts, server install/update scripts.'
     draft            = $false
     prerelease       = $false
     target_commitish = 'master'
@@ -123,6 +124,7 @@ function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
 Send-Asset $zip "groupgame-test-$Version.zip" 'application/zip'
 Send-Asset $sha "groupgame-test-$Version.zip.sha256" 'text/plain'
 Send-Asset $updater 'update-test-from-release.sh' 'text/x-shellscript'
+Send-Asset $installTest 'install-test-vps.sh' 'text/x-shellscript'
 if ($apkFinal) { Send-Asset $apkFinal "groupgame-mobile-test-$Version.apk" 'application/vnd.android.package-archive' }
 
 Write-Host ''
