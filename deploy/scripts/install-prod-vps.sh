@@ -146,7 +146,7 @@ cat > "$ENV_FILE" <<EOF
 ASPNETCORE_ENVIRONMENT=Production
 ASPNETCORE_URLS=http://127.0.0.1:${API_PORT}
 Kestrel__Endpoints__Https__Url=http://127.0.0.1:${API_PORT}
-ConnectionStrings__Default=Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Production
+ConnectionStrings__Default='Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Production'
 Jwt__SigningKey=${JWT_KEY}
 Seed__AdminEmail=${PROD_ADMIN_EMAIL}
 Seed__AdminPassword=${PROD_ADMIN_PASSWORD}

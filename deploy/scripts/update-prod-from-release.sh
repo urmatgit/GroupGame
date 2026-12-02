@@ -168,10 +168,17 @@ chmod -R u+rwX,g+rwX "$API/wwwroot"
 
 log "Применяю миграции efbundle"
 (
-  set -a
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
-  set +a
+  # Безопасно читаем env-файл, не выполняя его как shell-скрипт.
+  while IFS= read -r line; do
+    case "$line" in ''|\#*) continue;; esac
+    key="${line%%=*}"
+    value="${line#*=}"
+    case "$value" in
+      \'*\') value="${value:1:${#value}-2}" ;;
+      \"*\") value="${value:1:${#value}-2}" ;;
+    esac
+    export "$key=$value"
+  done < "$ENV_FILE"
   cd "$PROD"
   install -m 755 "$WORK/release/efbundle" "$PROD/efbundle"
   "$PROD/efbundle" || exit 1
