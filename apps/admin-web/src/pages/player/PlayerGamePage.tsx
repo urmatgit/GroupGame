@@ -12,6 +12,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { TournamentTeamsPanel } from '@/pages/player/TournamentTeamsPanel';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TextAreaField, SelectField } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
@@ -508,6 +509,13 @@ export function PlayerGamePage() {
               </CardBody>
             </Card>
           ) : null}
+
+          <TournamentTeamsPanel
+            game={game}
+            participants={participantsQuery.data}
+            user={user}
+            onChanged={invalidateGame}
+          />
 
           <Card>
             <CardHeader

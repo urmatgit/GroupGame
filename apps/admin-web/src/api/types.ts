@@ -180,6 +180,9 @@ export interface UpdateGamePayload {
   description?: string | null;
   rules?: string | null;
   format?: GameFormat;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
+  allowPlayerTeams?: boolean;
   visibility?: GameVisibility;
   cancellationDeadlineHours?: number | null;
 }
@@ -188,7 +191,7 @@ export interface UpdateGamePayload {
 
 export type GameStatus = 'Draft' | 'Open' | 'Full' | 'InProgress' | 'Completed' | 'Cancelled';
 /** Формат события: игра, тренировка, отдых/пикник или встреча/обсуждение. */
-export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup';
+export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup' | 'Tournament';
 export type GameVisibility = 'Public' | 'Unlisted' | 'Private';
 export type ParticipationStatus = 'Main' | 'Waitlist' | 'Cancelled' | 'Removed';
 export type Currency = 'RUB' | 'USD' | 'EUR';
@@ -199,6 +202,23 @@ export interface GameOrganizerDto {
   photoUrl: string | null;
   rating: number;
   ratingCount: number;
+}
+
+export interface GameTeamMemberDto {
+  userId: string;
+  displayName: string;
+  photoUrl: string | null;
+}
+
+export interface GameTeamDto {
+  id: string;
+  name: string;
+  captainUserId: string;
+  captainName: string;
+  memberCount: number;
+  maxMembers: number;
+  isFull: boolean;
+  members: GameTeamMemberDto[];
 }
 
 export interface GamePhotoDto {
@@ -240,6 +260,10 @@ export interface GameDto {
   photos?: GamePhotoDto[];
   /** Формат события (по умолчанию Game). */
   format?: GameFormat;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
+  allowPlayerTeams?: boolean;
+  teams?: GameTeamDto[];
   visibility: GameVisibility;
   status: GameStatus;
   organizer: GameOrganizerDto;
@@ -384,6 +408,9 @@ export interface CreateGamePayload {
   description?: string | null;
   rules?: string | null;
   format?: GameFormat;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
+  allowPlayerTeams?: boolean;
   visibility: GameVisibility;
   cancellationDeadlineHours?: number | null;
 }

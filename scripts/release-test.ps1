@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
 .SYNOPSIS
     Собирает Test-релиз Group Game и загружает его в GitHub Release.
@@ -98,8 +98,19 @@ $payload = @{
     target_commitish = 'master'
 } | ConvertTo-Json -Compress
 
-$release = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" `
-    -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
+$payloadFile = Join-Path ([System.IO.Path]::GetTempPath()) 'groupgame-release-payload.json'
+[System.IO.File]::WriteAllText($payloadFile, $payload, (New-Object System.Text.UTF8Encoding($false)))
+$releaseFile = Join-Path ([System.IO.Path]::GetTempPath()) 'groupgame-release-response.json'
+$code = & curl.exe -sS --max-time 60 -o $releaseFile -w '%{http_code}' -X POST `
+    -H "Authorization: Bearer $Token" -H 'Accept: application/vnd.github+json' `
+    -H 'Content-Type: application/json' --data-binary "@$payloadFile" `
+    "https://api.github.com/repos/$Repo/releases"
+if ($code -ne '201') {
+    Get-Content $releaseFile -Raw | Write-Host
+    throw "GitHub release: HTTP $code"
+}
+$release = Get-Content $releaseFile -Raw | ConvertFrom-Json
+Remove-Item $payloadFile, $releaseFile -Force -ErrorAction SilentlyContinue
 
 function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
     Write-Host "    upload $Name" -ForegroundColor DarkGray

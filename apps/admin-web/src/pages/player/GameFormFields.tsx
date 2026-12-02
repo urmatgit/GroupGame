@@ -52,8 +52,37 @@ export function GameFormFields({
             { value: 'Training', label: ru.player.catalog.formatTraining },
             { value: 'Leisure', label: ru.player.catalog.formatLeisure },
             { value: 'Meetup', label: ru.player.catalog.formatMeetup },
+            { value: 'Tournament', label: ru.player.catalog.formatTournament },
           ]}
         />
+        {state.format === 'Tournament' ? (
+          <>
+            <TextField
+              type="number"
+              min={2}
+              max={64}
+              label={ru.player.create.maxTeams}
+              value={state.maxTeams}
+              onChange={(event) => onChange('maxTeams', event.target.value)}
+            />
+            <TextField
+              type="number"
+              min={2}
+              max={50}
+              label={ru.player.create.maxTeamSize}
+              value={state.maxTeamSize}
+              onChange={(event) => onChange('maxTeamSize', event.target.value)}
+            />
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={state.allowPlayerTeams}
+                onChange={(event) => onChange('allowPlayerTeams', event.target.checked)}
+              />
+              <span className="checkbox__text">{ru.player.create.allowPlayerTeams}</span>
+            </label>
+          </>
+        ) : null}
         <SelectField
           label={ru.player.create.sport}
           value={state.sportId}

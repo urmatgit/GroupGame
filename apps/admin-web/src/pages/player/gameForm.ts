@@ -5,6 +5,9 @@ import type { CreateGamePayload, UpdateGamePayload } from '@/api/types';
 export interface GameFormState {
   sportId: string;
   format: GameFormat;
+  maxTeams: string;
+  maxTeamSize: string;
+  allowPlayerTeams: boolean;
   name: string;
   levelId: string;
   cityId: string;
@@ -23,6 +26,9 @@ export interface GameFormState {
 export const emptyGameForm: GameFormState = {
   sportId: '',
   format: 'Game',
+  maxTeams: '4',
+  maxTeamSize: '6',
+  allowPlayerTeams: true,
   name: '',
   levelId: '',
   cityId: '',
@@ -70,6 +76,9 @@ export function formFromGame(game: GameDto): GameFormState {
   return {
     sportId: game.sportId,
     format: game.format ?? 'Game',
+    maxTeams: String(game.maxTeams ?? 4),
+    maxTeamSize: String(game.maxTeamSize ?? 6),
+    allowPlayerTeams: game.allowPlayerTeams ?? true,
     name: game.name,
     levelId: game.levelId ?? '',
     cityId: game.cityId ?? '',
@@ -93,6 +102,9 @@ export function toCreatePayload(state: GameFormState): CreateGamePayload | null 
   return {
     sportId: state.sportId,
     format: state.format,
+    maxTeams: state.format === 'Tournament' ? Number(state.maxTeams) || 4 : null,
+    maxTeamSize: state.format === 'Tournament' ? Number(state.maxTeamSize) || 6 : null,
+    allowPlayerTeams: state.allowPlayerTeams,
     name: state.name.trim(),
     levelId: state.levelId || null,
     venueId: state.venueId || null,
@@ -118,6 +130,15 @@ export function toUpdatePayload(original: GameDto, state: GameFormState): Update
   const originalLocal = splitLocalDateTime(original.startDateTimeUtc);
 
   if (state.format !== (original.format ?? 'Game')) payload.format = state.format;
+  if (state.format === 'Tournament') {
+    const maxTeams = Number(state.maxTeams) || 4;
+    const maxTeamSize = Number(state.maxTeamSize) || 6;
+    if (maxTeams !== (original.maxTeams ?? 4)) payload.maxTeams = maxTeams;
+    if (maxTeamSize !== (original.maxTeamSize ?? 6)) payload.maxTeamSize = maxTeamSize;
+    if (state.allowPlayerTeams !== (original.allowPlayerTeams ?? true)) {
+      payload.allowPlayerTeams = state.allowPlayerTeams;
+    }
+  }
   if (state.name.trim() && state.name.trim() !== original.name) payload.name = state.name.trim();
   if ((state.levelId || null) !== (original.levelId ?? null)) payload.levelId = state.levelId || null;
   if ((state.cityId || null) !== (original.cityId ?? null)) payload.cityId = state.cityId || null;

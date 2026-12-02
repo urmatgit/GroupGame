@@ -1076,6 +1076,12 @@ export const playerApi = {
   catalog: (query: PlayerCatalogQuery): Promise<PagedResult<GameDto>> =>
     request<PagedResult<GameDto>>('/games', { query }),
   game: (id: string): Promise<GameDto> => request<GameDto>(`/games/${id}`),
+  createGameTeam: (id: string, name: string): Promise<GameDto> =>
+    request<GameDto>(`/games/${id}/teams`, { method: 'POST', body: { name } }),
+  joinGameTeam: (id: string, teamId: string): Promise<GameDto> =>
+    request<GameDto>(`/games/${id}/teams/${teamId}/join`, { method: 'POST' }),
+  addGameTeamMembers: (id: string, teamId: string, userIds: string[]): Promise<GameDto> =>
+    request<GameDto>(`/games/${id}/teams/${teamId}/members`, { method: 'POST', body: { userIds } }),
   participants: (id: string): Promise<GameParticipantsDto> =>
     request<GameParticipantsDto>(`/games/${id}/participants`),
   history: async (id: string): Promise<GameHistoryEntryDto[]> =>

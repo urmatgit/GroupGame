@@ -2926,3 +2926,49 @@ svg {
   object-fit: contain;
   border-radius: inherit;
 }
+/* Турнирные команды */
+.team-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.team-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.team-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.team-card__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.team-card__member {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.team-card__picker {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.team-create {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.team-create .input { flex: 1; }
