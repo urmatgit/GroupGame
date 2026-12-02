@@ -24,7 +24,7 @@ function template(overrides: Partial<GameTemplateDto> = {}): GameTemplateDto {
     timeZoneId: 'Europe/Moscow',
     status: 'Active',
     generatedCount: 4,
-    nextOccurrenceUtc: '2026-12-01T16:00:00Z',
+    nextOccurrenceUtc: '2026-12-08T16:00:00Z',
     ...overrides,
   };
 }

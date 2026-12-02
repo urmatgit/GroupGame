@@ -216,9 +216,26 @@ export type MyParticipationDto = {
   queuePosition?: number | null;
 };
 
-export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup';
+export type GameFormat = 'Game' | 'Training' | 'Leisure' | 'Meetup' | 'Tournament';
 
 export type GamePhotoDto = { id: string; url: string; isCover: boolean };
+
+export type GameTeamMemberDto = {
+  userId: string;
+  displayName: string;
+  photoUrl?: string | null;
+};
+
+export type GameTeamDto = {
+  id: string;
+  name: string;
+  captainUserId: string;
+  captainName: string;
+  memberCount: number;
+  maxMembers: number;
+  isFull: boolean;
+  members: GameTeamMemberDto[];
+};
 
 export type GameDto = {
   id: string;
@@ -248,6 +265,10 @@ export type GameDto = {
   description?: string | null;
   rules?: string | null;
   format?: GameFormat;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
+  allowPlayerTeams?: boolean;
+  teams?: GameTeamDto[];
   coverImageUrl?: string | null;
   photos?: GamePhotoDto[];
   visibility?: GameVisibility;
@@ -263,6 +284,9 @@ export type GameDto = {
 export type CreateGameRequest = {
   sportId: string;
   format?: GameFormat;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
+  allowPlayerTeams?: boolean;
   name: string;
   levelId?: string | null;
   venueId?: string | null;

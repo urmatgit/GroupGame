@@ -57,6 +57,33 @@ public sealed class GamesEndpoints : IEndpointGroup
             .WithName("CancelGame")
             .WithSummary("Отменить игру с уведомлением участников");
 
+        games.MapPost("/{id:guid}/teams",
+                async (Guid id, GameTeamNameRequest request, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.SendAsync<CreateGameTeamCommand, GameDto>(
+                        new CreateGameTeamCommand(id, request.Name), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("CreateGameTeam")
+            .WithSummary("Создать турнирную команду");
+
+        games.MapPost("/{id:guid}/teams/{teamId:guid}/join",
+                async (Guid id, Guid teamId, ICommandDispatcher dispatcher,
+                    CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.SendAsync<JoinGameTeamCommand, GameDto>(
+                        new JoinGameTeamCommand(id, teamId), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("JoinGameTeam")
+            .WithSummary("Вступить в турнирную команду");
+
+        games.MapPost("/{id:guid}/teams/{teamId:guid}/members",
+                async (Guid id, Guid teamId, GameTeamMembersRequest request,
+                    ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.SendAsync<AddGameTeamMembersCommand, GameDto>(
+                        new AddGameTeamMembersCommand(id, teamId, request.UserIds), cancellationToken)))
+            .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .WithName("AddGameTeamMembers")
+            .WithSummary("Добавить игроков в турнирную команду");
+
         games.MapPost("/{id:guid}/photo",
                 async (Guid id, HttpRequest request, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>

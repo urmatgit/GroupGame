@@ -37,7 +37,8 @@ public enum GameFormat
     Game = 0,
     Training = 1,
     Leisure = 2,
-    Meetup = 3
+    Meetup = 3,
+    Tournament = 4
 }
 
 public enum ParticipantStatus

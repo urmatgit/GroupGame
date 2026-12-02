@@ -182,6 +182,9 @@ public sealed record CreateGameCommand(
     int? CancellationDeadlineHours = null,
     Guid? CityId = null,
     GameFormat Format = GameFormat.Game,
+    int? MaxTeams = null,
+    int? MaxTeamSize = null,
+    bool AllowPlayerTeams = true,
     string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Изменение игры организатором/администратором; существенные правки пишутся в историю.</summary>
@@ -203,6 +206,9 @@ public sealed record UpdateGameCommand(
     int? CancellationDeadlineHours = null,
     Guid? CityId = null,
     GameFormat? Format = null,
+    int? MaxTeams = null,
+    int? MaxTeamSize = null,
+    bool? AllowPlayerTeams = null,
     string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Отмена игры: статус Cancelled, закрытие набора, история и уведомления участникам.</summary>
@@ -249,6 +255,14 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
         GameWriteSupport.EnsureMaxPlayers(command.MaxPlayers);
         GameWriteSupport.EnsurePrice(command.PriceAmount);
 
+        if (command.Format == GameFormat.Tournament)
+        {
+            if (command.MaxTeams is null or < 2 or > 64)
+                throw AppExceptions.Validation("Для турнира укажите количество команд от 2 до 64.");
+            if (command.MaxTeamSize is null or < 2 or > 50)
+                throw AppExceptions.Validation("Для турнира укажите размер команды от 2 до 50 игроков.");
+        }
+
         var sport = await GameWriteSupport.RequireSportAsync(_db, command.SportId, cancellationToken);
         var level = await GameWriteSupport.RequireLevelAsync(_db, command.LevelId, sport.Id, cancellationToken);
         var (venue, city) = await GameWriteSupport.ResolvePlaceAsync(_db, command.VenueId, command.CityId,
@@ -291,6 +305,9 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
             Description = string.IsNullOrWhiteSpace(command.Description) ? null : command.Description.Trim(),
             Rules = string.IsNullOrWhiteSpace(command.Rules) ? null : command.Rules.Trim(),
             Format = command.Format,
+            MaxTeams = command.Format == GameFormat.Tournament ? command.MaxTeams : null,
+            MaxTeamSize = command.Format == GameFormat.Tournament ? command.MaxTeamSize : null,
+            AllowPlayerTeams = command.AllowPlayerTeams,
             CoverImageUrl = string.IsNullOrWhiteSpace(command.CoverImageUrl) ? null : command.CoverImageUrl.Trim(),
             Visibility = command.Visibility,
             CancellationDeadlineHours = deadlineHours,
@@ -476,6 +493,27 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
         if (command.Format is { } format)
         {
             game.Format = format;
+        }
+
+        if (command.MaxTeams is not null)
+            game.MaxTeams = command.MaxTeams;
+        if (command.MaxTeamSize is not null)
+            game.MaxTeamSize = command.MaxTeamSize;
+        if (command.AllowPlayerTeams is { } allowPlayerTeams)
+            game.AllowPlayerTeams = allowPlayerTeams;
+
+        if (game.Format == GameFormat.Tournament)
+        {
+            if (game.MaxTeams is null or < 2 or > 64)
+                throw AppExceptions.Validation("Для турнира укажите количество команд от 2 до 64.");
+            if (game.MaxTeamSize is null or < 2 or > 50)
+                throw AppExceptions.Validation("Для турнира укажите размер команд от 2 до 50 игроков.");
+        }
+        else
+        {
+            game.MaxTeams = null;
+            game.MaxTeamSize = null;
+            game.TeamsJson = null;
         }
 
         if (command.CoverImageUrl is not null)

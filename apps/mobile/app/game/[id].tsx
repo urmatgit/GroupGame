@@ -37,6 +37,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { InfoRow } from '@/components/ui/ListRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { RatingStars } from '@/components/ui/RatingStars';
+import { TournamentTeamsCard } from '@/components/domain/TournamentTeamsCard';
 import { FormSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState, Notice } from '@/components/ui/States';
 import { TextField } from '@/components/ui/TextField';
@@ -492,6 +493,12 @@ export default function GameDetailsScreen() {
               />
             ) : null}
           </Card>
+
+          <TournamentTeamsCard
+            game={game}
+            participants={participants ? [...participants.main, ...participants.waitlist] : undefined}
+            currentUserId={user?.id}
+          />
 
           <Card style={styles.card}>
             <AppText variant="h3">{strings.game.description}</AppText>

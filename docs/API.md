@@ -289,6 +289,21 @@ ParticipantJoined|ParticipantLeft`.
 | GET | `/openapi/v1.json` | OpenAPI-контракт |
 | GET | `/scalar` | интерактивная документация |
 
+## Турнирные команды
+
+Формат `Tournament` (`Game.Format`) включает поля `maxTeams`, `maxTeamSize`, `allowPlayerTeams`
+и список `teams` в `GameDto`. Команды хранятся в `Game.TeamsJson` (MVP) и управляются через API:
+
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/api/games/{id}/teams` | Создать команду `{ "name": "..." }`; организатор — всегда, игрок — если `allowPlayerTeams` |
+| POST | `/api/games/{id}/teams/{teamId}/join` | Вступить в команду (нужно быть участником турнира) |
+| POST | `/api/games/{id}/teams/{teamId}/members` | Капитан/организатор добавляет игроков `{ "userIds": [...] }` |
+
+Правила: число команд ≤ `maxTeams`; размер команды ≤ `maxTeamSize`; один игрок — только в одной
+команде; добавлять можно только записавшихся в турнир игроков. Настройки турнира задаются при
+создании/обновлении игры через `maxTeams`, `maxTeamSize`, `allowPlayerTeams`.
+
 ## Демо-данные (создаются сидером в Development)
 
 * Администратор: `admin@groupgame.local` / `Admin123!` (роли User, Administrator).

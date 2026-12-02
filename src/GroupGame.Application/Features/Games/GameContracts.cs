@@ -12,6 +12,19 @@ public sealed record GameMyParticipationDto(ParticipantStatus Status, int? Queue
 /// <summary>Game card returned by the catalog and by the details endpoint (all calculated fields are server-side).</summary>
 public sealed record GamePhotoDto(Guid Id, string Url, bool IsCover);
 
+public sealed record GameTeamMemberDto(Guid UserId, string DisplayName, string? PhotoUrl);
+
+/// <summary>Турнирная команда: капитан, список игроков и лимит размера.</summary>
+public sealed record GameTeamDto(
+    Guid Id,
+    string Name,
+    Guid CaptainUserId,
+    string CaptainName,
+    int MemberCount,
+    int MaxMembers,
+    bool IsFull,
+    IReadOnlyList<GameTeamMemberDto> Members);
+
 public sealed record GameDto(
     Guid Id,
     string Name,
@@ -43,6 +56,10 @@ public sealed record GameDto(
     string? CoverImageUrl,
     IReadOnlyList<GamePhotoDto> Photos,
     GameFormat Format,
+    int? MaxTeams,
+    int? MaxTeamSize,
+    bool AllowPlayerTeams,
+    IReadOnlyList<GameTeamDto> Teams,
     GameVisibility Visibility,
     GameStatus Status,
     int CancellationDeadlineHours,
@@ -174,6 +191,10 @@ internal static class GameMapper
                 .Select(photo => new GamePhotoDto(photo.Id, photo.Url, photo.Url == game.CoverImageUrl))
                 .ToList(),
             game.Format,
+            game.MaxTeams,
+            game.MaxTeamSize,
+            game.AllowPlayerTeams,
+            GameTeams.Parse(game.TeamsJson, game.MaxTeamSize),
             game.Visibility,
             game.Status,
             game.CancellationDeadlineHours,

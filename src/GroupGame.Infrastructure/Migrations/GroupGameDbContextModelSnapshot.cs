@@ -274,6 +274,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<bool>("AllowPlayerTeams")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -327,6 +330,12 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<int>("MaxPlayers")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("MaxTeamSize")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MaxTeams")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -356,6 +365,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<string>("TeamsJson")
+                        .HasColumnType("jsonb");
 
                     b.Property<Guid?>("TemplateId")
                         .HasColumnType("uuid");

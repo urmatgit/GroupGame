@@ -27,6 +27,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
         builder.Property(game => game.Rules).OptionalText(2000);
         builder.Property(game => game.CoverImageUrl).OptionalText(512);
         builder.Property(game => game.Format).EnumAsString();
+        builder.Property(game => game.TeamsJson).HasColumnType("jsonb");
         builder.Property(game => game.Visibility).EnumAsString();
         builder.Property(game => game.Status).EnumAsString();
         builder.Property(game => game.CancelReason).OptionalText(500);

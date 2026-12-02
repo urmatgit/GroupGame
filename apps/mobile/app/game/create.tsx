@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { GameVisibility } from '@/api/types';
+import type { GameFormat, GameVisibility } from '@/api/types';
 import { AppText } from '@/components/ui/AppText';
 import { BottomSheet, SheetOption } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -59,6 +59,10 @@ export default function CreateGameScreen() {
     description: '',
     rules: '',
   });
+  const [format, setFormat] = useState<GameFormat>('Game');
+  const [maxTeams, setMaxTeams] = useState(2);
+  const [maxTeamSize, setMaxTeamSize] = useState(4);
+  const [allowPlayerTeams, setAllowPlayerTeams] = useState(true);
   const [cityId, setCityId] = useState<string | null>(null);
   const { data: levels = [] } = useSportLevels(form.sportId);
   const { data: venues = [] } = useVenues(cityId);
@@ -99,6 +103,10 @@ export default function CreateGameScreen() {
         rules: form.rules.trim() || null,
         visibility: form.visibility,
         cancellationDeadlineHours: form.cancellationDeadlineHours,
+        format,
+        maxTeams: format === 'Tournament' ? maxTeams : null,
+        maxTeamSize: format === 'Tournament' ? maxTeamSize : null,
+        allowPlayerTeams,
       },
       {
         onSuccess: (game) => router.replace(`/game/${game.id}`),
@@ -179,6 +187,46 @@ export default function CreateGameScreen() {
             onPress={() => setSheet('level')}
             disabled={!form.sportId}
           />
+        </Card>
+
+        <Card style={styles.card}>
+          <AppText variant="h3">{strings.createGame.formatSection}</AppText>
+          <View style={styles.switchBlock}>
+            <SegmentedControl<GameFormat>
+              value={format}
+              onChange={setFormat}
+              options={[
+                { value: 'Game', label: strings.formats.Game },
+                { value: 'Training', label: strings.formats.Training },
+                { value: 'Leisure', label: strings.formats.Leisure },
+                { value: 'Meetup', label: strings.formats.Meetup },
+                { value: 'Tournament', label: strings.formats.Tournament },
+              ]}
+            />
+          </View>
+          {format === 'Tournament' ? (
+            <>
+              <Stepper
+                label={strings.tournament.maxTeamsLabel}
+                value={maxTeams}
+                min={2}
+                max={32}
+                onChange={setMaxTeams}
+              />
+              <Stepper
+                label={strings.tournament.maxTeamSizeLabel}
+                value={maxTeamSize}
+                min={2}
+                max={30}
+                onChange={setMaxTeamSize}
+              />
+              <SwitchRow
+                label={strings.tournament.allowPlayerTeams}
+                value={allowPlayerTeams}
+                onValueChange={setAllowPlayerTeams}
+              />
+            </>
+          ) : null}
         </Card>
 
         <Card style={styles.card}>

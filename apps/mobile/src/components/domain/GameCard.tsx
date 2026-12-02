@@ -135,7 +135,7 @@ export function GameCard({ game, onPress, showParticipation = true, style }: Gam
 const styles = StyleSheet.create({
   cover: {
     width: '100%',
-    height: 120,
+    height: 90,
   },
   card: {
     backgroundColor: colors.surface,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   hero: {
-    height: 148,
+    height: 111,
     padding: spacing.md,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   body: {
-    padding: spacing.md + 2,
-    gap: spacing.sm,
+    padding: spacing.md,
+    gap: spacing.xs + 2,
   },
   metaText: {
     flex: 1,

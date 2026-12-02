@@ -26,8 +26,16 @@ public class Game : AuditableEntity
     public string Currency { get; set; } = "RUB";
     public string? Description { get; set; }
     public string? Rules { get; set; }
-    /// <summary>Формат события: игра/тренировка/отдых/встреча (универсальная платформа, не только спорт).</summary>
+    /// <summary>Формат события: игра/тренировка/отдых/встреча/турнир (универсальная платформа).</summary>
     public GameFormat Format { get; set; } = GameFormat.Game;
+    /// <summary>Турнир: максимальное число команд (null — не турнир).</summary>
+    public int? MaxTeams { get; set; }
+    /// <summary>Турнир: максимальный размер одной команды (n игроков вместе с капитаном).</summary>
+    public int? MaxTeamSize { get; set; }
+    /// <summary>Турнир: могут ли игроки создавать собственные команды.</summary>
+    public bool AllowPlayerTeams { get; set; } = true;
+    /// <summary>Турнирные команды в JSON: id, название, капитан и список участников.</summary>
+    public string? TeamsJson { get; set; }
     /// <summary>Обложка/фото площадки, загруженное организатором (URL).</summary>
     public string? CoverImageUrl { get; set; }
     public GameVisibility Visibility { get; set; } = GameVisibility.Public;

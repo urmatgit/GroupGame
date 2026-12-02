@@ -204,6 +204,24 @@ export const gamesApi = {
   list(query: Record<string, string>): Promise<PagedResult<GameDto>> {
     return apiRequest<PagedResult<GameDto>>('/api/games', { query });
   },
+  createTeam(id: string, name: string): Promise<GameDto> {
+    return apiRequest<GameDto>(`/api/games/${encodeURIComponent(id)}/teams`, {
+      method: 'POST',
+      body: { name },
+    });
+  },
+  joinTeam(id: string, teamId: string): Promise<GameDto> {
+    return apiRequest<GameDto>(
+      `/api/games/${encodeURIComponent(id)}/teams/${encodeURIComponent(teamId)}/join`,
+      { method: 'POST' },
+    );
+  },
+  addTeamMembers(id: string, teamId: string, userIds: string[]): Promise<GameDto> {
+    return apiRequest<GameDto>(
+      `/api/games/${encodeURIComponent(id)}/teams/${encodeURIComponent(teamId)}/members`,
+      { method: 'POST', body: { userIds } },
+    );
+  },
   create(payload: CreateGameRequest): Promise<GameDto> {
     return apiRequest<GameDto>('/api/games', { method: 'POST', body: payload });
   },

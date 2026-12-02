@@ -1,0 +1,120 @@
+#requires -Version 5.1
+<#
+.SYNOPSIS
+    Собирает Test-релиз Group Game и загружает его в GitHub Release.
+
+.DESCRIPTION
+    Делает то же, что ручной релиз:
+      1. dotnet publish API под linux-x64;
+      2. копирует собранный web (apps/admin-web/dist);
+      3. собирает APK (если -ApkPath не задан — через scripts/build-apk.ps1);
+      4. упаковывает groupgame-test-<Version>.zip + .sha256;
+      5. создаёт Release v<Version> и загружает ZIP, SHA, update-test.sh и APK.
+
+.EXAMPLE
+    $env:GITHUB_TOKEN = '<token>'
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\release-test.ps1 `
+        -Version 2026.12.04 -BuildApk
+
+.EXAMPLE
+    # без пересборки, загрузить готовые артефакты
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\release-test.ps1 `
+        -Version 2026.12.04 -SkipBuild `
+        -ApkPath artifacts\mobile\groupgame-mobile-test-2026.12.04.apk
+#>
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^[0-9]{4}\.[0-9]{2}\.[0-9]{2}[A-Za-z0-9._-]*$')]
+    [string]$Version,
+
+    [string]$ApiUrl = 'https://test.mygroupgame.ru',
+    [string]$Repo = 'urmatgit/GroupGame',
+    [string]$Token = $env:GITHUB_TOKEN,
+    [string]$ApkPath = '',
+    [switch]$BuildApk,
+    [switch]$SkipBuild
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$tag = "v$Version"
+$outDir = Join-Path $root 'artifacts\releases'
+$testDir = Join-Path $root 'artifacts\test'
+$updater = Join-Path $root 'deploy\scripts\update-test-from-release.sh'
+New-Item -ItemType Directory -Force $outDir | Out-Null
+
+if ([string]::IsNullOrWhiteSpace($Token)) {
+    throw 'Задайте $env:GITHUB_TOKEN или -Token <token>.'
+}
+
+if (-not $SkipBuild) {
+    Write-Host '==> dotnet publish linux-x64' -ForegroundColor Cyan
+    $apiOut = Join-Path $testDir 'api'
+    Remove-Item $apiOut -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $apiOut | Out-Null
+    & dotnet publish (Join-Path $root 'src\GroupGame.Api\GroupGame.Api.csproj') `
+        -c Release -r linux-x64 --self-contained -o $apiOut --nologo -p:UseSharedCompilation=false
+    if ($LASTEXITCODE -ne 0) { throw 'dotnet publish завершился с ошибкой.' }
+
+    $webOut = Join-Path $testDir 'web'
+    Remove-Item $webOut -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item (Join-Path $root 'apps\admin-web\dist') $webOut -Recurse
+}
+
+if ($BuildApk -and [string]::IsNullOrWhiteSpace($ApkPath)) {
+    Write-Host '==> build APK' -ForegroundColor Cyan
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\build-apk.ps1') `
+        -ApiUrl $ApiUrl -Format apk -Variant Release -Arch arm64-v8a -NoPrebuild
+    if ($LASTEXITCODE -ne 0) { throw 'Сборка APK завершилась с ошибкой.' }
+    $ApkPath = Join-Path $root 'apps\mobile\dist\groupgame-mobile-0.1.0-arm64-v8a-apk.apk'
+}
+
+Write-Host '==> package release ZIP' -ForegroundColor Cyan
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\package-release.ps1') `
+    -Environment test -Version $Version -Tag $tag
+if ($LASTEXITCODE -ne 0) { throw 'Упаковка релиза завершилась с ошибкой.' }
+
+$zip = Join-Path $outDir "groupgame-test-$Version.zip"
+$sha = "$zip.sha256"
+$apkFinal = ''
+if (-not [string]::IsNullOrWhiteSpace($ApkPath)) {
+    if (-not (Test-Path $ApkPath)) { throw "APK не найден: $ApkPath" }
+    $apkFinal = Join-Path $outDir "groupgame-mobile-test-$Version.apk"
+    Copy-Item $ApkPath $apkFinal -Force
+}
+
+Write-Host '==> GitHub release' -ForegroundColor Cyan
+$headers = @{
+    Authorization = "Bearer $Token"
+    Accept        = 'application/vnd.github+json'
+    'User-Agent'  = 'groupgame-release-script'
+}
+$payload = @{
+    tag_name         = $tag
+    name             = "Group Game Test $Version"
+    body             = 'Test release: universal platform, tournament teams, mobile fixes.'
+    draft            = $false
+    prerelease       = $false
+    target_commitish = 'master'
+} | ConvertTo-Json -Compress
+
+$release = Invoke-RestMethod -Method Post -Uri "https://api.github.com/repos/$Repo/releases" `
+    -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
+
+function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
+    Write-Host "    upload $Name" -ForegroundColor DarkGray
+    $uri = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$([Uri]::EscapeDataString($Name))"
+    & curl.exe -sS -X POST --max-time 300 -H "Authorization: Bearer $Token" `
+        -H "Content-Type: $ContentType" --data-binary "@$Path" $uri | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Не удалось загрузить $Name" }
+}
+
+Send-Asset $zip "groupgame-test-$Version.zip" 'application/zip'
+Send-Asset $sha "groupgame-test-$Version.zip.sha256" 'text/plain'
+Send-Asset $updater 'update-test-from-release.sh' 'text/x-shellscript'
+if ($apkFinal) { Send-Asset $apkFinal "groupgame-mobile-test-$Version.apk" 'application/vnd.android.package-archive' }
+
+Write-Host ''
+Write-Host "Готово: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
+Write-Host "SHA256: $(Get-Content $sha -Raw)" -ForegroundColor Gray
+if ($apkFinal) { Write-Host "APK: $apkFinal" -ForegroundColor Gray }

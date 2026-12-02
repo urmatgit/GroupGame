@@ -121,6 +121,31 @@ export function useCancelGame(gameId: string | undefined) {
   });
 }
 
+export function useCreateGameTeam(gameId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => gamesApi.createTeam(gameId ?? '', name),
+    onSuccess: () => invalidateGame(queryClient, gameId),
+  });
+}
+
+export function useJoinGameTeam(gameId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (teamId: string) => gamesApi.joinTeam(gameId ?? '', teamId),
+    onSuccess: () => invalidateGame(queryClient, gameId),
+  });
+}
+
+export function useAddGameTeamMembers(gameId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ teamId, userIds }: { teamId: string; userIds: string[] }) =>
+      gamesApi.addTeamMembers(gameId ?? '', teamId, userIds),
+    onSuccess: () => invalidateGame(queryClient, gameId),
+  });
+}
+
 export function useJoinGame(gameId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
