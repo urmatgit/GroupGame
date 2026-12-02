@@ -51,10 +51,14 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
+var exposeApiDocs = app.Environment.IsDevelopment() ||
+                    app.Environment.IsEnvironment("Test");
+if (exposeApiDocs)
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference("/scalar");
+    // В Test документация доступна под /api/, чтобы её проксировал существующий nginx.
+    app.MapOpenApi("/api/openapi/{documentName}.json");
+    app.MapScalarApiReference("/api/scalar",
+        options => options.WithOpenApiRoutePattern("/api/openapi/{documentName}.json"));
 }
 
 app.UseStaticFiles();
