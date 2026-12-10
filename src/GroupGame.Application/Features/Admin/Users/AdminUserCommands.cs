@@ -13,6 +13,9 @@ namespace GroupGame.Application.Features.Admin.Users;
 public sealed record ChangeUserStatusCommand(Guid UserId, AccountStatus Status, string? Reason)
     : ICommand<AdminUserDetailsDto>;
 
+/// <summary>Ручное подтверждение email модератором или администратором.</summary>
+public sealed record ConfirmUserEmailCommand(Guid UserId) : ICommand<AdminUserDetailsDto>;
+
 /// <summary>Смена ролей пользователя (только Administrator).</summary>
 public sealed record ChangeUserRolesCommand(Guid UserId, IReadOnlyList<string> Roles)
     : ICommand<AdminUserRolesDto>;
@@ -85,6 +88,41 @@ public sealed class ChangeUserStatusCommandHandler : ICommandHandler<ChangeUserS
                 to = command.Status.ToString(),
                 command.Reason
             }), cancellationToken);
+
+        return await AdminUserReader.ReadDetailsAsync(_db, _clock, command.UserId, cancellationToken);
+    }
+}
+
+public sealed class ConfirmUserEmailCommandHandler
+    : ICommandHandler<ConfirmUserEmailCommand, AdminUserDetailsDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly IAuditLogger _audit;
+
+    public ConfirmUserEmailCommandHandler(IAppDbContext db, IClock clock, IAuditLogger audit)
+    {
+        _db = db;
+        _clock = clock;
+        _audit = audit;
+    }
+
+    public async Task<AdminUserDetailsDto> HandleAsync(ConfirmUserEmailCommand command,
+        CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == command.UserId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Пользователь не найден.");
+        if (user.Status == AccountStatus.Deleted)
+            throw AppExceptions.Conflict("Аккаунт удалён и не может быть изменён.");
+
+        if (user.EmailConfirmedAt is null)
+        {
+            user.EmailConfirmedAt = _clock.UtcNow;
+            user.UpdatedAt = _clock.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
+            await _audit.LogAsync("admin.user.email_confirmed", "User", user.Id,
+                JsonSerializer.Serialize(new { email = user.Email }), cancellationToken);
+        }
 
         return await AdminUserReader.ReadDetailsAsync(_db, _clock, command.UserId, cancellationToken);
     }

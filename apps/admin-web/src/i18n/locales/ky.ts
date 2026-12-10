@@ -373,6 +373,7 @@ export const ky: Record<string, string> = {
   'pages.users.noBlacklist': 'Колдонуучу эч жерде блоктолгон эмес',
   'pages.users.emailConfirmed': 'Email ырасталган',
   'pages.users.emailNotConfirmed': 'Email ырасталган эмес',
+  'pages.users.confirmEmail': 'Email ырастоо',
   'pages.users.attended': 'Катышты',
   'pages.users.noShow': 'Келбей калуулар',
   'pages.users.organized': 'Уюштурулду',

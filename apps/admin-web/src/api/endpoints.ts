@@ -756,6 +756,8 @@ export const adminApi = {
       normalizeUserDetails(await request<unknown>(`/admin/users/${id}`)),
     updateStatus: (id: string, payload: UpdateUserStatusRequest) =>
       request<UserDto>(`/admin/users/${id}/status`, { method: 'PUT', body: payload }),
+    confirmEmail: (id: string) =>
+      request<AdminUserDetailsDto>(`/admin/users/${id}/confirm-email`, { method: 'POST' }),
     updateRoles: (id: string, payload: UpdateUserRolesRequest) =>
       request<UserDto>(`/admin/users/${id}/roles`, { method: 'PUT', body: payload }),
   },

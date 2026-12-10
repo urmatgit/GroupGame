@@ -205,6 +205,29 @@ public sealed class AdminUsersTests : ApiTestBase
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "FORBIDDEN");
     }
 
+    [Fact]
+    public async Task ConfirmEmail_ModeratorConfirmsAndAudits()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+        var playerId = await GetUserIdAsync(TestDataSeeder.Player2Email);
+        await Fixture.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(item => item.Id == playerId);
+            user.EmailConfirmedAt = null;
+            await db.SaveChangesAsync();
+        });
+
+        using var client = CreateApiClient(moderator.AccessToken);
+        using var response = await client.PostAsync($"/api/admin/users/{playerId}/confirm-email", null);
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var card = await TestJson.ReadRootAsync(response);
+        Assert.True(card.BoolOr("emailConfirmed", false));
+
+        var audited = await Fixture.WithDbAsync(async db => await db.AuditLogs
+            .AnyAsync(log => log.Action == "admin.user.email_confirmed" && log.EntityId == playerId));
+        Assert.True(audited);
+    }
+
     // ------------------------------------------------------------------ role change
 
     [Fact]

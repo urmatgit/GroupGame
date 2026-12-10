@@ -31,6 +31,13 @@ public sealed class AdminUserEndpoints : IEndpointGroup
             .WithName("AdminUsersGet")
             .WithSummary("Карточка пользователя");
 
+        group.MapPost("/{id:guid}/confirm-email",
+                async (Guid id, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                    Results.Ok(await dispatcher.SendAsync<ConfirmUserEmailCommand, AdminUserDetailsDto>(
+                        new ConfirmUserEmailCommand(id), cancellationToken)))
+            .WithName("AdminUsersConfirmEmail")
+            .WithSummary("Подтвердить email пользователя (модератор/администратор)");
+
         group.MapPut("/{id:guid}/status",
                 async (Guid id, ChangeUserStatusCommand command, ICommandDispatcher dispatcher,
                     CancellationToken cancellationToken) =>

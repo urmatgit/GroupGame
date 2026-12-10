@@ -373,6 +373,7 @@ export const en: Record<string, string> = {
   'pages.users.noBlacklist': 'This user is not banned anywhere',
   'pages.users.emailConfirmed': 'Email confirmed',
   'pages.users.emailNotConfirmed': 'Email not confirmed',
+  'pages.users.confirmEmail': 'Confirm email',
   'pages.users.attended': 'Attended',
   'pages.users.noShow': 'No-shows',
   'pages.users.organized': 'Organized',

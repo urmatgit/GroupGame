@@ -446,6 +446,7 @@ export const ru = {
       noBlacklist: 'Пользователь нигде не заблокирован',
       emailConfirmed: 'Email подтверждён',
       emailNotConfirmed: 'Email не подтверждён',
+      confirmEmail: 'Подтвердить email',
       attended: 'Посещено',
       noShow: 'Неявки',
       organized: 'Организовано',

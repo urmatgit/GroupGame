@@ -87,6 +87,15 @@ export function UserDetailPage() {
     },
   });
 
+  const confirmEmailMutation = useMutation({
+    mutationFn: () => adminApi.users.confirmEmail(id),
+    onSuccess: async () => {
+      toast.success(ru.pages.users.emailConfirmed);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (error) => toast.error(ru.toast.error, getErrorMessage(error, ru.errors.unknown)),
+  });
+
   if (query.isLoading) {
     return (
       <div className="stack">
@@ -225,7 +234,21 @@ export function UserDetailPage() {
       <div className="split-grid">
         <div className="stack">
           <Card>
-            <CardHeader title={ru.pages.users.contactTitle} />
+            <CardHeader
+              title={ru.pages.users.contactTitle}
+              actions={
+                !user.emailConfirmed ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={confirmEmailMutation.isPending}
+                    onClick={() => confirmEmailMutation.mutate()}
+                  >
+                    {ru.pages.users.confirmEmail}
+                  </Button>
+                ) : null
+              }
+            />
             <CardBody>
               <div className="detail-grid">
                 <div className="detail-item">
