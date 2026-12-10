@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CalendarClock, MapPin, PencilLine, Star, Users } from 'lucide-react';
+import { ArrowLeft, CalendarClock, MapPin, PencilLine, Share2, Star, Users } from 'lucide-react';
 import type { ApiError } from '@/api/errors';
 import { playerApi } from '@/api/endpoints';
 import type { AttendanceMarkPayload, GameRatingDto, GameDto } from '@/api/types';
@@ -243,6 +243,25 @@ export function PlayerGamePage() {
   };
 
   const myRatingTargetNames = new Set((ratingsQuery.data ?? []).filter((r) => r.fromUserId === user?.id).map((r) => r.toUserId));
+  const shareGame = async (): Promise<void> => {
+    const url = `${window.location.origin}/play/games/${id}`;
+    const data = { title: game.name, text: `${game.name} — ${ru.player.game.shareText}`, url };
+    if (navigator.share) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${data.text} ${url}`);
+      toast.success(ru.player.game.shareCopied);
+    } catch {
+      toast.error(ru.toast.error, ru.player.game.shareFailed);
+    }
+  };
+
   const canRate =
     game.status === 'Completed' &&
     Boolean(myStatus === 'Main') &&
@@ -281,6 +300,9 @@ export function PlayerGamePage() {
         }
         actions={
           <div className="row-gap">
+            <Button variant="secondary" icon={<Share2 size={16} />} onClick={() => void shareGame()}>
+              {ru.player.game.share}
+            </Button>
             {joinable ? (
               <Button
                 variant="primary"

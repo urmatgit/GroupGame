@@ -928,6 +928,11 @@ export const ky: Record<string, string> = {
   'player.game.markExcused': 'Урматтуу себеп',
   'player.game.cancelledBanner': 'Оюн жокко чыгарылды',
   'player.game.fullBanner': 'Орундар жок — күтүү тизмесине жазыла аласыз',
+
+  'player.game.share': 'Бөлүшүү',
+  'player.game.shareCopied': 'Оюнга шилтеме көчүрүлдү',
+  'player.game.shareFailed': 'Шилтемени көчүрүү мүмкүн болбоду',
+  'player.game.shareText': "Group Game'де оюнга кошулуңуз!",
   'player.myGames.title': 'Менин оюндарым',
   'player.myGames.subtitle': 'Сиздин жазылууларыңыз жана уюштурган оюндарыңыз',
   'player.myGames.upcoming': 'Алдыдагы',

@@ -6,6 +6,7 @@ import type {
   ParticipationStatus,
 } from '@/api/types';
 import type { Tone } from '@/design/tokens';
+import { API_BASE_URL } from '@/api/client';
 import { pluralByKey, strings } from '@/i18n';
 import { hoursUntil, isPast, toDate } from '@/lib/datetime';
 
@@ -379,7 +380,9 @@ export function sortWaitlist<T extends { queuePosition?: number | null; joinedAt
 }
 
 export function getGameShareMessage(game: GameDto): string {
-  return strings.game.shareMessage(game.name);
+  // API_BASE_URL — тот же домен, где открывается web-карточка игры.
+  const webBase = API_BASE_URL.replace(/\/api$/,'');
+  return `${strings.game.shareMessage(game.name)} ${webBase}/play/games/${game.id}`;
 }
 
 export function describeEntryStatus(status: string | null | undefined): string {

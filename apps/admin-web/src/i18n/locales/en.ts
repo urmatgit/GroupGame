@@ -928,6 +928,11 @@ export const en: Record<string, string> = {
   'player.game.markExcused': 'Excused',
   'player.game.cancelledBanner': 'Game canceled',
   'player.game.fullBanner': 'No places left — you can join the waitlist',
+
+  'player.game.share': 'Share',
+  'player.game.shareCopied': 'Game link copied',
+  'player.game.shareFailed': 'Could not copy the link',
+  'player.game.shareText': 'join the game on Group Game!',
   'player.myGames.title': 'My games',
   'player.myGames.subtitle': 'Your bookings and the games you organize',
   'player.myGames.upcoming': 'Upcoming',
