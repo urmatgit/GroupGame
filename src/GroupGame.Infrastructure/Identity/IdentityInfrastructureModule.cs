@@ -15,8 +15,5 @@ public sealed class IdentityInfrastructureModule : IDependencyModule
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IEntitlementService, EntitlementService>();
-
-        // TryAdd so a real provider registered by another module always wins in non-dev environments.
-        services.TryAddSingleton<IEmailSender, DevEmailSender>();
     }
 }

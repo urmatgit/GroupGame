@@ -1,6 +1,7 @@
 using System.Reflection;
 using GroupGame.Application.Abstractions;
 using GroupGame.Domain.Enums;
+using GroupGame.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -32,8 +33,19 @@ public sealed class NotificationsModule : IDependencyModule
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
-        // E-mail is only a stub here; another module (or a real provider) may register its own sender.
-        if (!services.Any(d => d.ServiceType == typeof(IEmailSender)))
+        // Реальный SMTP включается через Email:Provider=Smtp и секреты окружения.
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+        var emailOptions = configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>()
+                           ?? new EmailOptions();
+        if (string.Equals(emailOptions.Provider, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
+        else if (emailOptions.UseDevOutbox)
+        {
+            services.AddScoped<IEmailSender, DevEmailSender>();
+        }
+        else
         {
             services.AddScoped<IEmailSender, LogEmailSender>();
         }

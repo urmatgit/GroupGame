@@ -37,6 +37,13 @@ REPO=urmatgit/GroupGame
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-admin@${DOMAIN}}"
 PROD_ADMIN_EMAIL="${PROD_ADMIN_EMAIL:-admin@${DOMAIN}}"
 PROD_ADMIN_PASSWORD="${PROD_ADMIN_PASSWORD:-}"
+SMTP_PROVIDER="${SMTP_PROVIDER:-Dev}"
+SMTP_HOST="${SMTP_HOST:-}"
+SMTP_PORT="${SMTP_PORT:-587}"
+SMTP_USER="${SMTP_USER:-}"
+SMTP_PASSWORD="${SMTP_PASSWORD:-}"
+SMTP_FROM="${SMTP_FROM:-no-reply@${DOMAIN}}"
+SMTP_ENABLE_SSL="${SMTP_ENABLE_SSL:-true}"
 WORK="$(mktemp -d /tmp/groupgame-prod-install.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -156,6 +163,15 @@ Https__Port=${API_PORT}
 Https__Enforce=false
 Payments__Provider=Disabled
 Database__AutoMigrate=false
+Email__Provider=${SMTP_PROVIDER}
+Email__UseDevOutbox=false
+Email__From=${SMTP_FROM}
+Email__DisplayName=Group Game
+Email__Smtp__Host=${SMTP_HOST}
+Email__Smtp__Port=${SMTP_PORT}
+Email__Smtp__User=${SMTP_USER}
+Email__Smtp__Password=${SMTP_PASSWORD}
+Email__Smtp__EnableSsl=${SMTP_ENABLE_SSL}
 EOF
 chown root:"$APP_USER" "$ENV_FILE"; chmod 640 "$ENV_FILE"
 printf 'PROD_DB_PASSWORD=%s\nPROD_ADMIN_EMAIL=%s\nPROD_ADMIN_PASSWORD=%s\n' \
@@ -298,6 +314,10 @@ echo
 echo "Production готов: https://${DOMAIN}"
 echo "Администратор:   ${PROD_ADMIN_EMAIL}"
 echo "Пароль:          сохранён в /root/groupgame-prod-credentials.txt"
+if [ -z "$SMTP_HOST" ] || [ "$SMTP_PROVIDER" = "Dev" ]; then
+  echo "ВНИМАНИЕ: SMTP не настроен — письма подтверждения email не будут доставляться."
+  echo "Задайте SMTP_HOST/SMTP_USER/SMTP_PASSWORD/SMTP_FROM и перезапустите установку/сервис."
+fi
 echo "Сервис:          systemctl status groupgame-prod-api"
 echo "Логи:            journalctl -u groupgame-prod-api -n 100 --no-pager"
 echo "Обновление:      sudo bash update-prod-from-release.sh"

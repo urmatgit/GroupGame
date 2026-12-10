@@ -35,6 +35,13 @@ ENV_FILE=/etc/groupgame/test-api.env
 TOKEN_FILE=/etc/groupgame/github-release-token
 REPO=urmatgit/GroupGame
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-admin@$DOMAIN}"
+SMTP_PROVIDER="${SMTP_PROVIDER:-Dev}"
+SMTP_HOST="${SMTP_HOST:-}"
+SMTP_PORT="${SMTP_PORT:-587}"
+SMTP_USER="${SMTP_USER:-}"
+SMTP_PASSWORD="${SMTP_PASSWORD:-}"
+SMTP_FROM="${SMTP_FROM:-no-reply@$DOMAIN}"
+SMTP_ENABLE_SSL="${SMTP_ENABLE_SSL:-true}"
 TMP_ZIP="/tmp/groupgame-test-${VERSION}.zip"
 TMP_SHA="${TMP_ZIP}.sha256"
 TMP_JSON="/tmp/groupgame-release-${TAG}.json"
@@ -215,6 +222,15 @@ Https__Port=${API_PORT}
 Https__Enforce=false
 Payments__Provider=Simulated
 Database__AutoMigrate=true
+Email__Provider=${SMTP_PROVIDER}
+Email__UseDevOutbox=true
+Email__From=${SMTP_FROM}
+Email__DisplayName=Group Game
+Email__Smtp__Host=${SMTP_HOST}
+Email__Smtp__Port=${SMTP_PORT}
+Email__Smtp__User=${SMTP_USER}
+Email__Smtp__Password=${SMTP_PASSWORD}
+Email__Smtp__EnableSsl=${SMTP_ENABLE_SSL}
 EOF
 chown root:"$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
