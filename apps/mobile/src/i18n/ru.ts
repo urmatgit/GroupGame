@@ -564,6 +564,14 @@ export const ru = {
     infoText: 'Неявки влияют на рейтинг посещаемости в профиле игрока.',
   },
   profile: {
+    emailConfirmTitle: 'Подтверждение email',
+    emailConfirmText: 'Подтвердите email, чтобы оценивать организатора и игроков. Введите код из письма.',
+    emailCode: 'Код из письма',
+    emailConfirm: 'Подтвердить email',
+    emailResend: 'Отправить письмо ещё раз',
+    emailCodeSent: 'Письмо с кодом отправлено',
+    emailConfirmedNow: 'Email подтверждён',
+    emailNotConfirmed: 'Подтвердите email, чтобы оценивать организатора и игроков.',
     title: 'Профиль',
     edit: 'Редактировать профиль',
     memberSince: (date: string) => `В Group Game с ${date}`,
@@ -634,6 +642,7 @@ export const ru = {
     chooseLevel: 'Выберите уровень',
   },
   reviews: {
+    emailNotConfirmed: 'Подтвердите email, чтобы оценивать организатора и игроков.',
     title: 'Отзывы и оценки',
     subtitle: 'Оценивайте организатора и игроков после игры',
     rateTitle: 'Оценить участников',

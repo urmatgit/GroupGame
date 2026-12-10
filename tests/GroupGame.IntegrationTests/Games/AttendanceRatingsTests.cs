@@ -156,6 +156,24 @@ public sealed class AttendanceRatingsTests : GamesTestBase
     }
 
     [Fact]
+    public async Task Ratings_RequireConfirmedEmail()
+    {
+        var (gameId, organizerUserId, player2, _, _) = await CreateCompletedGameWithAttendanceAsync();
+        await Fixture.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(item => item.Id == player2.UserId);
+            user.EmailConfirmedAt = null;
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await PostAsync($"/api/games/{gameId}/ratings",
+            new { ratings = new[] { new { toUserId = organizerUserId, score = 5 } } },
+            player2.AccessToken);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "EMAIL_NOT_CONFIRMED");
+    }
+
+    [Fact]
     public async Task Ratings_RejectSelfRatingDuplicatesAndNonParticipants()
     {
         var (gameId, organizerUserId, player2, _, player4) = await CreateCompletedGameWithAttendanceAsync();

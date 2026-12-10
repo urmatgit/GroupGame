@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
+import { EmailConfirmationCard } from '@/components/domain/EmailConfirmationCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -38,7 +39,7 @@ import { getAttendanceRateTone } from '@/lib/attendance';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user: authUser, logout } = useAuth();
+  const { user: authUser, logout, refreshUser } = useAuth();
   const profileQuery = useProfile();
   const attendanceQuery = useAttendanceSummary();
   const [logoutVisible, setLogoutVisible] = useState(false);
@@ -142,6 +143,17 @@ export default function ProfileScreen() {
           </View>
         </View>
       </LinearGradient>
+
+      {user && user.emailConfirmed === false ? (
+        <EmailConfirmationCard
+          email={user.email}
+          userId={user.id}
+          onConfirmed={async () => {
+            await profileQuery.refetch();
+            await refreshUser();
+          }}
+        />
+      ) : null}
 
       <View style={styles.statsRow}>
         <StatTile label={strings.profile.statsGames} value={String(gamesPlayed)} tone="primary" />

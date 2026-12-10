@@ -301,5 +301,11 @@ export const authApi = {
   refresh(): Promise<AuthResponse> {
     return refreshSession();
   },
+  confirmEmail(payload: { userId: string; token: string }): Promise<void> {
+    return request<void>('/auth/confirm-email', { method: 'POST', body: payload, auth: false });
+  },
+  resendConfirmation(email: string): Promise<void> {
+    return request<void>('/auth/resend-confirmation', { method: 'POST', body: { email }, auth: false });
+  },
 };
 

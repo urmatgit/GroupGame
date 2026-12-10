@@ -18,6 +18,7 @@ export interface AuthContextValue {
   login: (credentials: LoginRequest) => Promise<UserDto>;
   register: (payload: RegisterRequest) => Promise<UserDto>;
   logout: () => Promise<void>;
+  refreshUser?: () => Promise<UserDto>;
   hasRole: (role: Role) => boolean;
   isAdministrator: boolean;
   isModerator: boolean;
@@ -82,6 +83,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return tokens.user;
   }, []);
 
+  const refreshUser = useCallback(async (): Promise<UserDto> => {
+    const tokens = await authApi.refresh();
+    setUser(tokens.user);
+    return tokens.user;
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await authApi.logout();
@@ -101,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      refreshUser,
       hasRole: (role: Role) => userHasRole(user, role),
       isAdministrator: Boolean(user?.roles.includes('Administrator')),
       isModerator: Boolean(

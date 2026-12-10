@@ -14,6 +14,7 @@ import { SelectField, TextField } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
+import { EmailConfirmationCard } from '@/pages/player/EmailConfirmationCard';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate, formatDateTime, formatPercent } from '@/lib/format';
 import { ratingStars } from './playerUtils';
@@ -131,6 +132,12 @@ export function ProfilePage() {
             {ru.player.profile.save}
           </Button>
         }
+      />
+
+      <EmailConfirmationCard
+        email={profile.email}
+        emailConfirmed={profile.emailConfirmed}
+        userId={user?.id}
       />
 
       <div className="player-profile">

@@ -165,7 +165,7 @@ export default function GameDetailsScreen() {
       onError: (error) => setPhotoError(describeError(error).message),
     });
   };
-  const rating = canRateGame(game, user?.id, now);
+  const rating = canRateGame(game, user?.id, now, user?.emailConfirmed !== false);
   const myParticipation = game.myParticipation;
   const mainParticipants = participants?.main ?? [];
   const deadline = getCancellationDeadline(game);
@@ -340,6 +340,10 @@ export default function GameDetailsScreen() {
               tone={status === 'Cancelled' ? 'danger' : 'warning'}
               message={action.helper}
             />
+          ) : null}
+
+          {isCompleted && myParticipation?.status === 'Main' && user?.emailConfirmed === false ? (
+            <Notice tone="warning" message={strings.reviews.emailNotConfirmed} />
           ) : null}
 
           <Card style={styles.organizerCard}>

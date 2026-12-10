@@ -60,6 +60,16 @@ public sealed class SubmitGameRatingsHandler : ICommandHandler<SubmitGameRatings
     {
         var gameId = command.GameId;
         var userId = _currentUser.RequireUserId();
+        var author = await _db.Users.AsNoTracking()
+                         .FirstOrDefaultAsync(entity => entity.Id == userId, cancellationToken)
+                     ?? throw AppExceptions.Unauthorized();
+        if (!author.IsEmailConfirmed)
+        {
+            throw AppExceptions.Forbidden(
+                "Подтвердите email, чтобы оценивать организатора и участников игры.",
+                ErrorCodes.EmailNotConfirmed);
+        }
+
         var game = await _db.Games.AsNoTracking()
                        .FirstOrDefaultAsync(entity => entity.Id == gameId, cancellationToken)
                    ?? throw AppExceptions.NotFound("Игра не найдена.");

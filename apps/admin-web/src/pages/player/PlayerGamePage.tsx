@@ -246,7 +246,9 @@ export function PlayerGamePage() {
   const canRate =
     game.status === 'Completed' &&
     Boolean(myStatus === 'Main') &&
+    user?.emailConfirmed !== false &&
     ratingTargets.some((target) => !myRatingTargetNames.has(target.userId));
+  const emailRatingWarning = game.status === 'Completed' && myStatus === 'Main' && user?.emailConfirmed === false;
 
   return (
     <>
@@ -542,6 +544,9 @@ export function PlayerGamePage() {
               }
             />
             <CardBody>
+              {emailRatingWarning ? (
+                <p className="text-sm muted">{ru.player.profile.emailRatingRequired}</p>
+              ) : null}
               {ratingsQuery.isError ? (
                 <p className="text-sm muted">{ru.player.game.ratingsHidden}</p>
               ) : (ratingsQuery.data ?? []).length === 0 ? (

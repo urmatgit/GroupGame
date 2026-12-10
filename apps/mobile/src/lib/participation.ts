@@ -351,6 +351,7 @@ export function canRateGame(
   game: GameDto,
   userId: string | null | undefined,
   now: Date = new Date(),
+  emailConfirmed = true,
 ): { allowed: boolean; reason?: string } {
   const status = normalizeGameStatus(game.status);
   const participation = normalizeParticipationStatus(game.myParticipation?.status);
@@ -359,6 +360,9 @@ export function canRateGame(
   }
   if (participation !== 'Main') {
     return { allowed: false, reason: strings.reviews.notAvailable };
+  }
+  if (!emailConfirmed) {
+    return { allowed: false, reason: strings.reviews.emailNotConfirmed };
   }
   return { allowed: true };
 }
