@@ -84,7 +84,7 @@ export function PlayerGamePage() {
   const ratingsQuery = useQuery({
     queryKey: ['player', 'ratings', id],
     queryFn: () => playerApi.ratings(id),
-    enabled: Boolean(game) && game?.status === 'Completed',
+    enabled: Boolean(user) && Boolean(game) && game?.status === 'Completed',
     retry: false,
   });
 
@@ -222,9 +222,13 @@ export function PlayerGamePage() {
   if (gameQuery.isError) return <ErrorState error={gameQuery.error} onRetry={() => void gameQuery.refetch()} />;
   if (!game) return <EmptyState title={ru.errors.notFound} />;
 
+  const guest = !user;
+  const contactConfirmed = guest || user?.emailConfirmed !== false || user?.phoneConfirmed === true;
   const myStatus = game.myParticipation?.status;
   const joined = myStatus === 'Main' || myStatus === 'Waitlist';
-  const joinable = canJoinGame(game, user?.id);
+  const joinable = canJoinGame(game, user?.id) && (guest || contactConfirmed);
+  const needsContactConfirmation = Boolean(user) && !contactConfirmed &&
+    (game.status === 'Open' || game.status === 'Full');
   const leavable = canLeaveGame(game);
   const participants = participantsQuery.data;
 
@@ -271,7 +275,7 @@ export function PlayerGamePage() {
 
   return (
     <>
-      <BackLink to="/play">{ru.player.game.back}</BackLink>
+      <BackLink to={guest ? '/' : '/play'}>{ru.player.game.back}</BackLink>
       <PageHeader
         title={game.name}
         eyebrow={
@@ -303,7 +307,15 @@ export function PlayerGamePage() {
             <Button variant="secondary" icon={<Share2 size={16} />} onClick={() => void shareGame()}>
               {ru.player.game.share}
             </Button>
-            {joinable ? (
+            {guest && joinable ? (
+              <Button
+                variant="primary"
+                onClick={() => navigate('/login', { state: { from: `/play/games/${id}` } })}
+              >
+                {ru.player.game.loginToJoin}
+              </Button>
+            ) : null}
+            {!guest && joinable ? (
               <Button
                 variant="primary"
                 loading={joinMutation.isPending}
@@ -318,6 +330,11 @@ export function PlayerGamePage() {
                 }}
               >
                 {joinButtonLabel(game)}
+              </Button>
+            ) : null}
+            {needsContactConfirmation ? (
+              <Button variant="secondary" onClick={() => navigate('/play/profile')}>
+                {ru.player.game.confirmContact}
               </Button>
             ) : null}
             {leavable ? (
@@ -446,6 +463,9 @@ export function PlayerGamePage() {
 
       {game.status === 'Cancelled' ? (
         <div className="alert alert--warning" role="status">{ru.player.game.cancelledBanner}</div>
+      ) : null}
+      {needsContactConfirmation ? (
+        <div className="alert alert--warning" role="status">{ru.player.game.contactNotConfirmed}</div>
       ) : null}
 
       <div className="player-game">

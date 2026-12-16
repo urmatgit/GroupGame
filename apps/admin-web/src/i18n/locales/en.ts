@@ -374,6 +374,11 @@ export const en: Record<string, string> = {
   'pages.users.emailConfirmed': 'Email confirmed',
   'pages.users.emailNotConfirmed': 'Email not confirmed',
   'pages.users.confirmEmail': 'Confirm email',
+
+  'pages.users.phone': 'Phone',
+  'pages.users.confirmPhone': 'Confirm phone',
+  'pages.users.phoneConfirmed': 'Phone confirmed',
+  'pages.users.phoneNotConfirmed': 'Phone not confirmed',
   'pages.users.attended': 'Attended',
   'pages.users.noShow': 'No-shows',
   'pages.users.organized': 'Organized',
@@ -930,6 +935,10 @@ export const en: Record<string, string> = {
   'player.game.fullBanner': 'No places left — you can join the waitlist',
 
   'player.game.share': 'Share',
+
+  'player.game.loginToJoin': 'Log in to join',
+  'player.game.confirmContact': 'Confirm email or phone',
+  'player.game.contactNotConfirmed': 'Confirm your email or phone in your profile to join a game.',
   'player.game.shareCopied': 'Game link copied',
   'player.game.shareFailed': 'Could not copy the link',
   'player.game.shareText': 'join the game on Group Game!',

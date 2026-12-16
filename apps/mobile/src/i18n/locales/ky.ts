@@ -248,6 +248,9 @@ export const ky: Record<string, any> = {
   'game.showParticipants': 'Катышуучулар жана резерв',
   'game.report': 'Оюнга даттануу',
   'game.share': 'Бөлүшүү',
+
+  'game.loginToJoin': 'Кирип, жазылуу',
+  'game.contactNotConfirmed': 'Оюнга жазылуу үчүн профилде email же телефонду ырастаңыз.',
   'game.notFoundTitle': 'Оюн табылган жок',
   'game.notFoundText': 'Балким ал өчүрүлгөн же уюштуруучу жашырган.',
   'game.loadError': 'Оюнду жүктөө мүмкүн болгон жок',

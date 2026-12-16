@@ -17,6 +17,7 @@ public class User : AuditableEntity
     public string PreferredLanguage { get; set; } = "ru";
     public AccountStatus Status { get; set; } = AccountStatus.Active;
     public DateTimeOffset? EmailConfirmedAt { get; set; }
+    public DateTimeOffset? PhoneConfirmedAt { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 
@@ -26,6 +27,8 @@ public class User : AuditableEntity
 
     public string DisplayName => string.Concat(FirstName, " ", LastName).Trim();
     public bool IsEmailConfirmed => EmailConfirmedAt.HasValue;
+    public bool IsPhoneConfirmed => PhoneConfirmedAt.HasValue;
+    public bool IsContactConfirmed => IsEmailConfirmed || IsPhoneConfirmed;
     public bool CanSignIn => Status == AccountStatus.Active;
 }
 

@@ -73,6 +73,7 @@ public sealed class GetAdminUsersQueryHandler :
                 user.LastName,
                 user.Status,
                 user.EmailConfirmedAt,
+                user.PhoneConfirmedAt,
                 user.CreatedAt,
                 user.LastLoginAt
             })
@@ -127,6 +128,7 @@ public sealed class GetAdminUsersQueryHandler :
                     roles.Where(link => link.UserId == row.Id).Select(link => link.Name).OrderBy(name => name)
                         .ToList(),
                     row.EmailConfirmedAt is not null,
+                    row.PhoneConfirmedAt is not null,
                     row.CreatedAt,
                     row.LastLoginAt,
                     subscription?.PlanCode,

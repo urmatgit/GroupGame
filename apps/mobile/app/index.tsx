@@ -25,5 +25,5 @@ export default function IndexScreen() {
   if (status === 'authenticated') {
     return <Redirect href="/(tabs)" />;
   }
-  return <Redirect href={onboardingSeen ? '/login' : '/onboarding'} />;
+  return <Redirect href="/(tabs)" />;
 }

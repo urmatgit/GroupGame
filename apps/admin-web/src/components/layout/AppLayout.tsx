@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ru } from '@/i18n';
@@ -6,7 +7,7 @@ import { Sidebar } from './Sidebar';
 
 const COLLAPSED_KEY = 'groupgame.admin.sidebarCollapsed';
 
-export function AppLayout() {
+export function AppLayout({ children }: { children?: ReactNode }) {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(COLLAPSED_KEY) === '1';
@@ -56,7 +57,7 @@ export function AppLayout() {
       <div className="main-area">
         <Topbar onMenuClick={() => setMobileOpen((value) => !value)} />
         <main className="page">
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
     </div>

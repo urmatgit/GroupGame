@@ -374,6 +374,11 @@ export const ky: Record<string, string> = {
   'pages.users.emailConfirmed': 'Email ырасталган',
   'pages.users.emailNotConfirmed': 'Email ырасталган эмес',
   'pages.users.confirmEmail': 'Email ырастоо',
+
+  'pages.users.phone': 'Телефон',
+  'pages.users.confirmPhone': 'Телефонду ырастоо',
+  'pages.users.phoneConfirmed': 'Телефон ырасталды',
+  'pages.users.phoneNotConfirmed': 'Телефон ырасталган жок',
   'pages.users.attended': 'Катышты',
   'pages.users.noShow': 'Келбей калуулар',
   'pages.users.organized': 'Уюштурулду',
@@ -930,6 +935,10 @@ export const ky: Record<string, string> = {
   'player.game.fullBanner': 'Орундар жок — күтүү тизмесине жазыла аласыз',
 
   'player.game.share': 'Бөлүшүү',
+
+  'player.game.loginToJoin': 'Кирип, жазылуу',
+  'player.game.confirmContact': 'Email же телефонду ырастоо',
+  'player.game.contactNotConfirmed': 'Оюнга жазылуу үчүн профилде email же телефонду ырастаңыз.',
   'player.game.shareCopied': 'Оюнга шилтеме көчүрүлдү',
   'player.game.shareFailed': 'Шилтемени көчүрүү мүмкүн болбоду',
   'player.game.shareText': "Group Game'де оюнга кошулуңуз!",

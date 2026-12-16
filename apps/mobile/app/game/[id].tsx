@@ -135,7 +135,10 @@ export default function GameDetailsScreen() {
   const SportIcon = getSportIcon(game.sportName ?? game.name);
   const status = normalizeGameStatus(game.status);
   const occupancy = getOccupancy(game);
-  const action = getPrimaryAction(game, user?.id, now);
+  const contactConfirmed = !user || user.emailConfirmed !== false || user.phoneConfirmed === true;
+  const action = user
+    ? getPrimaryAction(game, user.id, now)
+    : { kind: 'join' as const, label: strings.game.loginToJoin, disabled: false };
   const canManage = isOrganizer(game, user?.id);
 
   const pickGamePhoto = async (): Promise<void> => {
@@ -189,6 +192,14 @@ export default function GameDetailsScreen() {
 
   const primaryAction = (): void => {
     setActionError(null);
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    if (!contactConfirmed) {
+      setActionError(strings.game.contactNotConfirmed);
+      return;
+    }
     if (action.kind === 'manage') {
       router.push(`/game/${game.id}/manage`);
       return;
@@ -344,6 +355,10 @@ export default function GameDetailsScreen() {
 
           {isCompleted && myParticipation?.status === 'Main' && user?.emailConfirmed === false ? (
             <Notice tone="warning" message={strings.reviews.emailNotConfirmed} />
+          ) : null}
+
+          {user && !contactConfirmed ? (
+            <Notice tone="warning" message={strings.game.contactNotConfirmed} />
           ) : null}
 
           <Card style={styles.organizerCard}>

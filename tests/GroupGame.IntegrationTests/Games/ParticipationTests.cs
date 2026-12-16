@@ -140,6 +140,41 @@ public sealed class ParticipationTests : GamesTestBase
     }
 
     [Fact]
+    public async Task Join_UnconfirmedContact_Returns403ContactNotConfirmed()
+    {
+        var player2 = await PlayerAsync(2);
+        var gameId = await CreateGameDirectAsync();
+        await Fixture.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(item => item.Id == player2.UserId);
+            user.EmailConfirmedAt = null;
+            user.PhoneConfirmedAt = null;
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await JoinAsync(gameId, player2.AccessToken);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "CONTACT_NOT_CONFIRMED");
+    }
+
+    [Fact]
+    public async Task Join_PhoneConfirmed_BecomesMainEvenWithoutEmailConfirmation()
+    {
+        var player2 = await PlayerAsync(2);
+        var gameId = await CreateGameDirectAsync();
+        await Fixture.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(item => item.Id == player2.UserId);
+            user.EmailConfirmedAt = null;
+            user.PhoneNumber = "+996700000001";
+            user.PhoneConfirmedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await JoinAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Leave_NotParticipant_Returns404()
     {
         var player3 = await PlayerAsync(3);

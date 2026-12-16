@@ -219,6 +219,8 @@ export const ru = {
     save: 'Сохранить фильтры',
   },
   game: {
+    loginToJoin: 'Войти и записаться',
+    contactNotConfirmed: 'Чтобы записаться на игру, подтвердите email или телефон в профиле.',
     statusDraft: 'Черновик',
     statusOpen: 'Открыт набор',
     statusFull: 'Мест нет',

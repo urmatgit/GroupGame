@@ -79,6 +79,7 @@ internal static class AdminUserReader
             user.PreferredLanguage,
             user.Status,
             user.IsEmailConfirmed,
+            user.IsPhoneConfirmed,
             user.CreatedAt,
             user.LastLoginAt,
             user.DeletedAt,

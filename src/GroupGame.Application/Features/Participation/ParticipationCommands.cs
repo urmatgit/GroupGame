@@ -69,6 +69,13 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
                 "Аккаунт не активен: запись на игры недоступна.", ErrorCodes.AccountNotActive);
         }
 
+        if (!user.IsContactConfirmed)
+        {
+            throw AppExceptions.Forbidden(
+                "Подтвердите email или телефон, чтобы записаться на игру.",
+                ErrorCodes.ContactNotConfirmed);
+        }
+
         var now = _clock.UtcNow;
         var game = await _db.Games.FirstOrDefaultAsync(entity => entity.Id == gameId, cancellationToken)
                    ?? throw AppExceptions.NotFound("Игра не найдена.");

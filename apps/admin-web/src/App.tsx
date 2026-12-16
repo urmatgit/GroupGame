@@ -5,6 +5,7 @@ import { RequireRole } from '@/auth/RequireRole';
 import { useAuth } from '@/auth/AuthContext';
 import { ADMIN_PANEL_ROLES, canAccessAdminPanel } from '@/lib/access';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { GuestLayout } from '@/components/layout/GuestLayout';
 import { AuditPage } from '@/pages/AuditPage';
 import { BlacklistPage } from '@/pages/BlacklistPage';
 import { ComplaintsPage } from '@/pages/ComplaintsPage';
@@ -53,19 +54,47 @@ function RoleHomeRedirect() {
  *    управление платформой (тарифы, справочники, настройки) — только Administrator.
  * Серверная авторизация проверяется независимо от UI на каждом endpoint.
  */
+function PublicHomeRoute() {
+  const { status } = useAuth();
+  if (status === 'loading') return <BootScreen />;
+  if (status === 'authenticated') return <RoleHomeRedirect />;
+  return (
+    <GuestLayout>
+      <CatalogPage />
+    </GuestLayout>
+  );
+}
+
+/** Карточка игры доступна гостю; авторизованному — в обычной оболочке кабинета. */
+function PublicGameRoute() {
+  const { status } = useAuth();
+  if (status === 'loading') return <BootScreen />;
+  if (status === 'authenticated') {
+    return (
+      <AppLayout>
+        <PlayerGamePage />
+      </AppLayout>
+    );
+  }
+  return (
+    <GuestLayout>
+      <PlayerGamePage />
+    </GuestLayout>
+  );
+}
+
 export function App() {
   return (
     <Routes>
+      <Route path="/" element={<PublicHomeRoute />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/play/games/:id" element={<PublicGameRoute />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
-          <Route index element={<RoleHomeRedirect />} />
-
           {/* Кабинет игрока */}
           <Route path="play" element={<CatalogPage />} />
-          <Route path="play/games/:id" element={<PlayerGamePage />} />
           <Route path="play/games/:id/edit" element={<EditGamePage />} />
           <Route path="play/my-games" element={<MyGamesPage />} />
           <Route path="play/create" element={<CreateGamePage />} />

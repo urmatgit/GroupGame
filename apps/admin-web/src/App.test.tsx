@@ -28,12 +28,13 @@ function renderApp(path: string) {
 }
 
 describe('App: маршрутизация и экран входа', () => {
-  it('без сессии открывает экран входа вместо дашборда', async () => {
+  it('без сессии открывает гостевой каталог с фильтрами вместо входа', async () => {
     renderApp('/');
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: ru.auth.title })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: ru.player.catalog.title })).toBeInTheDocument();
     });
-    expect(screen.getByLabelText(ru.auth.email)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: ru.auth.submit })).toBeInTheDocument();
+    expect(screen.getByText(ru.player.catalog.sport)).toBeInTheDocument();
   });
 
   it('на экране входа показывает форму; демо-доступы рендерятся только по данным API', async () => {

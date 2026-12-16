@@ -44,6 +44,8 @@ export interface UserDto {
   roles: Role[];
   preferredLanguage: string;
   emailConfirmed: boolean;
+  phoneConfirmed?: boolean;
+  phoneNumber?: string | null;
   createdAt: string;
   attendanceRate: number;
   noShowCount: number;

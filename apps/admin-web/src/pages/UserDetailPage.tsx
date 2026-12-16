@@ -96,6 +96,15 @@ export function UserDetailPage() {
     onError: (error) => toast.error(ru.toast.error, getErrorMessage(error, ru.errors.unknown)),
   });
 
+  const confirmPhoneMutation = useMutation({
+    mutationFn: () => adminApi.users.confirmPhone(id),
+    onSuccess: async () => {
+      toast.success(ru.pages.users.phoneConfirmed);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+    },
+    onError: (error) => toast.error(ru.toast.error, getErrorMessage(error, ru.errors.unknown)),
+  });
+
   if (query.isLoading) {
     return (
       <div className="stack">
@@ -258,6 +267,27 @@ export function UserDetailPage() {
                     <Badge tone={user.emailConfirmed ? 'success' : 'warning'}>
                       {user.emailConfirmed ? ru.pages.users.emailConfirmed : ru.pages.users.emailNotConfirmed}
                     </Badge>
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="detail-item__label">{ru.pages.users.phone}</div>
+                  <div className="detail-item__value row" style={{ gap: 8 }}>
+                    {user.phoneNumber ?? ru.common.notSpecified}
+                    {user.phoneNumber ? (
+                      <Badge tone={user.phoneConfirmed ? 'success' : 'warning'}>
+                        {user.phoneConfirmed ? ru.pages.users.phoneConfirmed : ru.pages.users.phoneNotConfirmed}
+                      </Badge>
+                    ) : null}
+                    {user.phoneNumber && !user.phoneConfirmed ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={confirmPhoneMutation.isPending}
+                        onClick={() => confirmPhoneMutation.mutate()}
+                      >
+                        {ru.pages.users.confirmPhone}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
                 <div className="detail-item">

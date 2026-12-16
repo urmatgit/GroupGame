@@ -228,6 +228,30 @@ public sealed class AdminUsersTests : ApiTestBase
         Assert.True(audited);
     }
 
+    [Fact]
+    public async Task ConfirmPhone_ModeratorConfirmsAndAudits()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+        var playerId = await GetUserIdAsync(TestDataSeeder.Player2Email);
+        await Fixture.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(item => item.Id == playerId);
+            user.PhoneNumber = "+996700000002";
+            user.PhoneConfirmedAt = null;
+            await db.SaveChangesAsync();
+        });
+
+        using var client = CreateApiClient(moderator.AccessToken);
+        using var response = await client.PostAsync($"/api/admin/users/{playerId}/confirm-phone", null);
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var card = await TestJson.ReadRootAsync(response);
+        Assert.True(card.BoolOr("phoneConfirmed", false));
+
+        var audited = await Fixture.WithDbAsync(async db => await db.AuditLogs
+            .AnyAsync(log => log.Action == "admin.user.phone_confirmed" && log.EntityId == playerId));
+        Assert.True(audited);
+    }
+
     // ------------------------------------------------------------------ role change
 
     [Fact]

@@ -211,6 +211,7 @@ function normalizeUserDetails(data: unknown): AdminUserDetailsDto {
     roles: asArray(rawUser.roles) as UserDto['roles'],
     preferredLanguage: toText(rawUser.preferredLanguage) || 'ru',
     emailConfirmed: rawUser.emailConfirmed === true,
+    phoneConfirmed: rawUser.phoneConfirmed === true,
     createdAt: toText(rawUser.createdAt),
     lastLoginAt: toNullableText(rawUser.lastLoginAt),
     attendanceRate: 0,
@@ -576,6 +577,7 @@ function normalizeAdminUser(raw: unknown): UserDto {
     roles: asArray(item.roles) as UserDto['roles'],
     preferredLanguage: toText(item.preferredLanguage) || 'ru',
     emailConfirmed: item.emailConfirmed === true,
+    phoneConfirmed: item.phoneConfirmed === true,
     createdAt: toText(item.createdAt),
     attendanceRate: toNumber(item.attendanceRate),
     noShowCount: toNumber(item.noShowCount),
@@ -758,6 +760,8 @@ export const adminApi = {
       request<UserDto>(`/admin/users/${id}/status`, { method: 'PUT', body: payload }),
     confirmEmail: (id: string) =>
       request<AdminUserDetailsDto>(`/admin/users/${id}/confirm-email`, { method: 'POST' }),
+    confirmPhone: (id: string) =>
+      request<AdminUserDetailsDto>(`/admin/users/${id}/confirm-phone`, { method: 'POST' }),
     updateRoles: (id: string, payload: UpdateUserRolesRequest) =>
       request<UserDto>(`/admin/users/${id}/roles`, { method: 'PUT', body: payload }),
   },

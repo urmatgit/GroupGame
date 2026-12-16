@@ -248,6 +248,9 @@ export const en: Record<string, any> = {
   'game.showParticipants': 'Participants and waitlist',
   'game.report': 'Report game',
   'game.share': 'Share',
+
+  'game.loginToJoin': 'Log in to join',
+  'game.contactNotConfirmed': 'Confirm your email or phone in your profile to join a game.',
   'game.notFoundTitle': 'Game not found',
   'game.notFoundText': 'It may have been deleted or hidden by the organizer.',
   'game.loadError': 'Could not load the game',

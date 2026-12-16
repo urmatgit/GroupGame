@@ -906,6 +906,31 @@
                                                                                          }
                                                                        }
                                                           },
+                  "/api/admin/users/{id}/confirm-phone":  {
+                                                              "post":  {
+                                                                           "tags":  [
+                                                                                        "Admin.Users"
+                                                                                    ],
+                                                                           "summary":  "Подтвердить телефон пользователя (модератор/администратор)",
+                                                                           "operationId":  "AdminUsersConfirmPhone",
+                                                                           "parameters":  [
+                                                                                              {
+                                                                                                  "name":  "id",
+                                                                                                  "in":  "path",
+                                                                                                  "required":  true,
+                                                                                                  "schema":  {
+                                                                                                                 "type":  "string",
+                                                                                                                 "format":  "uuid"
+                                                                                                             }
+                                                                                              }
+                                                                                          ],
+                                                                           "responses":  {
+                                                                                             "200":  {
+                                                                                                         "description":  "OK"
+                                                                                                     }
+                                                                                         }
+                                                                       }
+                                                          },
                   "/api/admin/users/{id}/status":  {
                                                        "put":  {
                                                                    "tags":  [

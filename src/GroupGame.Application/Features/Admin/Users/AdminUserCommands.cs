@@ -128,6 +128,46 @@ public sealed class ConfirmUserEmailCommandHandler
     }
 }
 
+/// <summary>Ручное подтверждение телефона модератором или администратором.</summary>
+public sealed record ConfirmUserPhoneCommand(Guid UserId) : ICommand<AdminUserDetailsDto>;
+
+public sealed class ConfirmUserPhoneCommandHandler
+    : ICommandHandler<ConfirmUserPhoneCommand, AdminUserDetailsDto>
+{
+    private readonly IAppDbContext _db;
+    private readonly IClock _clock;
+    private readonly IAuditLogger _audit;
+
+    public ConfirmUserPhoneCommandHandler(IAppDbContext db, IClock clock, IAuditLogger audit)
+    {
+        _db = db;
+        _clock = clock;
+        _audit = audit;
+    }
+
+    public async Task<AdminUserDetailsDto> HandleAsync(ConfirmUserPhoneCommand command,
+        CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == command.UserId, cancellationToken)
+                   ?? throw AppExceptions.NotFound("Пользователь не найден.");
+        if (user.Status == AccountStatus.Deleted)
+            throw AppExceptions.Conflict("Аккаунт удалён и не может быть изменён.");
+        if (string.IsNullOrWhiteSpace(user.PhoneNumber))
+            throw AppExceptions.Validation("У пользователя не указан телефон.");
+
+        if (user.PhoneConfirmedAt is null)
+        {
+            user.PhoneConfirmedAt = _clock.UtcNow;
+            user.UpdatedAt = _clock.UtcNow;
+            await _db.SaveChangesAsync(cancellationToken);
+            await _audit.LogAsync("admin.user.phone_confirmed", "User", user.Id,
+                JsonSerializer.Serialize(new { phone = user.PhoneNumber }), cancellationToken);
+        }
+
+        return await AdminUserReader.ReadDetailsAsync(_db, _clock, command.UserId, cancellationToken);
+    }
+}
+
 public sealed class ChangeUserRolesCommandHandler : ICommandHandler<ChangeUserRolesCommand, AdminUserRolesDto>
 {
     private readonly IAppDbContext _db;

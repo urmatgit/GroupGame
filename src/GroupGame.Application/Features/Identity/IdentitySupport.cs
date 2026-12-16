@@ -80,6 +80,7 @@ internal static class AuthSupport
             roles,
             user.PreferredLanguage,
             user.IsEmailConfirmed,
+            user.IsPhoneConfirmed,
             user.CreatedAt,
             attendance.AttendanceRate,
             attendance.NoShow,

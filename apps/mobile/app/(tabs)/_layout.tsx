@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -9,9 +9,11 @@ import { strings } from '@/i18n';
 
 export default function TabsLayout() {
   const { status } = useAuth();
+  const pathname = usePathname();
 
   if (status === 'loading') return <SplashScreen />;
-  if (status !== 'authenticated') return <Redirect href="/login" />;
+  // Гостевой режим: главная (каталог) доступна без входа, остальные вкладки ведут на логин.
+  if (status !== 'authenticated' && pathname !== '/') return <Redirect href="/login" />;
 
   return (
     <Tabs

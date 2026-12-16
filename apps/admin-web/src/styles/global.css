@@ -2972,3 +2972,67 @@ svg {
   gap: 10px;
 }
 .team-create .input { flex: 1; }
+/* ---------- Гостевой режим ---------- */
+.guest-shell {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.guest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(16px, 4vw, 48px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.guest-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guest-header__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.guest-header__brand strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.guest-header__brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.guest-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guest-main {
+  width: min(1280px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}

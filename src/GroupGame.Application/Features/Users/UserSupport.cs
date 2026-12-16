@@ -38,6 +38,7 @@ internal static class UserReader
             user.Status,
             roles,
             user.IsEmailConfirmed,
+            user.IsPhoneConfirmed,
             user.CreatedAt,
             user.LastLoginAt,
             sports,

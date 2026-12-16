@@ -18,6 +18,7 @@ public sealed record AuthUserDto(
     IReadOnlyList<string> Roles,
     string PreferredLanguage,
     bool EmailConfirmed,
+    bool PhoneConfirmed,
     DateTimeOffset CreatedAt,
     double AttendanceRate,
     int NoShowCount,

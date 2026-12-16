@@ -102,6 +102,7 @@ export type UserDto = {
   roles?: UserRole[] | string[];
   preferredLanguage?: string;
   emailConfirmed?: boolean;
+  phoneConfirmed?: boolean;
   createdAt?: IsoDateTime;
   attendanceRate?: number | null;
   noShowCount?: number;
