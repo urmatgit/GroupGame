@@ -186,6 +186,7 @@ public sealed record CreateGameCommand(
     int? MaxTeamSize = null,
     bool AllowPlayerTeams = true,
     int MaxPlayersPerBooking = 1,
+    int MinParticipants = 0,
     string? CoverImageUrl = null) : ICommand<GameDto>;
 
 /// <summary>Изменение игры организатором/администратором; существенные правки пишутся в историю.</summary>
@@ -199,6 +200,7 @@ public sealed record UpdateGameCommand(
     int? DurationMinutes = null,
     string? TimeZoneId = null,
     int? MaxPlayers = null,
+    int? MinParticipants = null,
     int? MaxPlayersPerBooking = null,
     decimal? PriceAmount = null,
     string? Currency = null,
@@ -255,6 +257,8 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
         GameWriteSupport.EnsureStartInFuture(command.StartDateTimeUtc, now);
         GameWriteSupport.EnsureDuration(command.DurationMinutes);
         GameWriteSupport.EnsureMaxPlayers(command.MaxPlayers);
+        if (command.MinParticipants is < 0 or > 100 || command.MinParticipants > command.MaxPlayers)
+            throw AppExceptions.Validation("Минимум участников должен быть от 0 до количества мест.");
         GameWriteSupport.EnsurePrice(command.PriceAmount);
 
         if (command.Format == GameFormat.Tournament)
@@ -302,6 +306,7 @@ public sealed class CreateGameHandler : ICommandHandler<CreateGameCommand, GameD
             EndDateTimeUtc = command.StartDateTimeUtc.AddMinutes(command.DurationMinutes),
             TimeZoneId = timeZoneId,
             MaxPlayers = command.MaxPlayers,
+            MinParticipants = Math.Clamp(command.MinParticipants, 0, command.MaxPlayers),
             MaxPlayersPerBooking = Math.Clamp(command.MaxPlayersPerBooking, 1, 20),
             PriceAmount = command.PriceAmount,
             Currency = currency,
@@ -463,6 +468,13 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
             game.Currency = currency;
         }
 
+        if (command.MinParticipants is { } minParticipants)
+        {
+            if (minParticipants is < 0 or > 100)
+                throw AppExceptions.Validation("Минимум участников должен быть от 0 до 100.");
+            game.MinParticipants = minParticipants;
+        }
+
         if (command.MaxPlayersPerBooking is { } maxPerBooking)
         {
             if (maxPerBooking is < 1 or > 20)
@@ -473,6 +485,8 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
         if (command.MaxPlayers is { } maxPlayers)
         {
             GameWriteSupport.EnsureMaxPlayers(maxPlayers);
+            if (game.MinParticipants > maxPlayers)
+                throw AppExceptions.Validation("Минимум участников не может превышать количество мест.");
             var occupied = await _db.GameParticipants
                 .Where(participant => participant.GameId == gameId && participant.Status == ParticipantStatus.Main)
                 .SumAsync(participant => 1 + participant.GuestCount, cancellationToken);
@@ -485,6 +499,9 @@ public sealed class UpdateGameHandler : ICommandHandler<UpdateGameCommand, GameD
 
             game.MaxPlayers = maxPlayers;
         }
+
+        if (game.MinParticipants > game.MaxPlayers)
+            throw AppExceptions.Validation("Минимум участников не может превышать количество мест.");
 
         if (command.Description is not null)
         {

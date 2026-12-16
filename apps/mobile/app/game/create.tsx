@@ -60,6 +60,7 @@ export default function CreateGameScreen() {
     rules: '',
   });
   const [format, setFormat] = useState<GameFormat>('Game');
+  const [minParticipants, setMinParticipants] = useState(0);
   const [maxPlayersPerBooking, setMaxPlayersPerBooking] = useState(1);
   const [maxTeams, setMaxTeams] = useState(2);
   const [maxTeamSize, setMaxTeamSize] = useState(4);
@@ -98,6 +99,7 @@ export default function CreateGameScreen() {
         durationMinutes: form.durationMinutes,
         timeZoneId: timeZone,
         maxPlayers: form.maxPlayers,
+        minParticipants,
         maxPlayersPerBooking,
         priceAmount: Number(form.priceAmount.replace(',', '.')) || 0,
         currency: 'RUB',
@@ -313,6 +315,13 @@ export default function CreateGameScreen() {
             min={1}
             max={Math.min(20, form.maxPlayers)}
             onChange={setMaxPlayersPerBooking}
+          />
+          <Stepper
+            label={strings.createGame.minParticipants}
+            value={minParticipants}
+            min={0}
+            max={Math.min(100, form.maxPlayers)}
+            onChange={setMinParticipants}
           />
           <Stepper
             label={strings.createGame.maxPlayers}

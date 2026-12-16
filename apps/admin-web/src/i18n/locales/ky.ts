@@ -962,6 +962,7 @@ export const ky: Record<string, string> = {
   'player.create.time': 'Башталуу убактысы',
   'player.create.duration': 'Узактыгы, мүнөт',
   'player.create.maxPlayers': 'Оюнчулардын максимуму',
+  'player.create.minParticipants': 'Минимум катышуучу (0 — текшербөө)',
 
   'player.create.maxPlayersPerBooking': 'Өзүңүз менен кошо жазыла турган оюнчулар',
   'player.game.joinGroupTitle': 'Канча оюнчу жазылат',

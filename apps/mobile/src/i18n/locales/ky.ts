@@ -336,6 +336,7 @@ export const ky: Record<string, any> = {
   'createGame.title': 'Оюн түзүү',
 
   'createGame.maxPlayersPerBooking': 'Бир жазууда максимум оюнчу (n)',  'createGame.subtitle': 'Параметрлерди толтуруңуз — катышуучулар табылат',
+  'createGame.minParticipants': 'Минимум катышуучу (0 — текшербөө)',
   'createGame.basicSection': 'Негизги',
   'createGame.name': 'Оюндун аталышы',
   'createGame.namePlaceholder': 'Күн баткандагы волейбол',

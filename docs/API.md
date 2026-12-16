@@ -113,7 +113,7 @@
   "cityId":"...", "cityName":"...", "latitude":59.93, "longitude":30.31,
   "startDateTimeUtc":"2026-11-25T15:00:00Z", "endDateTimeUtc":"2026-11-25T17:00:00Z",
   "timeZoneId":"Europe/Moscow", "startLocal":"2026-11-25T18:00:00", "durationMinutes":120,
-  "maxPlayers":12, "occupiedPlaces":10, "waitlistCount":2, "freePlaces":2,
+  "maxPlayers":12, "minParticipants":2, "occupiedPlaces":10, "waitlistCount":2, "freePlaces":2,
   "priceAmount":500.00, "currency":"RUB", "description":"...", "rules":"...",
   "visibility":"Public", "status":"Open", "organizer": { "id":"...", "displayName":"...",
   "photoUrl":null, "rating":4.8, "ratingCount":12 }, "cancellationDeadlineHours":3,
@@ -147,7 +147,11 @@
 `GameDto` содержит `coverImageUrl` (обложка каталога) и `photos[]` (галерея площадки: id/url/isCover).
 
 `CreateGameRequest`: `{sportId,format?,name,levelId?,venueId?,customAddress?,startDateTimeUtc,durationMinutes,
-timeZoneId,maxPlayers,priceAmount,currency,description?,rules?,visibility,cancellationDeadlineHours}`.
+timeZoneId,maxPlayers,minParticipants?,priceAmount,currency,description?,rules?,visibility,cancellationDeadlineHours}`.
+
+`minParticipants` (0..maxPlayers, по умолчанию 0 — не проверять): если к дедлайну отмены записано меньше
+участников (основной список, с учётом гостей), игра автоматически отменяется; уведомление `GameCancelled`
+получают все записавшиеся (Main/Waitlist) и организатор.
 
 Правила площадки при создании/изменении: `venueId` — площадка платформы или собственный личный зал
 (чужая личная → 403); если на площадке уже есть игра на пересекающемся интервале

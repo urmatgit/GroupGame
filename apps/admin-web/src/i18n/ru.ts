@@ -1054,6 +1054,7 @@ export const ru = {
       time: 'Время начала',
       duration: 'Длительность, минут',
       maxPlayers: 'Максимум игроков',
+      minParticipants: 'Минимум участников (0 — не проверять)',
       maxPlayersPerBooking: 'Максимум игроков вместе с собой (n)',
       price: 'Стоимость, ₽ (0 — бесплатно)',
       description: 'Описание',

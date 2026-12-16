@@ -339,6 +339,9 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<int?>("MaxTeams")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MinParticipants")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -437,6 +440,8 @@ namespace GroupGame.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_Games_MaxPlayersPerBooking_Positive", "\"MaxPlayersPerBooking\" >= 1 AND \"MaxPlayersPerBooking\" <= 20");
 
                             t.HasCheckConstraint("CK_Games_MaxPlayers_Positive", "\"MaxPlayers\" > 0");
+
+                            t.HasCheckConstraint("CK_Games_MinParticipants_Range", "\"MinParticipants\" >= 0 AND \"MinParticipants\" <= \"MaxPlayers\"");
 
                             t.HasCheckConstraint("CK_Games_Period", "\"EndDateTimeUtc\" > \"StartDateTimeUtc\"");
 

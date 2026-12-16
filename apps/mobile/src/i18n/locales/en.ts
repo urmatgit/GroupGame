@@ -336,6 +336,7 @@ export const en: Record<string, any> = {
   'createGame.title': 'Create game',
 
   'createGame.maxPlayersPerBooking': 'Max players per booking (n)',  'createGame.subtitle': 'Fill in the details — participants will come',
+  'createGame.minParticipants': "Minimum participants (0 — don't cancel)",
   'createGame.basicSection': 'Basics',
   'createGame.name': 'Game name',
   'createGame.namePlaceholder': 'Volleyball at sunset',

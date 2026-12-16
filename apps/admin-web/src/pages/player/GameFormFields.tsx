@@ -163,6 +163,14 @@ export function GameFormFields({
         />
         <TextField
           type="number"
+          min={0}
+          max={100}
+          label={ru.player.create.minParticipants}
+          value={state.minParticipants}
+          onChange={(event) => onChange('minParticipants', event.target.value)}
+        />
+        <TextField
+          type="number"
           min={2}
           max={100}
           label={ru.player.create.maxPlayers}

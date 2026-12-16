@@ -363,6 +363,7 @@ export const ru = {
     timezoneNote: (tz: string) => `Время указывается в часовом поясе устройства (${tz}).`,
   },
   createGame: {
+    minParticipants: 'Минимум участников (0 — не проверять)',
     maxPlayersPerBooking: 'Максимум игроков вместе с собой (n)',
     title: 'Создание игры',
     formatSection: 'Формат',

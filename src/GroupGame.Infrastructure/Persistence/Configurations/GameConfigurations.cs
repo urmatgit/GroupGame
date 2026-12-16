@@ -13,6 +13,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
         {
             table.HasCheckConstraint("CK_Games_MaxPlayers_Positive", "\"MaxPlayers\" > 0");
             table.HasCheckConstraint("CK_Games_MaxPlayersPerBooking_Positive", "\"MaxPlayersPerBooking\" >= 1 AND \"MaxPlayersPerBooking\" <= 20");
+            table.HasCheckConstraint("CK_Games_MinParticipants_Range", "\"MinParticipants\" >= 0 AND \"MinParticipants\" <= \"MaxPlayers\"");
             table.HasCheckConstraint("CK_Games_PriceAmount_NonNegative", "\"PriceAmount\" >= 0");
             table.HasCheckConstraint("CK_Games_Period", "\"EndDateTimeUtc\" > \"StartDateTimeUtc\"");
         });

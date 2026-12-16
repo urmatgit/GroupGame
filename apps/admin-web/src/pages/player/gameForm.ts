@@ -17,6 +17,7 @@ export interface GameFormState {
   time: string;
   durationMinutes: string;
   maxPlayers: string;
+  minParticipants: string;
   maxPlayersPerBooking: string;
   priceAmount: string;
   description: string;
@@ -39,6 +40,7 @@ export const emptyGameForm: GameFormState = {
   time: '18:00',
   durationMinutes: '120',
   maxPlayers: '12',
+  minParticipants: '0',
   maxPlayersPerBooking: '1',
   priceAmount: '0',
   description: '',
@@ -90,6 +92,7 @@ export function formFromGame(game: GameDto): GameFormState {
     time: local?.time ?? '18:00',
     durationMinutes: String(game.durationMinutes),
     maxPlayers: String(game.maxPlayers),
+    minParticipants: String(game.minParticipants ?? 0),
     maxPlayersPerBooking: String(game.maxPlayersPerBooking ?? 1),
     priceAmount: String(game.priceAmount),
     description: game.description ?? '',
@@ -117,6 +120,7 @@ export function toCreatePayload(state: GameFormState): CreateGamePayload | null 
     durationMinutes: durationMinutesFromForm(state),
     timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
     maxPlayers: Number(state.maxPlayers) || 12,
+    minParticipants: Math.max(0, Math.min(100, Number(state.minParticipants) || 0)),
     maxPlayersPerBooking: Math.min(20, Math.max(1, Number(state.maxPlayersPerBooking) || 1)),
     priceAmount: Number(state.priceAmount) || 0,
     currency: 'RUB',
@@ -159,6 +163,8 @@ export function toUpdatePayload(original: GameDto, state: GameFormState): Update
 
   const maxPlayers = Number(state.maxPlayers) || original.maxPlayers;
   if (maxPlayers !== original.maxPlayers) payload.maxPlayers = maxPlayers;
+  const minParticipants = Math.max(0, Math.min(100, Number(state.minParticipants) || 0));
+  if (minParticipants !== (original.minParticipants ?? 0)) payload.minParticipants = minParticipants;
   const maxPerBooking = Math.min(20, Math.max(1, Number(state.maxPlayersPerBooking) || 1));
   if (maxPerBooking !== (original.maxPlayersPerBooking ?? 1)) payload.maxPlayersPerBooking = maxPerBooking;
 

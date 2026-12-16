@@ -1,4 +1,4 @@
-﻿# Exports the live OpenAPI contract to docs/openapi.json (for TypeScript client generation).
+# Exports the live OpenAPI contract to docs/openapi.json (for TypeScript client generation).
 # Starts the API if it is not running yet, downloads /openapi/v1.json and stops what it started.
 param(
     [int]$Port = 5443,
@@ -37,7 +37,7 @@ try {
     if (-not (Test-Api $baseUrl)) { throw "API did not become ready at $baseUrl" }
     Write-Output 'Downloading OpenAPI contract ...'
     $tempContract = [System.IO.Path]::GetTempFileName()
-    & curl.exe -k -s -S -o $tempContract "$baseUrl/openapi/v1.json"
+    & curl.exe -k -s -S -o $tempContract "$baseUrl/api/openapi/v1.json"
     $json = Get-Content -Path $tempContract -Raw -Encoding UTF8
     Remove-Item -Path $tempContract -Force -ErrorAction SilentlyContinue
     if (-not $json.TrimStart().StartsWith('{')) { throw 'Unexpected OpenAPI response' }

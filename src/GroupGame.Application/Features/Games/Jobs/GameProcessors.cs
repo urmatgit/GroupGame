@@ -16,18 +16,22 @@ public sealed class GameLifecycleProcessor
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly ISystemSettings _settings;
+    private readonly INotificationService _notifications;
 
-    public GameLifecycleProcessor(IAppDbContext db, IClock clock, ISystemSettings settings)
+    public GameLifecycleProcessor(IAppDbContext db, IClock clock, ISystemSettings settings,
+        INotificationService notifications)
     {
         _db = db;
         _clock = clock;
         _settings = settings;
+        _notifications = notifications;
     }
 
     public async Task<int> ProcessAsync(CancellationToken cancellationToken)
     {
         var now = _clock.UtcNow;
         var windowHours = await _settings.GetIntAsync(SystemSettingKeys.RatingWindowHours, 48, cancellationToken);
+        var autoCancelled = await AutoCancelUnderfilledAsync(now, cancellationToken);
 
         var games = await _db.Games
             .Where(game => (game.Status == GameStatus.Open ||
@@ -67,6 +71,66 @@ public sealed class GameLifecycleProcessor
                 });
                 changed++;
             }
+        }
+
+        if (changed > 0) await _db.SaveChangesAsync(cancellationToken);
+        return changed + autoCancelled;
+    }
+
+    /// <summary>
+    /// За несколько часов до старта (в момент дедлайна отмены) отменяет игру, если записано
+    /// меньше MinParticipants, и уведомляет всех записавшихся и организатора.
+    /// </summary>
+    private async Task<int> AutoCancelUnderfilledAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var candidates = await _db.Games
+            .Where(game => (game.Status == GameStatus.Open || game.Status == GameStatus.Full) &&
+                           game.MinParticipants > 0 &&
+                           game.StartDateTimeUtc > now)
+            .ToListAsync(cancellationToken);
+        if (candidates.Count == 0) return 0;
+
+        var ids = candidates.Select(game => game.Id).ToList();
+        var participants = await _db.GameParticipants.AsNoTracking()
+            .Where(item => ids.Contains(item.GameId) &&
+                           (item.Status == ParticipantStatus.Main || item.Status == ParticipantStatus.Waitlist))
+            .Select(item => new { item.GameId, item.UserId, item.Status, item.GuestCount })
+            .ToListAsync(cancellationToken);
+
+        var changed = 0;
+        foreach (var game in candidates)
+        {
+            if (game.CancellationDeadline > now) continue;
+
+            var gameParticipants = participants.Where(item => item.GameId == game.Id).ToList();
+            var occupiedSeats = gameParticipants
+                .Where(item => item.Status == ParticipantStatus.Main)
+                .Sum(item => 1 + item.GuestCount);
+            if (occupiedSeats >= game.MinParticipants) continue;
+
+            game.Status = GameStatus.Cancelled;
+            game.CancelledAt = now;
+            game.CancelledByUserId = null;
+            game.CancelReason = $"Не набралось минимальное количество участников: {occupiedSeats} из {game.MinParticipants}.";
+            _db.GameHistory.Add(new GameHistory
+            {
+                GameId = game.Id,
+                ChangeType = GameChangeType.Cancelled,
+                Description = $"Игра автоматически отменена: {game.CancelReason}",
+                CreatedAt = now
+            });
+            changed++;
+
+            var recipients = gameParticipants
+                .Where(item => item.Status is ParticipantStatus.Main or ParticipantStatus.Waitlist)
+                .Select(item => item.UserId)
+                .Append(game.OrganizerId)
+                .Distinct()
+                .ToList();
+            await _notifications.NotifyManyAsync(recipients, NotificationType.GameCancelled,
+                "Игра отменена: не набралось участников",
+                $"Игра «{game.Name}» отменена: {game.CancelReason}",
+                new { gameId = game.Id, reason = "min_participants" }, cancellationToken);
         }
 
         if (changed > 0) await _db.SaveChangesAsync(cancellationToken);

@@ -22,6 +22,8 @@ public class Game : AuditableEntity
     public DateTimeOffset EndDateTimeUtc { get; set; }
     public string TimeZoneId { get; set; } = "UTC";
     public int MaxPlayers { get; set; }
+    /// <summary>Минимум участников для проведения игры (0 — не проверять).</summary>
+    public int MinParticipants { get; set; }
     /// <summary>Максимум игроков, которых один пользователь может записать вместе с собой (n).</summary>
     public int MaxPlayersPerBooking { get; set; } = 1;
     public decimal PriceAmount { get; set; }

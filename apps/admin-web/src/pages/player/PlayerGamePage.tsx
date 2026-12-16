@@ -18,7 +18,7 @@ import { TextAreaField, SelectField } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader, BackLink } from '@/components/ui/PageHeader';
 import { RichText } from '@/components/ui/RichText';
-import { EmptyState, ErrorState, ErrorBanner } from '@/components/ui/States';
+import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { MapModal } from '@/components/map/MapModals';
@@ -445,7 +445,7 @@ export function PlayerGamePage() {
       ) : null}
 
       {game.status === 'Cancelled' ? (
-        <ErrorBanner error={new Error(ru.player.game.cancelledBanner)} />
+        <div className="alert alert--warning" role="status">{ru.player.game.cancelledBanner}</div>
       ) : null}
 
       <div className="player-game">
