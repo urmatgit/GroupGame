@@ -115,10 +115,22 @@ Remove-Item $payloadFile, $releaseFile -Force -ErrorAction SilentlyContinue
 
 function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
     Write-Host "    upload $Name" -ForegroundColor DarkGray
+    $existing = @($release.assets) | Where-Object { $_.name -eq $Name } | Select-Object -First 1
+    if ($existing) {
+        $deleteCode = & curl.exe -sS -X DELETE -o NUL -w '%{http_code}' --max-time 60 `
+            -H "Authorization: Bearer $Token" `
+            "https://api.github.com/repos/$Repo/releases/assets/$($existing.id)"
+        if ($deleteCode -notin @('204', '404')) {
+            throw "Не удалось заменить существующий asset ${Name}: HTTP $deleteCode"
+        }
+    }
     $uri = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$([Uri]::EscapeDataString($Name))"
-    & curl.exe -sS -X POST --max-time 300 -H "Authorization: Bearer $Token" `
-        -H "Content-Type: $ContentType" --data-binary "@$Path" $uri | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Не удалось загрузить $Name" }
+    $uploadCode = & curl.exe -sS -X POST --max-time 300 -o NUL -w '%{http_code}' `
+        -H "Authorization: Bearer $Token" `
+        -H "Content-Type: $ContentType" --data-binary "@$Path" $uri
+    if ($LASTEXITCODE -ne 0 -or $uploadCode -notin @('201', '200')) {
+        throw "Не удалось загрузить $Name`: HTTP $uploadCode"
+    }
 }
 
 Send-Asset $zip "groupgame-test-$Version.zip" 'application/zip'
