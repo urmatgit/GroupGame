@@ -34,7 +34,6 @@ public static class ReliabilityRules
         var reliability = InitialReliability;
         var attendedStreak = 0;
         var noShowStreak = 0;
-        var blacklistTriggered = false;
 
         foreach (var status in history)
         {
@@ -54,16 +53,16 @@ public static class ReliabilityRules
                     attendedStreak = 0;
                     noShowStreak++;
                     reliability = Math.Max(MinimumReliability, reliability - NoShowPenalty);
-                    if (noShowStreak >= ConsecutiveNoShowLimit || reliability < BlacklistThreshold)
-                    {
-                        blacklistTriggered = true;
-                    }
                     break;
 
                 case AttendanceStatus.Excused:
                     break;
             }
         }
+
+        // Блокировка определяется текущим состоянием, а не любым эпизодом истории:
+        // после восстановления надёжности и снятия блокировки админом игрок не блокируется снова.
+        var blacklistTriggered = noShowStreak >= ConsecutiveNoShowLimit || reliability < BlacklistThreshold;
 
         return new ReliabilityState(reliability, attendedStreak, noShowStreak, blacklistTriggered);
     }

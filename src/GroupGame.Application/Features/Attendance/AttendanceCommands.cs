@@ -125,8 +125,7 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        await RecalculateReliabilityAsync(changed.Select(item => item.UserId).Distinct().ToList(), now,
-            cancellationToken);
+        await RecalculateReliabilityAsync(changed, now, cancellationToken);
 
         foreach (var item in changed)
         {
@@ -155,12 +154,17 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
     /// Пересчитывает надёжность по полной истории посещаемости игрока (детерминированно,
     /// чтобы исправление отметки организатором давало корректный результат).
     /// </summary>
-    private async Task RecalculateReliabilityAsync(IReadOnlyList<Guid> userIds, DateTimeOffset now,
+    private async Task RecalculateReliabilityAsync(
+        IReadOnlyList<(Guid UserId, AttendanceStatus Status)> changed, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        if (userIds.Count == 0) return;
-        foreach (var userId in userIds)
+        if (changed.Count == 0) return;
+        foreach (var userId in changed.Select(item => item.UserId).Distinct())
         {
+            // Автоблокировка срабатывает только на новую неявку: после снятия блокировки
+            // админом восстановление посещениями не должно блокировать игрока снова.
+            var markedNoShow = changed.Any(item =>
+                item.UserId == userId && item.Status == AttendanceStatus.NoShow);
             var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == userId, cancellationToken);
             if (user is null) continue;
 
@@ -178,7 +182,7 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
             user.ConsecutiveNoShow = state.ConsecutiveNoShow;
             user.UpdatedAt = now;
 
-            if (!state.BlacklistTriggered || user.IsBlacklisted) continue;
+            if (!markedNoShow || !state.BlacklistTriggered || user.IsBlacklisted) continue;
 
             var reason = state.ConsecutiveNoShow >= ReliabilityRules.ConsecutiveNoShowLimit
                 ? $"Надёжность {state.Reliability}: {state.ConsecutiveNoShow} неявки подряд"

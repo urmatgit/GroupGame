@@ -1570,7 +1570,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .HasDefaultValue("ru");
 
                     b.Property<int>("Reliability")
-                        .HasColumnType("integer");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100);
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -20,6 +20,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.PhoneNumber).OptionalText(32);
         builder.Property(user => user.PreferredLanguage).RequiredText(8).HasDefaultValue("ru");
         builder.Property(user => user.Status).EnumAsString();
+        builder.Property(user => user.Reliability).HasDefaultValue(100);
 
         builder.HasOne(user => user.City)
             .WithMany()

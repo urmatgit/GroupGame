@@ -71,6 +71,30 @@ public sealed class ReliabilityRulesTests
     }
 
     [Fact]
+    public void RecoveredReliability_DoesNotTriggerBlacklistAgain()
+    {
+        var state = Run(
+            AttendanceStatus.NoShow, AttendanceStatus.NoShow, AttendanceStatus.NoShow,
+            AttendanceStatus.Attended, AttendanceStatus.Attended, AttendanceStatus.Attended);
+
+        Assert.Equal(80, state.Reliability);
+        Assert.Equal(0, state.ConsecutiveNoShow);
+        Assert.False(state.BlacklistTriggered);
+    }
+
+    [Fact]
+    public void NewNoShowAfterRecovery_TriggersBlacklistAgain()
+    {
+        var state = Run(
+            AttendanceStatus.NoShow, AttendanceStatus.NoShow, AttendanceStatus.NoShow,
+            AttendanceStatus.Attended, AttendanceStatus.Attended, AttendanceStatus.Attended,
+            AttendanceStatus.NoShow);
+
+        Assert.Equal(70, state.Reliability);
+        Assert.True(state.BlacklistTriggered);
+    }
+
+    [Fact]
     public void Reliability_NeverExceeds100_AndNeverBelow0()
     {
         var attended = Enumerable.Repeat(AttendanceStatus.Attended, 50).ToArray();

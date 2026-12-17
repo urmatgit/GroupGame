@@ -3,6 +3,9 @@ using GroupGame.Domain.Enums;
 using GroupGame.Domain.Rules;
 using GroupGame.IntegrationTests.Harness;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace GroupGame.IntegrationTests.Games;
@@ -78,6 +81,95 @@ public sealed class ReliabilityTests : GamesTestBase
         var joinGame = await CreateGameDirectAsync(maxPlayers: 6, startUtc: DateTimeOffset.UtcNow.AddDays(3));
         using var join = await JoinAsync(joinGame, player6.AccessToken);
         await AssertSuccessAsync(join, HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task UnblockedAfterRecovery_IsNotAutoBlacklistedAgain()
+    {
+        var organizer = await OrganizerAsync();
+        var player6 = await PlayerAsync(6);
+
+        // 3 неявки подряд → автоблокировка (надёжность 70).
+        for (var index = 0; index < ReliabilityRules.ConsecutiveNoShowLimit; index++)
+        {
+            var gameId = await CreateGameDirectAsync(status: GameStatus.Completed,
+                startUtc: DateTimeOffset.UtcNow.AddDays(-20 + index), durationMinutes: 60, maxPlayers: 6);
+            await AddParticipantDirectAsync(gameId, player6.UserId, ParticipantStatus.Main);
+            using var mark = await PostAsync($"/api/games/{gameId}/attendance",
+                new { marks = new[] { new { userId = player6.UserId, status = "NoShow" } } },
+                organizer.AccessToken);
+            await AssertSuccessAsync(mark, HttpStatusCode.OK);
+        }
+
+        var blockedEntry = await Fixture.WithDbAsync(async db =>
+            await db.BlacklistEntries.AsNoTracking()
+                .SingleAsync(entry => entry.BlockedUserId == player6.UserId && entry.IsAutomatic));
+
+        // Админ снимает автоблокировку.
+        var admin = await AdminAsync();
+        using var remove = await DeleteAsync($"/api/admin/blacklist/{blockedEntry.Id}", admin.AccessToken);
+        await AssertSuccessAsync(remove, HttpStatusCode.NoContent);
+
+        // Игрок посещает 3 игры подряд: надёжность возвращается к 80, повторной блокировки нет.
+        for (var index = 0; index < ReliabilityRules.ConsecutiveAttendedForBonus; index++)
+        {
+            var gameId = await CreateGameDirectAsync(status: GameStatus.Completed,
+                startUtc: DateTimeOffset.UtcNow.AddDays(-10 + index), durationMinutes: 60, maxPlayers: 6);
+            await AddParticipantDirectAsync(gameId, player6.UserId, ParticipantStatus.Main);
+            using var mark = await PostAsync($"/api/games/{gameId}/attendance",
+                new { marks = new[] { new { userId = player6.UserId, status = "Attended" } } },
+                organizer.AccessToken);
+            await AssertSuccessAsync(mark, HttpStatusCode.OK);
+        }
+
+        var recovered = await Fixture.WithDbAsync(async db =>
+            await db.Users.AsNoTracking().SingleAsync(item => item.Id == player6.UserId));
+        Assert.Equal(80, recovered.Reliability);
+        Assert.Equal(0, recovered.ConsecutiveNoShow);
+        Assert.False(recovered.IsBlacklisted);
+
+        var automaticEntriesAfterRecovery = await Fixture.WithDbAsync(async db =>
+            await db.BlacklistEntries.AsNoTracking()
+                .CountAsync(entry => entry.BlockedUserId == player6.UserId && entry.IsAutomatic));
+        Assert.Equal(0, automaticEntriesAfterRecovery);
+
+        // Новая неявка, опускающая надёжность ниже 71, снова блокирует игрока.
+        var lastGame = await CreateGameDirectAsync(status: GameStatus.Completed,
+            startUtc: DateTimeOffset.UtcNow.AddDays(-1), durationMinutes: 60, maxPlayers: 6);
+        await AddParticipantDirectAsync(lastGame, player6.UserId, ParticipantStatus.Main);
+        using var lastMark = await PostAsync($"/api/games/{lastGame}/attendance",
+            new { marks = new[] { new { userId = player6.UserId, status = "NoShow" } } },
+            organizer.AccessToken);
+        await AssertSuccessAsync(lastMark, HttpStatusCode.OK);
+
+        var reblocked = await Fixture.WithDbAsync(async db =>
+            await db.Users.AsNoTracking().SingleAsync(item => item.Id == player6.UserId));
+        Assert.Equal(70, reblocked.Reliability);
+        Assert.True(reblocked.IsBlacklisted);
+        var newEntry = await Fixture.WithDbAsync(async db =>
+            await db.BlacklistEntries.AsNoTracking()
+                .SingleAsync(entry => entry.BlockedUserId == player6.UserId && entry.IsAutomatic));
+        Assert.Null(newEntry.OwnerUserId);
+    }
+
+    [Fact]
+    public async Task Migration_ReliabilityDefaultAndBackfill_AreApplied()
+    {
+        var columnDefault = await Fixture.WithDbAsync(async db => await db.Database
+            .SqlQueryRaw<string>(
+                "SELECT column_default AS \"Value\" FROM information_schema.columns " +
+                "WHERE table_name = 'Users' AND column_name = 'Reliability'")
+            .SingleAsync());
+        Assert.Equal("100", columnDefault);
+
+        var script = await Fixture.WithDbAsync(async db =>
+        {
+            var migrator = db.GetInfrastructure().GetRequiredService<IMigrator>();
+            return migrator.GenerateScript("20261217124720_ReliabilityAndAutoBlacklist",
+                "20261217180000_ReliabilityDefault100");
+        });
+        Assert.Contains("UPDATE \"Users\" SET \"Reliability\" = 100 WHERE \"Reliability\" = 0", script);
+        Assert.Contains("SET DEFAULT 100", script);
     }
 
     [Fact]
