@@ -842,3 +842,10 @@ export interface UpdateSettingsRequest {
   /** Backend contract: массив пар key/value (PUT /api/admin/settings). */
   settings: Array<{ key: string; value: string }>;
 }
+
+export interface AdminSystemInfoDto {
+  environment: string;
+  connectionString: string;
+  serverIps: string[];
+  clientIp?: string | null;
+}

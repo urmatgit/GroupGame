@@ -491,8 +491,9 @@ export function PlayerGamePage() {
                     <MapPin size={15} aria-hidden="true" /> {ru.player.game.venue}
                   </span>
                   <span className="info-row__value">
-                    {game.venueName ?? ru.common.notSpecified}
+                    {game.venueName ? <div>{game.venueName}</div> : null}
                     {game.address ? <div className="text-sm muted">{game.address}</div> : null}
+                    {!game.venueName && !game.address ? ru.common.notSpecified : null}
                     {game.cityName ? <div className="text-sm muted">{game.cityName}</div> : null}
                     {(game.latitude != null && game.longitude != null) || game.address ? (
                       <div>

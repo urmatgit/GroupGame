@@ -2417,6 +2417,16 @@ function route(request: MockRequest): unknown {
     return clone(settings);
   }
 
+  if (path === '/admin/system/info' && method === 'GET') {
+    requireAdministrator();
+    return {
+      environment: 'Development',
+      connectionString: 'Host=localhost;Database=GroupGame;Username=postgres;Password=***;Port=5432',
+      serverIps: ['127.0.0.1'],
+      clientIp: '127.0.0.1',
+    };
+  }
+
   if (path === '/admin/settings' && method === 'PUT') {
     const admin = requireAdministrator();
     const incoming = body.settings && typeof body.settings === 'object' ? (body.settings as Record<string, unknown>) : {};

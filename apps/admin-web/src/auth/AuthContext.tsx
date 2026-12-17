@@ -8,6 +8,8 @@ import {
   setTokens,
 } from '@/api/client';
 import type { LoginRequest, RegisterRequest, Role, UserDto } from '@/api/types';
+import { playerApi } from '@/api/endpoints';
+import { getLocale, hasStoredLocale } from '@/i18n';
 import { hasRole as userHasRole } from '@/lib/access';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -26,6 +28,20 @@ export interface AuthContextValue {
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * Язык, выбранный на странице входа, сохраняется в браузере. После входа переносим его в профиль,
+ * чтобы сервер локализовал уведомления на том же языке, что и интерфейс.
+ */
+async function syncPreferredLanguage(user: UserDto): Promise<void> {
+  const locale = getLocale();
+  if (!hasStoredLocale() || user.preferredLanguage === locale) return;
+  try {
+    await playerApi.updateMe({ preferredLanguage: locale });
+  } catch {
+    // смена языка не должна мешать входу; повторится при следующем переключении
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserDto | null>(null);
@@ -43,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const tokens = await authApi.refresh();
         if (cancelled) return;
+        void syncPreferredLanguage(tokens.user);
         setUser(tokens.user);
         setStatus('authenticated');
       } catch {
@@ -70,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (credentials: LoginRequest): Promise<UserDto> => {
     const tokens = await authApi.login(credentials);
     setTokens(tokens);
+    void syncPreferredLanguage(tokens.user);
     setUser(tokens.user);
     setStatus('authenticated');
     return tokens.user;
@@ -78,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(async (payload: RegisterRequest): Promise<UserDto> => {
     const tokens = await authApi.register(payload);
     setTokens(tokens);
+    void syncPreferredLanguage(tokens.user);
     setUser(tokens.user);
     setStatus('authenticated');
     return tokens.user;

@@ -91,7 +91,7 @@ try {
   await step('создание игры на личном зале', async () => {
     await page.goto(`${BASE}/play/create`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    const sport = page.locator('main').getByLabel(/^Вид спорта/).first();
+    const sport = page.locator('main').getByLabel(/^Категория/).first();
     await sport.selectOption({ index: 1 });
     await page.locator('main').getByLabel(/^Название игры/).fill(gameName);
     await page.locator('input[type="date"]').first().fill(futureDate(6));
@@ -106,7 +106,7 @@ try {
     );
     await venue.selectOption({ index: venueIndex });
     await page.waitForTimeout(1500);
-    await page.locator('main').getByLabel(/^Максимум игроков/).fill('8');
+    await page.locator('main').getByLabel('Максимум игроков', { exact: true }).fill('8');
     await page.screenshot({ path: join(shotDir, '37-web-create-on-venue.png') });
     await page.getByRole('button', { name: 'Создать игру' }).click();
     await page.waitForURL('**/play/games/**', { timeout: 20000 });
@@ -118,7 +118,7 @@ try {
   await step('конфликт: занятый зал не даёт создать вторую игру', async () => {
     await page.goto(`${BASE}/play/create`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    await page.locator('main').getByLabel(/^Вид спорта/).first().selectOption({ index: 1 });
+    await page.locator('main').getByLabel(/^Категория/).first().selectOption({ index: 1 });
     await page.locator('main').getByLabel(/^Название игры/).fill(`${gameName} конфликт`);
     await page.locator('input[type="date"]').first().fill(futureDate(6));
     await page.locator('input[type="time"]').first().fill('18:30');

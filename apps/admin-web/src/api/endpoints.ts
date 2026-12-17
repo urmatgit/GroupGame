@@ -28,6 +28,7 @@ import type {
   Role,
   StatsDto,
   AdminSubscriptionDto,
+  AdminSystemInfoDto,
   ActivateSubscriptionRequest,
   PauseSubscriptionRequest,
   PlayerSubscriptionDto,
@@ -897,6 +898,9 @@ export const adminApi = {
     update: async (payload: UpdateSettingsRequest): Promise<SystemSettingDto[]> =>
       normalizeSettings(await request<unknown>('/admin/settings', { method: 'PUT', body: payload })),
   },
+
+  systemInfo: (): Promise<AdminSystemInfoDto> =>
+    request<AdminSystemInfoDto>('/admin/system/info'),
 
   audit: {
     list: async (query: AdminAuditQuery): Promise<PagedResult<AuditLogDto>> =>

@@ -11,6 +11,7 @@ import {
   CreditCard,
   Flag,
   Gamepad2,
+  Info,
   LayoutDashboard,
   MapPin,
   PlusCircle,
@@ -127,6 +128,7 @@ const ADMIN_GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/notifications', label: ru.nav.notifications, icon: Bell },
       { to: '/admin/settings', label: ru.nav.settings, icon: Settings, roles: ['Administrator'] },
+      { to: '/admin/system-info', label: ru.nav.systemInfo, icon: Info, roles: ['Administrator'] },
     ],
   },
 ];
@@ -202,6 +204,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
                     className={({ isActive }) => cx('nav-item', isActive && 'nav-item--active')}
                     onClick={onNavigate}
                     title={collapsed ? item.label : undefined}
+                    aria-label={item.label}
                   >
                     <Icon size={19} className="nav-item__icon" aria-hidden="true" />
                     <span className="nav-item__label">{item.label}</span>

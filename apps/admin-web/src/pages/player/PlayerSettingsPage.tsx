@@ -97,7 +97,6 @@ export function PlayerSettingsPage() {
             />
             <ToggleField
               label={ru.player.settings.email}
-              hint={ru.player.settings.hint}
               checked={emailEnabled}
               onChange={setEmailEnabled}
             />
@@ -106,7 +105,7 @@ export function PlayerSettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader title={ru.player.settings.type} subtitle={ru.player.settings.hint} />
+        <CardHeader title={ru.player.settings.type} />
         <CardBody className="card__body--flush">
           <div className="preferences-table">
             <div className="preferences-table__head">

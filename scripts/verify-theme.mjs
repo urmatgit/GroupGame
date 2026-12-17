@@ -115,8 +115,8 @@ try {
 
     await page.goto(`${BASE}/play`, { waitUntil: 'networkidle' });
     const cityValue = await page
-      .locator('.player-filters select')
-      .nth(1)
+      .locator('.player-filters')
+      .getByLabel(/^Город/)
       .inputValue();
     if (cityValue !== profile.cityId) {
       throw new Error(`Город каталога ${cityValue} не совпадает с городом профиля ${profile.cityId}`);

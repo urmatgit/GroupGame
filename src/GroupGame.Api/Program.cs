@@ -18,7 +18,8 @@ builder.Services.AddGroupGameApi(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+// Serilog снаружи ExceptionHandler: в лог попадает итоговый статус ответа (например, 404 из ProblemDetails),
+// а не 500 от исключения, которое затем преобразовал обработчик ошибок.
 app.UseSerilogRequestLogging(options =>
 {
     options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
@@ -26,6 +27,7 @@ app.UseSerilogRequestLogging(options =>
         diagnosticContext.Set("TraceId", httpContext.TraceIdentifier);
     };
 });
+app.UseExceptionHandler();
 
 app.UseStatusCodePages();
 
@@ -64,7 +66,7 @@ if (exposeApiDocs)
 app.UseStaticFiles();
 
 app.MapGet("/", (IHostEnvironment env) =>
-    env.IsDevelopment() ? Results.Redirect("/scalar") : Results.Ok(new { service = "Group Game API", status = "ok" }));
+    env.IsDevelopment() ? Results.Redirect("/api/scalar") : Results.Ok(new { service = "Group Game API", status = "ok" }));
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
 {
     Predicate = _ => false

@@ -23,6 +23,14 @@ function isLocale(value: unknown): value is AppLocale {
   return value === 'ru' || value === 'ky' || value === 'en';
 }
 
+export function hasStoredLocale(): boolean {
+  try {
+    return isLocale(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function readStoredLocale(): AppLocale {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);

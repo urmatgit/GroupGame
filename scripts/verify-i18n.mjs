@@ -55,7 +55,10 @@ try {
     const { context, page } = await makePage(null);
     await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    await page.selectOption('.language-select__control', 'ky');
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle' }).catch(() => {}),
+      page.locator('select[aria-label="Язык интерфейса"]').selectOption('ky'),
+    ]);
     await page.waitForTimeout(2500);
     await page.waitForLoadState('networkidle').catch(() => {});
     const text = await page.locator('body').innerText();

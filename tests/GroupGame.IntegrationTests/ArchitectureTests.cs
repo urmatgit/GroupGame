@@ -17,8 +17,8 @@ public sealed class ArchitectureTests : Harness.ApiTestBase
     {
         "/",
         "/health",
-        "/scalar",
-        "/openapi"
+        "/api/scalar",
+        "/api/openapi"
     };
 
     public ArchitectureTests(Harness.GroupGameApiFactory factory) : base(factory)
@@ -28,7 +28,7 @@ public sealed class ArchitectureTests : Harness.ApiTestBase
     [Fact]
     public async Task OpenApiDocument_IsAvailable()
     {
-        using var response = await GetAsync("/openapi/v1.json");
+        using var response = await GetAsync("/api/openapi/v1.json");
 
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -39,7 +39,7 @@ public sealed class ArchitectureTests : Harness.ApiTestBase
     [Fact]
     public async Task EveryRestEndpoint_IsUnderApiPrefix()
     {
-        using var response = await GetAsync("/openapi/v1.json");
+        using var response = await GetAsync("/api/openapi/v1.json");
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -60,7 +60,7 @@ public sealed class ArchitectureTests : Harness.ApiTestBase
     [Fact]
     public async Task OpenApiDocument_ExposesAtLeastTheAuthAndGamesGroups()
     {
-        using var response = await GetAsync("/openapi/v1.json");
+        using var response = await GetAsync("/api/openapi/v1.json");
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
 
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

@@ -96,6 +96,40 @@ node scripts\verify-mobile-notification.mjs     # Expo web, :8081
 E2E-скрипты собирают ошибки страницы, консоли и неуспешные API-запросы. Локальный dev-сертификат`r`nсамоподписанный: скрипты запускают браузер с `ignoreHTTPSErrors` и выставляют`r`n`NODE_TLS_REJECT_UNAUTHORIZED=0` только внутри проверки. прогон считается
 успешным, только если все три списка пусты. Скриншоты сохраняются в `docs/screenshots/`.
 
+## Browserless (удалённый браузер Playwright)
+
+Один существующий Playwright-workflow — `scripts/verify-https.mjs` — может запускать браузер в Browserless
+(управляемый облачный Chromium). Режим включается переменной окружения `BROWSERLESS_TOKEN`; без неё скрипт,
+как и раньше, запускает локальный Chromium.
+
+1. Создайте аккаунт на https://browserless.io/ и скопируйте API-токен из личного кабинета
+   (https://browserless.io/account/). Токен — секрет: не коммитьте его и не пишите в файлы проекта,
+   задавайте только через переменную окружения (в `.env.example` переменная `BROWSERLESS_TOKEN` объявлена пустой).
+2. Задайте переменную в текущей сессии PowerShell:
+
+   ```powershell
+   $env:BROWSERLESS_TOKEN = '<ваш токен>'
+   ```
+
+3. Минимальный пример против публичной страницы (https://example.com):
+
+   ```powershell
+   node scripts\browserless-example.mjs
+   ```
+
+   Ожидаемый вывод: `Browserless ответил. Заголовок страницы: Example Domain`.
+
+4. Прогон workflow через Browserless:
+
+   ```powershell
+   node scripts\verify-https.mjs
+   ```
+
+   Скрипт подключается к `wss://production-sfo.browserless.io` (см. https://docs.browserless.io/baas/quick-start);
+   регион можно сменить переменной `BROWSERLESS_ENDPOINT`. Удалённый браузер ходит по сети Browserless,
+   поэтому целевые адреса (`WEB_URL`, `API_URL`) должны быть доступны из интернета: локальные
+   `https://127.0.0.1:...` из Browserless не открываются — для них оставьте `BROWSERLESS_TOKEN` пустым.
+
 ## Добавление теста
 
 ```csharp

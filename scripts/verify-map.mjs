@@ -138,13 +138,35 @@ try {
 
   await step('карта площадки в карточке игры', async () => {
     const token = await apiToken();
-    const games = await (
-      await fetch(`${API}/api/games?page=1&pageSize=20`, { headers: { Authorization: `Bearer ${token}` } })
+    const venues = await (
+      await fetch(`${API}/api/venues/my`, { headers: { Authorization: `Bearer ${token}` } })
     ).json();
-    const game = (games.items ?? []).find(
-      (item) => typeof item.latitude === 'number' && typeof item.longitude === 'number',
-    );
-    if (!game) throw new Error('В демо-каталоге нет игры с координатами площадки');
+    const venue = (venues ?? []).find((item) => item.name === venueName);
+    if (!venue) throw new Error('Созданный зал с координатами не найден');
+    const sports = await (
+      await fetch(`${API}/api/sports`, { headers: { Authorization: `Bearer ${token}` } })
+    ).json();
+
+    // Не зависим от демо-каталога: создаём игру на только что созданном зале с координатами.
+    const create = await fetch(`${API}/api/games`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        name: `Карта-игра ${Date.now() % 100000}`,
+        sportId: sports[0].id,
+        cityId: venue.cityId,
+        venueId: venue.id,
+        startDateTimeUtc: new Date(Date.now() + 45 * 24 * 3600 * 1000).toISOString(),
+        durationMinutes: 120,
+        maxPlayers: 6,
+        priceAmount: 0,
+        currency: 'RUB',
+        visibility: 'Public',
+      }),
+    });
+    if (create.status !== 201) throw new Error(`Не удалось создать игру на зале: ${create.status}`);
+    const game = await create.json();
+    report.createdGameId = game.id;
 
     await page.goto(`${BASE}/play/games/${game.id}`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Показать на карте' }).first().click();
@@ -255,6 +277,14 @@ try {
 
   await step('очистка: удалить созданный зал', async () => {
     const token = await apiToken();
+    // Сначала отменяем игру на зале, иначе зал нельзя удалить (он ещё используется).
+    if (report.createdGameId) {
+      await fetch(`${API}/api/games/${report.createdGameId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ reason: 'E2E проверка карты' }),
+      });
+    }
     const venues = await (
       await fetch(`${API}/api/venues/my`, { headers: { Authorization: `Bearer ${token}` } })
     ).json();

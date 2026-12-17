@@ -201,7 +201,11 @@ export function CatalogPage() {
           onChange={(next) => updateParam('view', next === 'map' ? 'map' : null)}
           items={[
             { id: 'list', label: ru.player.catalog.tabList, count: gamesQuery.data?.totalCount },
-            { id: 'map', label: ru.player.catalog.tabMap, count: gamesQuery.data?.totalCount },
+            {
+              id: 'map',
+              label: ru.player.catalog.tabMap,
+              count: mapQuery.data ? mapGames.length : undefined,
+            },
           ]}
         />
       </div>
@@ -224,8 +228,7 @@ export function CatalogPage() {
         ) : (
           <>
             <div className="player-catalog__summary">
-              {ru.player.catalog.mapFound}:{' '}
-              <strong>{mapQuery.data?.totalCount ?? mapGames.length}</strong>
+              {ru.player.catalog.mapFound}: <strong>{mapGames.length}</strong>
             </div>
             <MapView
               center={mapCenter}

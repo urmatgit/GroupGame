@@ -9,6 +9,7 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // локальный dev-сер
    - API отдаёт CORS-заголовок для HTTPS-origin мобильного клиента.
 
    Требуется запущенное HTTPS-окружение (scripts/run-api.ps1, npm run dev, scripts/https-proxy.mjs).
+   С BROWSERLESS_TOKEN браузер подключается к Browserless (см. docs/TESTING.md); цель должна быть доступна из интернета.
    node scripts/verify-https.mjs
 */
 import { request as httpRequest } from 'node:http';
@@ -75,7 +76,12 @@ async function step(name, fn) {
   }
 }
 
-const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+// Если задан BROWSERLESS_TOKEN, браузер работает в Browserless (удалённо), иначе — локальный Chromium.
+const BROWSERLESS_TOKEN = process.env.BROWSERLESS_TOKEN;
+const BROWSERLESS_ENDPOINT = process.env.BROWSERLESS_ENDPOINT ?? 'wss://production-sfo.browserless.io';
+const browser = BROWSERLESS_TOKEN
+  ? await chromium.connectOverCDP(`${BROWSERLESS_ENDPOINT}?token=${encodeURIComponent(BROWSERLESS_TOKEN)}`)
+  : await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   locale: 'ru-RU',

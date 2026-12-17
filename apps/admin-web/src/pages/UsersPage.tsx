@@ -259,7 +259,7 @@ export function UsersPage() {
         </div>
       </div>
 
-      <Card>
+      <Card className="users-card">
         <CardHeader
           title={ru.pages.users.title}
           subtitle={

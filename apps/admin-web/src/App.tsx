@@ -21,6 +21,7 @@ import { NotificationsPage } from '@/pages/NotificationsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SportsPage } from '@/pages/SportsPage';
 import { StatsPage } from '@/pages/StatsPage';
+import { SystemInfoPage } from '@/pages/SystemInfoPage';
 import { SubscriptionsPage } from '@/pages/SubscriptionsPage';
 import { TemplatesPage } from '@/pages/TemplatesPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
@@ -125,6 +126,7 @@ export function App() {
               <Route path="admin/sports" element={<SportsPage />} />
               <Route path="admin/geography" element={<GeographyPage />} />
               <Route path="admin/settings" element={<SettingsPage />} />
+              <Route path="admin/system-info" element={<SystemInfoPage />} />
             </Route>
           </Route>
 

@@ -281,6 +281,7 @@ ParticipantJoined|ParticipantLeft`.
 | GET | `/api/admin/notifications` | журнал отправленных уведомлений |
 | POST | `/api/admin/notifications/broadcast` | рассылка `{userIds?,role?,type,title,message}` |
 | GET/PUT | `/api/admin/settings` | системные настройки (ключ-значение) |
+| GET | `/api/admin/system/info` | окружение, строка подключения (пароль скрыт) и IP-адреса сервера/запроса; только Administrator |
 | GET | `/api/admin/audit` | `?actorUserId=&entityType=&action=&page=` |
 | GET | `/api/admin/stats` | `?from=&to=&groupBy=day|week` — метрики |
 

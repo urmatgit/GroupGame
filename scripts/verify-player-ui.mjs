@@ -124,7 +124,7 @@ const api = {
 try {
   await step('login: обычный пользователь попадает в кабинет игрока', async () => {
     await login();
-    await page.getByRole('heading', { name: /Каталог игр/ }).waitFor({ timeout: 15000 });
+    await page.getByRole('heading', { name: /^Каталог$/ }).waitFor({ timeout: 15000 });
     await shot('20-player-catalog.png');
   });
 
@@ -233,7 +233,7 @@ try {
       await premiumPage.goto(`${BASE}/play/create`, { waitUntil: 'networkidle' });
       await premiumPage.waitForTimeout(800);
 
-      const sportSelect = premiumPage.getByLabel(/^Вид спорта/);
+      const sportSelect = premiumPage.getByLabel(/^Категория/);
       if (await sportSelect.count()) await sportSelect.selectOption({ index: 1 });
       const nameField = premiumPage.locator('main').getByLabel(/^Название игры/).first();
       if (!(await nameField.count())) {
@@ -253,7 +253,7 @@ try {
       if (await venueSelect.count()) await venueSelect.selectOption({ index: 1 });
       const address = premiumPage.getByLabel(/Адрес/);
       if (await address.count()) await address.fill('Тестовая площадка, 1');
-      const maxPlayers = premiumPage.getByLabel(/^Максимум игроков/);
+      const maxPlayers = premiumPage.getByLabel('Максимум игроков', { exact: true });
       if (await maxPlayers.count()) await maxPlayers.fill('8');
       await premiumPage.screenshot({ path: join(shotDir, '28-player-create.png') });
       await premiumPage.getByRole('button', { name: 'Создать игру' }).click();

@@ -142,7 +142,7 @@ public sealed class GamesCatalogTests : GamesTestBase
     [Fact]
     public async Task Catalog_StartLocalIsRenderedInTheGameTimeZone()
     {
-        var start = new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero);
+        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(10).AddHours(15), TimeSpan.Zero);
         var name = $"QA-таймзона {Guid.NewGuid():N}";
         await CreateGameDirectAsync(name: name, startUtc: start,
             organizerEmail: TestDataSeeder.PlayerEmail);
@@ -153,7 +153,7 @@ public sealed class GamesCatalogTests : GamesTestBase
 
         var game = FindByName(root, name);
         Assert.NotNull(game);
-        Assert.Equal("2026-12-01T18:00:00", game!.Value.Text("startLocal"));
+        Assert.Equal(start.AddHours(3).ToString("yyyy-MM-ddTHH:mm:ss"), game!.Value.Text("startLocal"));
     }
 
     [Fact]

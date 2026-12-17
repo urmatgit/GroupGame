@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using GroupGame.IntegrationTests.Harness;
 using Xunit;
 
@@ -29,5 +31,31 @@ public sealed class SystemInfoTests : ApiTestBase
             Assert.False(string.IsNullOrWhiteSpace(account.Text("email")));
             Assert.False(string.IsNullOrWhiteSpace(account.Text("password")));
         });
+    }
+
+    [Fact]
+    public async Task AdminInfo_RequiresAdministrator()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+
+        using var response = await GetAsync("/api/admin/system/info", moderator.AccessToken);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task AdminInfo_ReturnsEnvironmentMaskedConnectionAndIps()
+    {
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+
+        var info = await SendAndReadAsync(HttpMethod.Get, "/api/admin/system/info", null, admin.AccessToken);
+
+        Assert.Equal("Development", info.Text("environment"));
+        var connectionString = info.Text("connectionString");
+        Assert.Contains("Host=", connectionString);
+        Assert.Contains("Database=", connectionString);
+        Assert.DoesNotContain("IamAdmin1", connectionString);
+        Assert.Contains("***", connectionString);
+        Assert.Equal(JsonValueKind.Array, info.Element("serverIps").ValueKind);
     }
 }
