@@ -175,6 +175,106 @@ public sealed class ParticipationTests : GamesTestBase
     }
 
     [Fact]
+    public async Task Join_FullGame_NewPlayerWithReliability100_DisplacesLowestReliabilityToWaitlist()
+    {
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var player4 = await PlayerAsync(4);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 2);
+        await AddParticipantDirectAsync(gameId, player2.UserId, ParticipantStatus.Main);
+        await AddParticipantDirectAsync(gameId, player3.UserId, ParticipantStatus.Main);
+        await Fixture.WithDbAsync(async db =>
+        {
+            (await db.Users.SingleAsync(user => user.Id == player2.UserId)).Reliability = 90;
+            (await db.Users.SingleAsync(user => user.Id == player3.UserId)).Reliability = 70;
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await JoinAsync(gameId, player4.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.Created);
+        var body = await TestJson.ReadRootAsync(response);
+        Assert.Equal("main", body.Text("status"), StringComparer.OrdinalIgnoreCase);
+
+        var participants = await GetParticipantsAsync(gameId);
+        Assert.Equal(2, participants.MainCount);
+        Assert.Contains(participants.Main, item => item.UserId == player2.UserId);
+        Assert.Contains(participants.Main, item => item.UserId == player4.UserId);
+        Assert.DoesNotContain(participants.Main, item => item.UserId == player3.UserId);
+        var waitlisted = Assert.Single(participants.Waitlist);
+        Assert.Equal(player3.UserId, waitlisted.UserId);
+        Assert.Equal(1, waitlisted.QueuePosition);
+
+        Assert.Single(await NotificationsAsync(player4.UserId, NotificationType.JoinConfirmed));
+        Assert.Contains(await NotificationsAsync(player3.UserId, NotificationType.WaitlistJoined),
+            item => item.Message.Contains("более высокой надёжностью"));
+        Assert.Equal(GameStatus.Full, (await GameRowAsync(gameId)).Status);
+    }
+
+    [Fact]
+    public async Task Join_FullGame_NewPlayerBelowReliability100_GoesToWaitlist()
+    {
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var player4 = await PlayerAsync(4);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 2);
+        await AddParticipantDirectAsync(gameId, player2.UserId, ParticipantStatus.Main);
+        await AddParticipantDirectAsync(gameId, player3.UserId, ParticipantStatus.Main);
+        await Fixture.WithDbAsync(async db =>
+        {
+            (await db.Users.SingleAsync(user => user.Id == player2.UserId)).Reliability = 90;
+            (await db.Users.SingleAsync(user => user.Id == player3.UserId)).Reliability = 70;
+            (await db.Users.SingleAsync(user => user.Id == player4.UserId)).Reliability = 95;
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await JoinAsync(gameId, player4.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.Created);
+        var body = await TestJson.ReadRootAsync(response);
+        Assert.Equal("waitlist", body.Text("status"), StringComparer.OrdinalIgnoreCase);
+
+        var participants = await GetParticipantsAsync(gameId);
+        Assert.Contains(participants.Main, item => item.UserId == player3.UserId);
+        Assert.DoesNotContain(participants.Main, item => item.UserId == player4.UserId);
+        Assert.Equal(player4.UserId, Assert.Single(participants.Waitlist).UserId);
+    }
+
+    [Fact]
+    public async Task Waitlist_IsOrderedByReliabilityDescendingThenJoinTimeAscending()
+    {
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var player4 = await PlayerAsync(4);
+        var player5 = await PlayerAsync(5);
+        var gameId = await CreateGameDirectAsync(maxPlayers: 1);
+        await Fixture.WithDbAsync(async db =>
+        {
+            (await db.Users.SingleAsync(user => user.Id == player3.UserId)).Reliability = 80;
+            (await db.Users.SingleAsync(user => user.Id == player4.UserId)).Reliability = 100;
+            (await db.Users.SingleAsync(user => user.Id == player5.UserId)).Reliability = 100;
+            await db.SaveChangesAsync();
+        });
+
+        using var main = await JoinAsync(gameId, player2.AccessToken);
+        await AssertSuccessAsync(main, HttpStatusCode.Created);
+        using var low = await JoinAsync(gameId, player3.AccessToken);
+        await AssertSuccessAsync(low, HttpStatusCode.Created);
+        await Task.Delay(40);
+        using var highEarlier = await JoinAsync(gameId, player4.AccessToken);
+        await AssertSuccessAsync(highEarlier, HttpStatusCode.Created);
+        await Task.Delay(40);
+        using var highLater = await JoinAsync(gameId, player5.AccessToken);
+        await AssertSuccessAsync(highLater, HttpStatusCode.Created);
+
+        var participants = await GetParticipantsAsync(gameId);
+        Assert.Equal(new[] { player4.UserId, player5.UserId, player3.UserId },
+            participants.Waitlist.OrderBy(item => item.QueuePosition ?? int.MaxValue)
+                .Select(item => item.UserId).ToArray());
+        Assert.Equal(new[] { 1, 2, 3 }, participants.Waitlist
+            .OrderBy(item => item.QueuePosition ?? int.MaxValue)
+            .Select(item => item.QueuePosition ?? -1).ToArray());
+    }
+
+    [Fact]
     public async Task Leave_NotParticipant_Returns404()
     {
         var player3 = await PlayerAsync(3);

@@ -14,12 +14,15 @@ public sealed class ParticipationRulesTests
     private static readonly DateTimeOffset BaseJoinedAt = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     private static GameParticipant Participant(ParticipantStatus status, int? queue = null,
-        Guid? userId = null, DateTimeOffset? joinedAt = null) => new()
+        Guid? userId = null, DateTimeOffset? joinedAt = null, int reliability = 100,
+        int guestCount = 0) => new()
     {
         UserId = userId ?? Guid.NewGuid(),
         Status = status,
         QueuePosition = queue,
-        JoinedAt = joinedAt ?? BaseJoinedAt
+        JoinedAt = joinedAt ?? BaseJoinedAt,
+        GuestCount = guestCount,
+        User = new User { Reliability = reliability }
     };
 
     [Theory]
@@ -81,17 +84,49 @@ public sealed class ParticipationRulesTests
     }
 
     [Fact]
-    public void OrderWaitlist_OrdersByQueuePositionThenJoinedAt()
+    public void OrderWaitlist_OrdersByReliabilityDescendingThenJoinedAtAscending()
     {
         var late = BaseJoinedAt.AddMinutes(10);
-        var second = Participant(ParticipantStatus.Waitlist, queue: 2);
-        var firstEarlier = Participant(ParticipantStatus.Waitlist, queue: 1, joinedAt: BaseJoinedAt);
-        var firstLater = Participant(ParticipantStatus.Waitlist, queue: 1, joinedAt: late);
+        var highEarlier = Participant(ParticipantStatus.Waitlist, queue: 2, joinedAt: BaseJoinedAt, reliability: 100);
+        var highLater = Participant(ParticipantStatus.Waitlist, queue: 1, joinedAt: late, reliability: 100);
+        var lowEarlier = Participant(ParticipantStatus.Waitlist, queue: 1, joinedAt: BaseJoinedAt, reliability: 80);
+        var lowLater = Participant(ParticipantStatus.Waitlist, queue: 1, joinedAt: BaseJoinedAt.AddMinutes(5), reliability: 90);
 
-        var ordered = ParticipationRules.OrderWaitlist(new[] { second, firstLater, firstEarlier });
+        var ordered = ParticipationRules.OrderWaitlist(new[] { lowEarlier, highLater, lowLater, highEarlier });
 
-        Assert.Equal(new[] { firstEarlier.UserId, firstLater.UserId, second.UserId },
+        Assert.Equal(new[] { highEarlier.UserId, highLater.UserId, lowLater.UserId, lowEarlier.UserId },
             ordered.Select(p => p.UserId).ToArray());
+    }
+
+    [Fact]
+    public void SelectDisplacedByReliability_PicksLowestReliabilityNonOrganizer()
+    {
+        var organizerId = Guid.NewGuid();
+        var organizer = Participant(ParticipantStatus.Main, userId: organizerId, reliability: 70);
+        var low = Participant(ParticipantStatus.Main, reliability: 80, joinedAt: BaseJoinedAt);
+        var lower = Participant(ParticipantStatus.Main, reliability: 60, joinedAt: BaseJoinedAt.AddMinutes(1));
+        var newestLow = Participant(ParticipantStatus.Main, reliability: 60, joinedAt: BaseJoinedAt.AddMinutes(2));
+
+        var displaced = ParticipationRules.SelectDisplacedByReliability(
+            new[] { organizer, low, lower, newestLow }, organizerId, 100);
+
+        Assert.Same(newestLow, displaced);
+    }
+
+    [Fact]
+    public void SelectDisplacedByReliability_NewcomerBelow100_ReturnsNull()
+    {
+        var organizerId = Guid.NewGuid();
+        var low = Participant(ParticipantStatus.Main, reliability: 80);
+        Assert.Null(ParticipationRules.SelectDisplacedByReliability(new[] { low }, organizerId, 90));
+    }
+
+    [Fact]
+    public void SelectDisplacedByReliability_DoesNotDisplaceParticipantWithGuests()
+    {
+        var organizerId = Guid.NewGuid();
+        var withGuests = Participant(ParticipantStatus.Main, reliability: 50, guestCount: 2);
+        Assert.Null(ParticipationRules.SelectDisplacedByReliability(new[] { withGuests }, organizerId, 100));
     }
 
     [Fact]

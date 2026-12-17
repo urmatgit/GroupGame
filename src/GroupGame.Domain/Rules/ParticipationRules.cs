@@ -26,13 +26,38 @@ public static class ParticipationRules
         return max + 1;
     }
 
-    /// <summary>Waitlist ordered by FIFO position, then by the moment of joining as a tie-breaker.</summary>
+    /// <summary>
+    /// Очередь резерва: сначала игроки с более высокой надёжностью, затем — кто раньше записался.
+    /// QueuePosition используется только как детерминированный tie-breaker для одинаковых значений.
+    /// </summary>
     public static IReadOnlyList<GameParticipant> OrderWaitlist(IEnumerable<GameParticipant> participants) =>
         participants
             .Where(p => p.Status == ParticipantStatus.Waitlist)
-            .OrderBy(p => p.QueuePosition ?? int.MaxValue)
+            .OrderByDescending(p => p.User?.Reliability ?? 100)
             .ThenBy(p => p.JoinedAt)
+            .ThenBy(p => p.QueuePosition ?? int.MaxValue)
             .ToList();
+
+    /// <summary>
+    /// Игрок с самой низкой надёжностью в основном списке, которого можно заменить новичком
+    /// с надёжностью 100. Организатор и участники с гостями не вытесняются.
+    /// </summary>
+    public static GameParticipant? SelectDisplacedByReliability(
+        IEnumerable<GameParticipant> participants,
+        Guid organizerId,
+        int newcomerReliability)
+    {
+        if (newcomerReliability < 100) return null;
+        return participants
+            .Where(p => p.Status == ParticipantStatus.Main &&
+                        p.UserId != organizerId &&
+                        p.GuestCount == 0 &&
+                        (p.User?.Reliability ?? 100) < newcomerReliability)
+            .OrderBy(p => p.User?.Reliability ?? 100)
+            .ThenByDescending(p => p.JoinedAt)
+            .ThenBy(p => p.Id)
+            .FirstOrDefault();
+    }
 
     /// <summary>
     /// Selects the participant that must be promoted when a main slot is freed.

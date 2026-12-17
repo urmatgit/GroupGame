@@ -116,13 +116,17 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
             .Sum(participant => 1 + participant.GuestCount);
         var seats = 1 + command.Guests;
         ParticipantStatus status;
+        GameParticipant? displaced = null;
         if (occupiedSeats + seats <= game.MaxPlayers)
         {
             status = ParticipantStatus.Main;
         }
         else if (command.Guests == 0)
         {
-            status = ParticipantStatus.Waitlist;
+            // Новичок с надёжностью 100 вытесняет в резерв игрока с самой низкой надёжностью.
+            displaced = ParticipationRules.SelectDisplacedByReliability(participants, game.OrganizerId,
+                user.Reliability);
+            status = displaced is null ? ParticipantStatus.Waitlist : ParticipantStatus.Main;
         }
         else
         {
@@ -131,36 +135,67 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
                 ErrorCodes.SlotUnavailable);
         }
 
+        if (displaced is not null)
+        {
+            displaced.Status = ParticipantStatus.Waitlist;
+            displaced.GuestCount = 0;
+            displaced.QueuePosition = null;
+        }
+
         // The unique index (GameId, UserId) means a previous leave leaves a Cancelled/Removed row:
         // re-joining reactivates it instead of inserting a duplicate.
         var participant = participants.FirstOrDefault(item => item.UserId == userId);
         var fromStatus = participant?.Status;
         if (participant is null)
         {
-            participant = new GameParticipant { GameId = gameId, UserId = userId };
+            participant = new GameParticipant { GameId = gameId, UserId = userId, User = user };
             _db.GameParticipants.Add(participant);
             participants.Add(participant);
         }
 
         participant.Status = status;
         participant.GuestCount = status == ParticipantStatus.Main ? command.Guests : 0;
-        participant.QueuePosition = status == ParticipantStatus.Waitlist
-            ? ParticipationRules.NextQueuePosition(participants)
-            : null;
+        participant.QueuePosition = null;
         participant.JoinedAt = now;
         participant.LeftAt = null;
         participant.CancellationReason = null;
         participant.CancelledByUserId = null;
         participant.IsLateCancellation = false;
 
+        if (displaced is not null)
+        {
+            occupiedSeats = Math.Max(0, occupiedSeats - 1);
+        }
         if (status == ParticipantStatus.Main) occupiedSeats += seats;
+
+        // Резерв всегда упорядочен: надёжность по убыванию, затем время записи по возрастанию.
+        ParticipationRules.NormalizeQueuePositions(participants);
 
         var seatsLabel = seats > 1 ? $" ({seats} игрока вместе)" : string.Empty;
         GameWriteSupport.AddHistory(_db, _clock, gameId, GameChangeType.ParticipantReported,
             status == ParticipantStatus.Main
-                ? $"Участник записан в основной список{seatsLabel}"
+                ? displaced is not null
+                    ? $"Участник записан в основной список{seatsLabel} (замена по надёжности)"
+                    : $"Участник записан в основной список{seatsLabel}"
                 : "Участник записан в резерв",
             userId);
+
+        if (displaced is not null)
+        {
+            _db.GameParticipantHistory.Add(new GameParticipantHistory
+            {
+                GameId = gameId,
+                UserId = displaced.UserId,
+                FromStatus = ParticipantStatus.Main,
+                ToStatus = ParticipantStatus.Waitlist,
+                QueuePosition = displaced.QueuePosition,
+                ChangedByUserId = userId,
+                Reason = "Понижен в резерв: место занял игрок с более высокой надёжностью",
+                CreatedAt = now
+            });
+            GameWriteSupport.AddHistory(_db, _clock, gameId, GameChangeType.ParticipantReported,
+                "Участник переведён в резерв: место занял игрок с более высокой надёжностью", userId);
+        }
 
         _db.GameParticipantHistory.Add(new GameParticipantHistory
         {
@@ -193,7 +228,7 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
                     ? $"Вы записались в игру «{game.Name}» вместе с {command.Guests} игроками (всего {seats})."
                     : $"Вы записаны в основной список игры «{game.Name}».", new { gameId }, cancellationToken);
 
-            if (game.Status == GameStatus.Full)
+            if (game.Status == GameStatus.Full && displaced is null)
             {
                 await _notifications.NotifyAsync(game.OrganizerId, NotificationType.GameFull, "Игра заполнена",
                     $"Свободных мест в игре «{game.Name}» больше нет.", new { gameId }, cancellationToken);
@@ -206,6 +241,15 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
                 new { gameId }, cancellationToken);
         }
 
+        if (displaced is not null)
+        {
+            await _notifications.NotifyAsync(displaced.UserId, NotificationType.WaitlistJoined,
+                "Вы переведены в резерв",
+                $"Место в основном списке игры «{game.Name}» занял игрок с более высокой надёжностью. " +
+                $"Вы в резерве (позиция {displaced.QueuePosition}).",
+                new { gameId, reason = "reliability_replacement" }, cancellationToken);
+        }
+
         // Организатор должен узнать о каждой новой записи: уведомление открывает карточку этой игры.
         if (game.OrganizerId != userId)
         {
@@ -213,7 +257,9 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
             await _notifications.NotifyAsync(game.OrganizerId, NotificationType.ParticipantJoined,
                 "Новая запись на игру",
                 status == ParticipantStatus.Main
-                    ? $"Новая запись: {newParticipantName} — основной список игры «{game.Name}»."
+                    ? displaced is not null
+                        ? $"Новая запись: {newParticipantName} — основной список игры «{game.Name}» (заменил(а) {ParticipationOperations.DisplayNameOf(displaced.User)} с более низкой надёжностью)."
+                        : $"Новая запись: {newParticipantName} — основной список игры «{game.Name}»."
                     : $"Новая запись: {newParticipantName} — резерв игры «{game.Name}» (позиция {participant.QueuePosition}).",
                 new
                 {
@@ -584,7 +630,10 @@ internal static class ParticipationOperations
 
     public static async Task<List<GameParticipant>> LoadParticipantsAsync(IAppDbContext db, Guid gameId,
         CancellationToken cancellationToken) =>
-        await db.GameParticipants.Where(participant => participant.GameId == gameId).ToListAsync(cancellationToken);
+        await db.GameParticipants
+            .Include(participant => participant.User)
+            .Where(participant => participant.GameId == gameId)
+            .ToListAsync(cancellationToken);
 
     public static async Task EnsureNotBlacklistedAsync(IAppDbContext db, Guid organizerId, Guid userId,
         CancellationToken cancellationToken)
@@ -616,7 +665,7 @@ internal static class ParticipationOperations
         }
 
         var blockedIds = await db.BlacklistEntries.AsNoTracking()
-            .Where(entry => entry.OwnerUserId == game.OrganizerId)
+            .Where(entry => entry.OwnerUserId == game.OrganizerId || entry.IsAutomatic)
             .Select(entry => entry.BlockedUserId)
             .ToListAsync(cancellationToken);
 

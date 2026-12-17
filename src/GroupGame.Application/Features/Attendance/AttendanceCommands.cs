@@ -182,6 +182,20 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
             user.ConsecutiveNoShow = state.ConsecutiveNoShow;
             user.UpdatedAt = now;
 
+            // Надёжность изменилась у игрока, стоящего в резерве другой игры — пересортировываем очередь.
+            var waitingGameIds = await _db.GameParticipants
+                .Where(item => item.UserId == userId && item.Status == ParticipantStatus.Waitlist)
+                .Select(item => item.GameId)
+                .ToListAsync(cancellationToken);
+            foreach (var waitingGameId in waitingGameIds)
+            {
+                var waiting = await _db.GameParticipants
+                    .Include(item => item.User)
+                    .Where(item => item.GameId == waitingGameId)
+                    .ToListAsync(cancellationToken);
+                ParticipationRules.NormalizeQueuePositions(waiting);
+            }
+
             if (!markedNoShow || !state.BlacklistTriggered || user.IsBlacklisted) continue;
 
             var reason = state.ConsecutiveNoShow >= ReliabilityRules.ConsecutiveNoShowLimit

@@ -194,7 +194,7 @@ public sealed class GamesDomainRulesTests
     }
 
     [Fact]
-    public void Waitlist_IsOrderedByPositionThenJoinTime()
+    public void Waitlist_IsOrderedByJoinTimeWhenReliabilityEqual()
     {
         var later = Participant(ParticipantStatus.Waitlist, 1, Now);
         var earlier = Participant(ParticipantStatus.Waitlist, 1, Now.AddMinutes(-5));
@@ -202,6 +202,6 @@ public sealed class GamesDomainRulesTests
 
         var ordered = ParticipationRules.OrderWaitlist(new[] { later, withoutPosition, earlier });
 
-        Assert.Equal(new[] { earlier, later, withoutPosition }, ordered);
+        Assert.Equal(new[] { withoutPosition, earlier, later }, ordered);
     }
 }
