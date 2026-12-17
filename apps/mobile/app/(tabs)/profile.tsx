@@ -160,6 +160,7 @@ export default function ProfileScreen() {
         <StatTile label={strings.profile.statsAttendance} value={formatPercent(attendanceRate)} tone={getAttendanceRateTone(attendanceRate)} />
         <StatTile label={strings.profile.statsNoShow} value={String(noShowCount)} tone={noShowCount > 0 ? 'warning' : 'neutral'} />
         <StatTile label={strings.profile.statsRating} value={user?.rating ? formatRating(user.rating) : '—'} tone="neutral" />
+        <StatTile label={strings.profile.statsReliability} value={String(user?.reliability ?? 100)} tone="neutral" />
       </View>
 
       {attendanceRate > 0 ? (

@@ -29,6 +29,7 @@ public sealed record MeProfileDto(
     IReadOnlyList<string> Roles,
     bool EmailConfirmed,
     bool PhoneConfirmed,
+    int Reliability,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
     IReadOnlyList<UserSportDto> Sports,

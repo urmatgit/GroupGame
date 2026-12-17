@@ -80,6 +80,8 @@ internal static class AdminUserReader
             user.Status,
             user.IsEmailConfirmed,
             user.IsPhoneConfirmed,
+            user.Reliability,
+            user.IsBlacklisted,
             user.CreatedAt,
             user.LastLoginAt,
             user.DeletedAt,

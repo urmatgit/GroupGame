@@ -103,6 +103,7 @@ export type UserDto = {
   preferredLanguage?: string;
   emailConfirmed?: boolean;
   phoneConfirmed?: boolean;
+  reliability?: number;
   createdAt?: IsoDateTime;
   attendanceRate?: number | null;
   noShowCount?: number;

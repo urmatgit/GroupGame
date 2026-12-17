@@ -505,6 +505,7 @@ export const en: Record<string, any> = {
   'profile.statsAttendance': 'Attendance',
   'profile.statsNoShow': 'No-shows',
   'profile.statsRating': 'Rating',
+  'profile.statsReliability': 'Reliability',
   'profile.noRating': 'None yet',
   'profile.sportsTitle': 'My sports',
   'profile.noSports': 'No sports selected',

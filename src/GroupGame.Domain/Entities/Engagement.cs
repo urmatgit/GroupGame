@@ -34,10 +34,12 @@ public class Review : Entity
 /// <summary>Personal blacklist: the owner blocks a user from joining the owner's games.</summary>
 public class BlacklistEntry : Entity
 {
-    public Guid OwnerUserId { get; set; }
-    public User OwnerUser { get; set; } = null!;
+    /// <summary>Владелец личной блокировки; null — автоматическая блокировка платформой.</summary>
+    public Guid? OwnerUserId { get; set; }
+    public User? OwnerUser { get; set; }
     public Guid BlockedUserId { get; set; }
     public User BlockedUser { get; set; } = null!;
+    public bool IsAutomatic { get; set; }
     public string? Reason { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

@@ -1119,6 +1119,7 @@ export const ru = {
       attended: 'Посещено',
       noShow: 'Неявок',
       attendanceRate: 'Посещаемость',
+      reliability: 'Надёжность',
       reputation: 'Репутация',
       ratingsReceived: 'Полученные оценки',
       noRatings: 'Вас ещё не оценивали',

@@ -661,7 +661,7 @@ export function PlayerGamePage() {
                             {participant.levelName ? `${ru.player.game.participantLevel}: ${participant.levelName}` : null}
                             {participant.levelName && participant.reliability != null ? ' · ' : null}
                             {participant.reliability != null
-                              ? `${ru.player.game.participantReliability}: ${participant.reliability}%`
+                              ? `${ru.player.game.participantReliability}: ${participant.reliability}`
                               : null}
                             {!participant.levelName && participant.reliability == null
                               ? ru.player.game.noReliability
@@ -704,7 +704,7 @@ export function PlayerGamePage() {
                               {participant.levelName ? `${ru.player.game.participantLevel}: ${participant.levelName}` : null}
                               {participant.levelName && participant.reliability != null ? ' · ' : null}
                               {participant.reliability != null
-                                ? `${ru.player.game.participantReliability}: ${participant.reliability}%`
+                                ? `${ru.player.game.participantReliability}: ${participant.reliability}`
                                 : null}
                             </span>
                           </span>

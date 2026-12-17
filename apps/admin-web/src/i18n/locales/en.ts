@@ -1026,6 +1026,7 @@ export const en: Record<string, string> = {
   'player.profile.attended': 'Attended',
   'player.profile.noShow': 'No-shows',
   'player.profile.attendanceRate': 'Attendance rate',
+  'player.profile.reliability': 'Reliability',
   'player.profile.reputation': 'Reputation',
   'player.profile.ratingsReceived': 'Ratings received',
   'player.profile.noRatings': 'You have not been rated yet',

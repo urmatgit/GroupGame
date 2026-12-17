@@ -81,6 +81,7 @@ internal static class AuthSupport
             user.PreferredLanguage,
             user.IsEmailConfirmed,
             user.IsPhoneConfirmed,
+            user.Reliability,
             user.CreatedAt,
             attendance.AttendanceRate,
             attendance.NoShow,

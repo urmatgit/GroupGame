@@ -116,6 +116,17 @@ public sealed class RemoveAdminBlacklistEntryCommandHandler
             ?? throw AppExceptions.NotFound("Запись чёрного списка не найдена.");
 
         var details = $"{{\"ownerUserId\":\"{entry.OwnerUserId}\",\"blockedUserId\":\"{entry.BlockedUserId}\"}}";
+        if (entry.IsAutomatic || entry.OwnerUserId is null)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(item => item.Id == entry.BlockedUserId, cancellationToken);
+            if (user is not null)
+            {
+                user.IsBlacklisted = false;
+                user.BlacklistedAt = null;
+                user.BlacklistReason = null;
+                user.UpdatedAt = DateTimeOffset.UtcNow;
+            }
+        }
         _db.BlacklistEntries.Remove(entry);
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.LogAsync("admin.blacklist.remove", "BlacklistEntry", command.EntryId, details,

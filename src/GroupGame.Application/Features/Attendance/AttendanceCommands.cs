@@ -4,6 +4,7 @@ using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Games;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
+using GroupGame.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Attendance;
@@ -124,6 +125,9 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
 
         await _db.SaveChangesAsync(cancellationToken);
 
+        await RecalculateReliabilityAsync(changed.Select(item => item.UserId).Distinct().ToList(), now,
+            cancellationToken);
+
         foreach (var item in changed)
         {
             var title = item.Status switch
@@ -145,6 +149,66 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
         }
 
         return await AttendanceMappings.LoadSummaryAsync(_db, gameId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Пересчитывает надёжность по полной истории посещаемости игрока (детерминированно,
+    /// чтобы исправление отметки организатором давало корректный результат).
+    /// </summary>
+    private async Task RecalculateReliabilityAsync(IReadOnlyList<Guid> userIds, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (userIds.Count == 0) return;
+        foreach (var userId in userIds)
+        {
+            var user = await _db.Users.FirstOrDefaultAsync(entity => entity.Id == userId, cancellationToken);
+            if (user is null) continue;
+
+            var history = await _db.GameAttendances.AsNoTracking()
+                .Where(item => item.UserId == userId &&
+                               (item.Status == AttendanceStatus.Attended || item.Status == AttendanceStatus.NoShow))
+                .OrderBy(item => item.Game.StartDateTimeUtc)
+                .ThenBy(item => item.MarkedAt)
+                .Select(item => item.Status)
+                .ToListAsync(cancellationToken);
+            var state = ReliabilityRules.Recalculate(history);
+
+            user.Reliability = state.Reliability;
+            user.ConsecutiveAttended = state.ConsecutiveAttended;
+            user.ConsecutiveNoShow = state.ConsecutiveNoShow;
+            user.UpdatedAt = now;
+
+            if (!state.BlacklistTriggered || user.IsBlacklisted) continue;
+
+            var reason = state.ConsecutiveNoShow >= ReliabilityRules.ConsecutiveNoShowLimit
+                ? $"Надёжность {state.Reliability}: {state.ConsecutiveNoShow} неявки подряд"
+                : $"Надёжность {state.Reliability} ниже {ReliabilityRules.BlacklistThreshold}";
+            user.IsBlacklisted = true;
+            user.BlacklistedAt = now;
+            user.BlacklistReason = reason;
+
+            var hasAutomaticEntry = await _db.BlacklistEntries.AnyAsync(entry =>
+                entry.BlockedUserId == userId && entry.IsAutomatic, cancellationToken);
+            if (!hasAutomaticEntry)
+            {
+                _db.BlacklistEntries.Add(new BlacklistEntry
+                {
+                    OwnerUserId = null,
+                    BlockedUserId = userId,
+                    IsAutomatic = true,
+                    Reason = reason,
+                    CreatedAt = now
+                });
+            }
+
+            await _auditLogger.LogAsync("RELIABILITY_BLACKLISTED", nameof(User), userId,
+                GameWriteSupport.ToJson(new { reliability = state.Reliability, reason }), cancellationToken);
+            await _notifications.NotifyAsync(userId, NotificationType.ModerationAction,
+                "Вы в чёрном списке", $"Игрок заблокирован автоматически. {reason}.",
+                new { reason = "reliability" }, cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 }
 

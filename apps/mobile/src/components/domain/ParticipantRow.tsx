@@ -67,7 +67,7 @@ export function ParticipantRow({
           ) : null}
           {typeof participant.reliability === 'number' ? (
             <AppText variant="caption" color={colors.mutedLight} numberOfLines={1}>
-              {strings.participants.reliability}: {participant.reliability}%
+              {strings.participants.reliability}: {participant.reliability}
             </AppText>
           ) : null}
         </View>

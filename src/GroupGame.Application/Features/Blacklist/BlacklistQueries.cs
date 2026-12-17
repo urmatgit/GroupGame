@@ -61,9 +61,10 @@ public sealed class GetAdminBlacklistQueryHandler
                 EF.Functions.ILike(entry.BlockedUser.Email, pattern) ||
                 EF.Functions.ILike(entry.BlockedUser.FirstName, pattern) ||
                 EF.Functions.ILike(entry.BlockedUser.LastName, pattern) ||
-                EF.Functions.ILike(entry.OwnerUser.Email, pattern) ||
-                EF.Functions.ILike(entry.OwnerUser.FirstName, pattern) ||
-                EF.Functions.ILike(entry.OwnerUser.LastName, pattern));
+                (entry.OwnerUser != null &&
+                 (EF.Functions.ILike(entry.OwnerUser.Email, pattern) ||
+                  EF.Functions.ILike(entry.OwnerUser.FirstName, pattern) ||
+                  EF.Functions.ILike(entry.OwnerUser.LastName, pattern))));
         }
 
         var total = await entries.CountAsync(cancellationToken);
@@ -72,7 +73,10 @@ public sealed class GetAdminBlacklistQueryHandler
             .Skip(page.Skip)
             .Take(page.PageSize)
             .Select(entry => new AdminBlacklistEntryDto(entry.Id, entry.OwnerUserId,
-                entry.OwnerUser.FirstName + " " + entry.OwnerUser.LastName, entry.OwnerUser.Email,
+                entry.OwnerUser != null
+                    ? entry.OwnerUser.FirstName + " " + entry.OwnerUser.LastName
+                    : "Система",
+                entry.OwnerUser != null ? entry.OwnerUser.Email : string.Empty,
                 entry.BlockedUserId, entry.BlockedUser.FirstName + " " + entry.BlockedUser.LastName,
                 entry.BlockedUser.Email, entry.Reason, entry.CreatedAt))
             .ToListAsync(cancellationToken);

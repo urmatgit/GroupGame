@@ -62,6 +62,8 @@ public sealed record AdminUserDetailsDto(
     AccountStatus AccountStatus,
     bool EmailConfirmed,
     bool PhoneConfirmed,
+    int Reliability,
+    bool IsBlacklisted,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
     DateTimeOffset? DeletedAt,

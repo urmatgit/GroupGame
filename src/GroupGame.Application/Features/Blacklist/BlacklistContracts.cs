@@ -5,5 +5,5 @@ public sealed record BlacklistEntryDto(Guid Id, Guid BlockedUserId, string Block
     string? BlockedUserPhotoUrl, string? Reason, DateTimeOffset CreatedAt);
 
 /// <summary>Строка журнала блокировок для админ-панели (ТЗ §18: «блокировки»).</summary>
-public sealed record AdminBlacklistEntryDto(Guid Id, Guid OwnerUserId, string OwnerName, string OwnerEmail,
+public sealed record AdminBlacklistEntryDto(Guid Id, Guid? OwnerUserId, string OwnerName, string OwnerEmail,
     Guid BlockedUserId, string BlockedName, string BlockedEmail, string? Reason, DateTimeOffset CreatedAt);

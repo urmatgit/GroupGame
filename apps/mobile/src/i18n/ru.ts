@@ -583,6 +583,7 @@ export const ru = {
     statsAttendance: 'Посещаемость',
     statsNoShow: 'Неявок',
     statsRating: 'Рейтинг',
+    statsReliability: 'Надёжность',
     noRating: 'Пока нет',
     sportsTitle: 'Мои виды спорта',
     noSports: 'Виды спорта не выбраны',

@@ -505,6 +505,7 @@ export const ky: Record<string, any> = {
   'profile.statsAttendance': 'Катышуу',
   'profile.statsNoShow': 'Келбей калуу',
   'profile.statsRating': 'Рейтинг',
+  'profile.statsReliability': 'Ишенимдүүлүк',
   'profile.noRating': 'Азырынча жок',
   'profile.sportsTitle': 'Менин спорт түрлөрүм',
   'profile.noSports': 'Спорт түрлөрү тандалган эмес',

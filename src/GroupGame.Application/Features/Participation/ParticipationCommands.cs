@@ -69,6 +69,13 @@ public sealed class JoinGameHandler : ICommandHandler<JoinGameCommand, Participa
                 "Аккаунт не активен: запись на игры недоступна.", ErrorCodes.AccountNotActive);
         }
 
+        if (user.IsBlacklisted)
+        {
+            throw AppExceptions.Forbidden(
+                "Вы в чёрном списке из-за низкой надёжности и не можете записываться на игры.",
+                ErrorCodes.Blacklisted);
+        }
+
         if (!user.IsContactConfirmed)
         {
             throw AppExceptions.Forbidden(

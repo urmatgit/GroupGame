@@ -1026,6 +1026,7 @@ export const ky: Record<string, string> = {
   'player.profile.attended': 'Катышты',
   'player.profile.noShow': 'Келбей калуулар',
   'player.profile.attendanceRate': 'Катышуу көрсөткүчү',
+  'player.profile.reliability': 'Ишенимдүүлүк',
   'player.profile.reputation': 'Репутация',
   'player.profile.ratingsReceived': 'Алынган баалоолор',
   'player.profile.noRatings': 'Сизди азырынча баалашкан жок',

@@ -45,6 +45,7 @@ export interface UserDto {
   preferredLanguage: string;
   emailConfirmed: boolean;
   phoneConfirmed?: boolean;
+  reliability?: number;
   phoneNumber?: string | null;
   createdAt: string;
   attendanceRate: number;

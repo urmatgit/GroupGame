@@ -3,6 +3,7 @@ using GroupGame.Application.Common;
 using GroupGame.Application.Cqrs;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
+using GroupGame.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Games;
@@ -107,10 +108,7 @@ public sealed class GetGameParticipantsQueryHandler
         {
             ratings.TryGetValue(participant.UserId, out var rating);
             var level = levels.FirstOrDefault(item => item.UserId == participant.UserId)?.LevelName;
-            var stats = attendance.FirstOrDefault(item => item.UserId == participant.UserId);
-            int? reliability = stats is { Attended: > 0 } || stats is { NoShow: > 0 }
-                ? (int)Math.Round(stats.Attended * 100.0 / (stats.Attended + stats.NoShow))
-                : null;
+            int? reliability = participant.User?.Reliability ?? ReliabilityRules.InitialReliability;
             return new GameParticipantDto(
                 participant.UserId,
                 participant.User?.DisplayName ?? string.Empty,

@@ -18,6 +18,12 @@ public class User : AuditableEntity
     public AccountStatus Status { get; set; } = AccountStatus.Active;
     public DateTimeOffset? EmailConfirmedAt { get; set; }
     public DateTimeOffset? PhoneConfirmedAt { get; set; }
+    public int Reliability { get; set; } = 100;
+    public int ConsecutiveAttended { get; set; }
+    public int ConsecutiveNoShow { get; set; }
+    public bool IsBlacklisted { get; set; }
+    public DateTimeOffset? BlacklistedAt { get; set; }
+    public string? BlacklistReason { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 

@@ -77,6 +77,7 @@ public sealed class BlacklistEntryConfiguration : IEntityTypeConfiguration<Black
         builder.HasOne(entry => entry.OwnerUser)
             .WithMany()
             .HasForeignKey(entry => entry.OwnerUserId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(entry => entry.BlockedUser)
             .WithMany()

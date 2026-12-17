@@ -795,6 +795,19 @@
                                                                         }
                                                       }
                                           },
+                  "/api/admin/system/info":  {
+                                                 "get":  {
+                                                             "tags":  [
+                                                                          "Админ: система"
+                                                                      ],
+                                                             "operationId":  "AdminSystemInfo",
+                                                             "responses":  {
+                                                                               "200":  {
+                                                                                           "description":  "OK"
+                                                                                       }
+                                                                           }
+                                                         }
+                                             },
                   "/api/admin/users":  {
                                            "get":  {
                                                        "tags":  [
@@ -6789,6 +6802,9 @@
                  },
                  {
                      "name":  "Админ: настройки"
+                 },
+                 {
+                     "name":  "Админ: система"
                  },
                  {
                      "name":  "Admin.Users"

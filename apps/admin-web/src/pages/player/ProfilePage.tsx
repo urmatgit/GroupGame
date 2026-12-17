@@ -321,6 +321,10 @@ export function ProfilePage() {
                   <span>{ru.player.profile.attendanceRate}</span>
                   <strong>{formatPercent(summary?.attendanceRate ?? profile.attendanceRate ?? 0)}</strong>
                 </div>
+                <div className="stat-list__row">
+                  <span>{ru.player.profile.reliability}</span>
+                  <strong>{profile.reliability ?? 100}</strong>
+                </div>
               </div>
             </CardBody>
           </Card>

@@ -19,6 +19,7 @@ public sealed record AuthUserDto(
     string PreferredLanguage,
     bool EmailConfirmed,
     bool PhoneConfirmed,
+    int Reliability,
     DateTimeOffset CreatedAt,
     double AttendanceRate,
     int NoShowCount,

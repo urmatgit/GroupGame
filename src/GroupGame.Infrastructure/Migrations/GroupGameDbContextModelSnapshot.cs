@@ -93,7 +93,10 @@ namespace GroupGame.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("OwnerUserId")
+                    b.Property<bool>("IsAutomatic")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("OwnerUserId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Reason")
@@ -1493,8 +1496,20 @@ namespace GroupGame.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("BlacklistReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("BlacklistedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("CityId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ConsecutiveAttended")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ConsecutiveNoShow")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1514,6 +1529,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsBlacklisted")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset?>("LastLoginAt")
                         .HasColumnType("timestamp with time zone");
@@ -1550,6 +1568,9 @@ namespace GroupGame.Infrastructure.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
                         .HasDefaultValue("ru");
+
+                    b.Property<int>("Reliability")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1832,8 +1853,7 @@ namespace GroupGame.Infrastructure.Migrations
                     b.HasOne("GroupGame.Domain.Entities.User", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("BlockedUser");
 

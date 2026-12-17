@@ -328,3 +328,12 @@ ParticipantJoined|ParticipantLeft`.
 email **или** телефоном. Иначе — `403 CONTACT_NOT_CONFIRMED`.
 Телефон подтверждает модератор/администратор: `POST /api/admin/users/{id}/confirm-phone`
 (требуется заполненный `phoneNumber`; пишется аудит `admin.user.phone_confirmed`).
+
+
+## Надёжность и автоматический чёрный список
+
+`User.reliability` (0..100, по умолчанию 100) и `isBlacklisted` доступны в профиле/участниках.
+При отметке посещаемости надёжность пересчитывается по истории: NoShow −10, каждые 3 Attended +10
+(максимум 100); 3 NoShow подряд или надёжность < 71 → автоматическая запись в `BlacklistEntries`
+(`isAutomatic=true`, владелец «Система») и запрет записи (`403 BLACKLISTED`). Снятие — через
+`DELETE /api/admin/blacklist/{id}`.

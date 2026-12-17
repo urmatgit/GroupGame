@@ -39,6 +39,7 @@ internal static class UserReader
             roles,
             user.IsEmailConfirmed,
             user.IsPhoneConfirmed,
+            user.Reliability,
             user.CreatedAt,
             user.LastLoginAt,
             sports,
