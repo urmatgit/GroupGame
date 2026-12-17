@@ -27,6 +27,7 @@ import { TemplatesPage } from '@/pages/TemplatesPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { CatalogPage } from '@/pages/player/CatalogPage';
+import { OrganizerAnalyticsPage } from '@/pages/player/OrganizerAnalyticsPage';
 import { PlayerGamePage } from '@/pages/player/PlayerGamePage';
 import { EditGamePage } from '@/pages/player/EditGamePage';
 import { MyVenuesPage } from '@/pages/player/MyVenuesPage';
@@ -98,6 +99,7 @@ export function App() {
           <Route path="play" element={<CatalogPage />} />
           <Route path="play/games/:id/edit" element={<EditGamePage />} />
           <Route path="play/my-games" element={<MyGamesPage />} />
+          <Route path="play/analytics" element={<OrganizerAnalyticsPage />} />
           <Route path="play/create" element={<CreateGamePage />} />
           <Route path="play/venues" element={<MyVenuesPage />} />
           <Route path="play/notifications" element={<PlayerNotificationsPage />} />

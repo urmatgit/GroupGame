@@ -25,6 +25,7 @@ import {
   getMarkFor,
   setAllMarks,
   setMark,
+  setPaid,
   summarizeMarks,
   toAttendanceRequest,
   type AttendanceMark,
@@ -190,6 +191,20 @@ export default function AttendanceScreen() {
                   </AppText>
                 </View>
               </View>
+              <Pressable
+                onPress={() => canMark && setMarks(setPaid(marks, participant.userId, getMarkFor(marks, participant.userId) ? !(marks.find((m) => m.userId === participant.userId)?.paid ?? true) : true))}
+                disabled={!canMark}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: marks.find((m) => m.userId === participant.userId)?.paid ?? true }}
+                style={styles.paidRow}
+              >
+                <AppText variant="bodySm" color={colors.muted}>
+                  {strings.attendance.paid}:
+                </AppText>
+                <AppText variant="bodyStrong" color={(marks.find((m) => m.userId === participant.userId)?.paid ?? true) ? colors.success : colors.danger}>
+                  {(marks.find((m) => m.userId === participant.userId)?.paid ?? true) ? strings.attendance.paidYes : strings.attendance.paidNo}
+                </AppText>
+              </Pressable>
               <View style={styles.optionsRow}>
                 {ATTENDANCE_OPTIONS.map((option) => {
                   const selected = current === option.value;
@@ -285,6 +300,12 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
     gap: 2,
+  },
+  paidRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
   optionsRow: {
     flexDirection: 'row',

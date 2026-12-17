@@ -345,3 +345,16 @@ email **или** телефоном. Иначе — `403 CONTACT_NOT_CONFIRMED`.
   участника с самой низкой надёжностью (< 100), если он не организатор и без гостей.
 - При надёжности нового игрока < 100 или отсутствии более низкого участника — запись в резерв.
 - `queuePosition` резерва: надёжность по убыванию, затем `joinedAt` по возрастанию.
+
+
+## Аренда площадок, оплата участия и аналитика организатора
+
+- `Venue.rentalCost` — сумма аренды зала за игру (0 — не задана). Передаётся в `POST/PUT /api/venues`
+  и возвращается в `VenueDto` (`rentalCost`). Личные площадки, как и раньше, видны только владельцу.
+- `POST /api/games/{id}/attendance`: элемент `marks` принимает `paid` (по умолчанию `true`).
+  `GameAttendance.IsPaid` хранит признак оплаты; `GET /api/games/{id}/attendance` возвращает `paid`.
+- `GET /api/organizer/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` — аналитика только по своим играм:
+  `totals` (gamesCompleted, attendedPlayers, paidPlayers, unpaidPlayers, noShow, excused, revenue,
+  rentalExpenses, netProfit, averageRevenuePerGame), `series` по дням и `games` по играм.
+  Доход = `priceAmount × оплаченные места (Attended + IsPaid, с гостями)`; расход = `rentalCost`
+  площадки за каждую завершённую игру; `netProfit = revenue − rentalExpenses`.

@@ -54,6 +54,8 @@ public class Venue : AuditableEntity
     public double? Longitude { get; set; }
     public string? Description { get; set; }
     public string? ContactInfo { get; set; }
+    /// <summary>Стоимость аренды зала за одну игру (0 — не задана).</summary>
+    public decimal RentalCost { get; set; }
     public bool IsActive { get; set; } = true;
 }
 

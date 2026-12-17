@@ -9,10 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Attendance;
 
-public sealed record AttendanceMarkRequest(Guid UserId, AttendanceStatus Status, string? Comment = null);
+public sealed record AttendanceMarkRequest(Guid UserId, AttendanceStatus Status, string? Comment = null, bool Paid = true);
 
 public sealed record AttendanceItemDto(Guid UserId, string DisplayName, AttendanceStatus Status,
-    string? Comment, DateTimeOffset MarkedAt);
+    string? Comment, DateTimeOffset MarkedAt, bool Paid = true);
 
 public sealed record AttendanceSummaryDto(Guid GameId, IReadOnlyList<AttendanceItemDto> Marks);
 
@@ -99,12 +99,14 @@ public sealed class MarkGameAttendanceHandler : ICommandHandler<MarkGameAttendan
                 _db.GameAttendances.Add(attendance);
                 existingMap[mark.UserId] = attendance;
             }
-            else if (attendance.Status == mark.Status && attendance.Comment == mark.Comment)
+            else if (attendance.Status == mark.Status && attendance.Comment == mark.Comment
+                     && attendance.IsPaid == mark.Paid)
             {
                 continue;
             }
 
             attendance.Status = mark.Status;
+            attendance.IsPaid = mark.Paid;
             attendance.Comment = string.IsNullOrWhiteSpace(mark.Comment) ? null : mark.Comment.Trim();
             attendance.MarkedByUserId = actorId;
             attendance.MarkedAt = now;

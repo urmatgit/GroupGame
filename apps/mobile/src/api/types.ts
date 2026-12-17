@@ -342,7 +342,7 @@ export type ParticipationDto = {
 export type LeaveGameRequest = { reason?: string | null; force?: boolean };
 export type RemoveParticipantRequest = { reason?: string | null };
 export type CancelGameRequest = { reason: string };
-export type AttendanceMarkRequest = { userId: string; status: AttendanceStatus };
+export type AttendanceMarkRequest = { userId: string; status: AttendanceStatus; paid?: boolean };
 export type SubmitAttendanceRequest = { marks: AttendanceMarkRequest[] };
 
 export type GameHistoryEntryDto = {

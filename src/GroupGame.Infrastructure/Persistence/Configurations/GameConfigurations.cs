@@ -235,6 +235,7 @@ public sealed class GameAttendanceConfiguration : IEntityTypeConfiguration<GameA
         builder.ToEntityTable("GameAttendance");
 
         builder.Property(attendance => attendance.Status).EnumAsString();
+        builder.Property(attendance => attendance.IsPaid).HasDefaultValue(true);
         builder.Property(attendance => attendance.Comment).OptionalText(500);
         builder.Property(attendance => attendance.MarkedAt).IsRequired();
 

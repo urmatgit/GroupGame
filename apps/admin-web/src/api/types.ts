@@ -141,6 +141,8 @@ export interface VenueDto {
   isActive: boolean;
   /** null — общая площадка платформы; иначе личный зал организатора. */
   ownerUserId?: string | null;
+  /** Сумма аренды зала за игру. */
+  rentalCost?: number;
 }
 
 export interface VenueConflictDto {
@@ -166,6 +168,7 @@ export interface VenuePayload {
   longitude?: number | null;
   description?: string | null;
   contactInfo?: string | null;
+  rentalCost?: number;
 }
 
 export interface UpdateGamePayload {
@@ -427,6 +430,67 @@ export interface CreateGamePayload {
 export interface AttendanceMarkPayload {
   userId: string;
   status: 'Attended' | 'NoShow' | 'Excused';
+  paid?: boolean;
+}
+
+export interface AttendanceItemDto {
+  userId: string;
+  displayName: string;
+  status: 'Attended' | 'NoShow' | 'Excused';
+  comment?: string | null;
+  markedAt: string;
+  paid?: boolean;
+}
+
+export interface OrganizerAnalyticsTotalsDto {
+  gamesCompleted: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  excused: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+  averageRevenuePerGame: number;
+}
+
+export interface OrganizerAnalyticsPointDto {
+  date: string;
+  games: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+}
+
+export interface OrganizerAnalyticsGameDto {
+  gameId: string;
+  name: string;
+  startDateTimeUtc: string;
+  venueName?: string | null;
+  rentalCost: number;
+  priceAmount: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  excused: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+}
+
+export interface OrganizerAnalyticsDto {
+  from: string;
+  to: string;
+  currency: string;
+  totals: OrganizerAnalyticsTotalsDto;
+  series: OrganizerAnalyticsPointDto[];
+  games: OrganizerAnalyticsGameDto[];
 }
 
 export interface SubmitRatingsPayload {

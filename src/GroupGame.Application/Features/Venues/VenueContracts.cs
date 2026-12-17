@@ -62,6 +62,15 @@ internal static class VenueValidation
             throw GroupGame.Application.Common.AppExceptions.Validation("Долгота должна быть в диапазоне -180..180.");
     }
 
+    public static decimal NormalizeRentalCost(decimal? rentalCost)
+    {
+        var value = rentalCost ?? 0m;
+        if (value < 0m || value > 10_000_000m)
+            throw GroupGame.Application.Common.AppExceptions.Validation(
+                "Сумма за аренду должна быть от 0 до 10 000 000.");
+        return Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    }
+
     public static int EnsureDuration(int durationMinutes)
     {
         if (durationMinutes is < MinDurationMinutes or > MaxDurationMinutes)

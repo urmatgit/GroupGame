@@ -472,6 +472,9 @@ export const en: Record<string, any> = {
   'participants.you': 'You',
 
   'attendance.title': 'Attendance',
+  'attendance.paid': 'Payment',
+  'attendance.paidYes': 'Paid',
+  'attendance.paidNo': 'Not paid',
   'attendance.subtitle': 'Mark who came to the game',
   'attendance.attended': 'Came',
   'attendance.noShow': 'No-show',

@@ -57,6 +57,7 @@ const PLAYER_GROUPS: NavGroup[] = [
     items: [
       { to: '/play', label: ru.nav.catalog, icon: CalendarDays, end: true },
       { to: '/play/my-games', label: ru.nav.myGames, icon: Gamepad2 },
+      { to: '/play/analytics', label: ru.nav.analytics, icon: BarChart3 },
       { to: '/play/create', label: ru.nav.createGame, icon: PlusCircle },
       { to: '/play/venues', label: ru.nav.myVenues, icon: MapPin },
     ],

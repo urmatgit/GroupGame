@@ -40,7 +40,7 @@ public sealed class GetMyVenuesQueryHandler : IQueryHandler<GetMyVenuesQuery, IR
             .ThenBy(venue => venue.Name)
             .Select(venue => new VenueDto(venue.Id, venue.CityId, venue.City.Name, venue.Name, venue.Address,
                 venue.Latitude, venue.Longitude, venue.Description, venue.ContactInfo, venue.IsActive,
-                venue.OwnerUserId))
+                venue.OwnerUserId, venue.RentalCost))
             .ToListAsync(cancellationToken);
     }
 }

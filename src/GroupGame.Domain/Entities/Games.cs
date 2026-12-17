@@ -141,6 +141,8 @@ public class GameAttendance : Entity
     public User User { get; set; } = null!;
     public Guid MarkedByUserId { get; set; }
     public AttendanceStatus Status { get; set; }
+    /// <summary>Оплатил ли участник участие (по умолчанию — да).</summary>
+    public bool IsPaid { get; set; } = true;
     public string? Comment { get; set; }
     public DateTimeOffset MarkedAt { get; set; } = DateTimeOffset.UtcNow;
 }

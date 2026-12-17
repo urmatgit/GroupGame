@@ -18,7 +18,7 @@ public sealed class PersonalVenuesTests : GamesTestBase
     {
     }
 
-    private async Task<Guid> CreateVenueAsync(string accessToken, string? name = null)
+    private async Task<Guid> CreateVenueAsync(string accessToken, string? name = null, decimal? rentalCost = null)
     {
         var catalog = await GetCatalogAsync();
         using var response = await PostAsync("/api/venues", new
@@ -26,7 +26,8 @@ public sealed class PersonalVenuesTests : GamesTestBase
             cityId = catalog.CityId,
             name = name ?? $"Зал {Guid.NewGuid():N}",
             address = "ул. Тестовая, 1",
-            description = "Личный зал организатора"
+            description = "Личный зал организатора",
+            rentalCost
         }, accessToken);
         await AssertSuccessAsync(response, HttpStatusCode.Created);
         return (await TestJson.ReadRootAsync(response)).GuidId("id");
@@ -78,6 +79,29 @@ public sealed class PersonalVenuesTests : GamesTestBase
         Assert.DoesNotContain(otherMine.EnumerateArray(), item => item.Text("name") == name);
 
         // Карточка чужого личного зала недоступна.
+        using var foreign = await GetAsync($"/api/venues/{venueId}", other.AccessToken);
+        await AssertProblemAsync(foreign, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task PersonalVenue_RentalCost_IsSavedAndVisibleOnlyToOwner()
+    {
+        var organizer = await OrganizerAsync();
+        var other = await PlayerAsync(2);
+        var name = $"Зал с арендой {Guid.NewGuid():N}";
+        var venueId = await CreateVenueAsync(organizer.AccessToken, name, 1250.50m);
+
+        var mine = await SendAndReadAsync(HttpMethod.Get, "/api/venues/my", null, organizer.AccessToken);
+        var venue = mine.EnumerateArray().Single(item => item.GuidId("id") == venueId);
+        Assert.Equal(1250.50m, venue.DecimalOr("rentalCost", 0m));
+
+        using var updated = await PutAsync($"/api/venues/{venueId}", new { rentalCost = 1500m }, organizer.AccessToken);
+        await AssertSuccessAsync(updated, HttpStatusCode.OK);
+        Assert.Equal(1500m, (await TestJson.ReadRootAsync(updated)).DecimalOr("rentalCost", 0m));
+
+        // Другой организатор не видит ни список, ни карточку, ни стоимость аренды.
+        var otherList = await GetVenuesAsync(other.AccessToken);
+        Assert.False(ContainsName(otherList, name));
         using var foreign = await GetAsync($"/api/venues/{venueId}", other.AccessToken);
         await AssertProblemAsync(foreign, HttpStatusCode.NotFound);
     }

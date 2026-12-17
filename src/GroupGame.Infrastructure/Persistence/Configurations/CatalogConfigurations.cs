@@ -69,6 +69,7 @@ public sealed class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.Property(venue => venue.Longitude);
         builder.Property(venue => venue.Description).OptionalText(1000);
         builder.Property(venue => venue.ContactInfo).OptionalText(300);
+        builder.Property(venue => venue.RentalCost).HasPrecision(12, 2).HasDefaultValue(0m);
 
         // null — общая площадка платформы; иначе личный зал организатора (виден только владельцу).
         builder.Property(venue => venue.OwnerUserId);

@@ -20,6 +20,7 @@ import { useToast } from '@/components/ui/Toast';
 import { MapView } from '@/components/map/MapView';
 import { MapModal, MapPickerModal } from '@/components/map/MapModals';
 import { isValidLatLng, type LatLng } from '@/lib/map';
+import { formatMoney } from '@/lib/format';
 
 interface VenueDraft {
   cityId: string;
@@ -29,6 +30,7 @@ interface VenueDraft {
   contactInfo: string;
   latitude: string;
   longitude: string;
+  rentalCost: string;
 }
 
 const emptyDraft: VenueDraft = {
@@ -39,6 +41,7 @@ const emptyDraft: VenueDraft = {
   contactInfo: '',
   latitude: '',
   longitude: '',
+  rentalCost: '',
 };
 
 /** «Мои площадки»: личные залы организатора, доступные только ему при создании игр. */
@@ -87,6 +90,7 @@ export function MyVenuesPage() {
       contactInfo: '',
       latitude: venue.latitude != null ? String(venue.latitude) : '',
       longitude: venue.longitude != null ? String(venue.longitude) : '',
+      rentalCost: venue.rentalCost != null ? String(venue.rentalCost) : '',
     });
     setModalOpen(true);
   };
@@ -104,6 +108,7 @@ export function MyVenuesPage() {
     contactInfo: draft.contactInfo.trim() || null,
     latitude: draft.latitude.trim() === '' ? null : Number(draft.latitude),
     longitude: draft.longitude.trim() === '' ? null : Number(draft.longitude),
+    rentalCost: draft.rentalCost.trim() === '' ? 0 : Number(draft.rentalCost.replace(',', '.')),
   });
 
   const saveMutation = useMutation({
@@ -209,6 +214,11 @@ export function MyVenuesPage() {
               />
               <CardBody>
                 <div className="venue-card__address">{venue.address}</div>
+                {(venue.rentalCost ?? 0) > 0 ? (
+                  <div className="text-sm">
+                    {ru.player.venues.rentalCost}: <strong>{formatMoney(venue.rentalCost ?? 0, 'RUB')}</strong>
+                  </div>
+                ) : null}
                 {venue.description ? <p className="text-sm muted">{venue.description}</p> : null}
                 <div className="venue-card__meta">
                   {venue.latitude != null && venue.longitude != null ? (
@@ -278,6 +288,14 @@ export function MyVenuesPage() {
           />
           <TextField label={ru.player.venues.name} value={draft.name} onChange={setField('name')} required />
           <TextField label={ru.player.venues.address} value={draft.address} onChange={setField('address')} required />
+          <TextField
+            type="number"
+            step="0.01"
+            min={0}
+            label={ru.player.venues.rentalCost}
+            value={draft.rentalCost}
+            onChange={setField('rentalCost')}
+          />
           <TextField label={ru.player.venues.contactInfo} value={draft.contactInfo} onChange={setField('contactInfo')} />
           <TextField
             type="number"

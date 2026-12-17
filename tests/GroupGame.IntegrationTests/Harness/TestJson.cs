@@ -113,6 +113,11 @@ public static class TestJson
     public static int? IntOrNull(this JsonElement element, string property) =>
         int.TryParse(element.Text(property), out var value) ? value : null;
 
+    public static decimal DecimalOr(this JsonElement element, string property, decimal fallback) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number
+            ? value.GetDecimal()
+            : fallback;
+
     public static bool BoolOr(this JsonElement element, string property, bool fallback)
     {
         if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(property, out var value))

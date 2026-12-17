@@ -48,6 +48,7 @@ import type {
   UpsertVenueRequest,
   UserDto,
   VenueDto,
+  OrganizerAnalyticsDto,
   AttendanceMarkPayload,
   AttendanceSummaryDto,
   CreateGamePayload,
@@ -1112,6 +1113,9 @@ export const playerApi = {
     request<unknown>(`/games/${gameId}/participants/${userId}/promote`, { method: 'POST' }),
   markAttendance: (gameId: string, marks: AttendanceMarkPayload[]): Promise<unknown> =>
     request<unknown>(`/games/${gameId}/attendance`, { method: 'POST', body: { marks } }),
+
+  organizerAnalytics: (from: string, to: string): Promise<OrganizerAnalyticsDto> =>
+    request<OrganizerAnalyticsDto>('/organizer/analytics', { query: { from, to } }),
 
   ratings: async (gameId: string): Promise<GameRatingDto[]> =>
     normalizeRatings(await request<unknown>(`/games/${gameId}/ratings`)),

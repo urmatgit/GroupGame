@@ -117,7 +117,7 @@ public sealed class GetVenuesQueryHandler : IQueryHandler<GetVenuesQuery, IReadO
             .ThenBy(venue => venue.Name)
             .Select(venue => new VenueDto(venue.Id, venue.CityId, venue.City.Name, venue.Name, venue.Address,
                 venue.Latitude, venue.Longitude, venue.Description, venue.ContactInfo, venue.IsActive,
-                venue.OwnerUserId))
+                venue.OwnerUserId, venue.RentalCost))
             .ToListAsync(cancellationToken);
     }
 }
@@ -139,7 +139,7 @@ public sealed class GetVenueByIdQueryHandler : IQueryHandler<GetVenueByIdQuery, 
             .Where(entity => entity.Id == query.VenueId)
             .Select(entity => new VenueDto(entity.Id, entity.CityId, entity.City.Name, entity.Name,
                 entity.Address, entity.Latitude, entity.Longitude, entity.Description, entity.ContactInfo,
-                entity.IsActive, entity.OwnerUserId))
+                entity.IsActive, entity.OwnerUserId, entity.RentalCost))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw AppExceptions.NotFound("Площадка не найдена.");
 

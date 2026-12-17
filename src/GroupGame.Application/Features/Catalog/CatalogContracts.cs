@@ -13,7 +13,7 @@ public sealed record CityDto(Guid Id, string Name, string? Region, double? Latit
 
 public sealed record VenueDto(Guid Id, Guid CityId, string CityName, string Name, string Address,
     double? Latitude, double? Longitude, string? Description, string? ContactInfo, bool IsActive = true,
-    Guid? OwnerUserId = null);
+    Guid? OwnerUserId = null, decimal RentalCost = 0m);
 
 public sealed record EntitlementDto(Guid Id, string Code, string Name, string? Description);
 
@@ -32,5 +32,5 @@ public static class CatalogMappings
     public static VenueDto ToDto(this Venue venue, string? cityName = null) =>
         new(venue.Id, venue.CityId, cityName ?? venue.City?.Name ?? string.Empty, venue.Name, venue.Address,
             venue.Latitude, venue.Longitude, venue.Description, venue.ContactInfo, venue.IsActive,
-            venue.OwnerUserId);
+            venue.OwnerUserId, venue.RentalCost);
 }

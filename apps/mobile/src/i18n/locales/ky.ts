@@ -472,6 +472,9 @@ export const ky: Record<string, any> = {
   'participants.you': 'Сиз',
 
   'attendance.title': 'Катышуу',
+  'attendance.paid': 'Төлөм',
+  'attendance.paidYes': 'Төлөдү',
+  'attendance.paidNo': 'Төлөгөн жок',
   'attendance.subtitle': 'Оюнга ким келгенин белгилеңиз',
   'attendance.attended': 'Келди',
   'attendance.noShow': 'Келген жок',

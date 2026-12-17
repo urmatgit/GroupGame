@@ -57,6 +57,7 @@ export function PlayerGamePage() {
   const [mapOpen, setMapOpen] = useState(false);
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [attendanceMarks, setAttendanceMarks] = useState<Record<string, AttendanceMarkPayload['status']>>({});
+  const [attendancePaid, setAttendancePaid] = useState<Record<string, boolean>>({});
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const [photoPreviewIndex, setPhotoPreviewIndex] = useState<number | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -234,8 +235,13 @@ export function PlayerGamePage() {
 
   const openAttendance = () => {
     const marks: Record<string, AttendanceMarkPayload['status']> = {};
-    for (const participant of participants?.main ?? []) marks[participant.userId] = 'Attended';
+    const paid: Record<string, boolean> = {};
+    for (const participant of participants?.main ?? []) {
+      marks[participant.userId] = 'Attended';
+      paid[participant.userId] = true;
+    }
     setAttendanceMarks(marks);
+    setAttendancePaid(paid);
     setAttendanceOpen(true);
   };
 
@@ -805,7 +811,11 @@ export function PlayerGamePage() {
               loading={attendanceMutation.isPending}
               onClick={() =>
                 attendanceMutation.mutate(
-                  Object.entries(attendanceMarks).map(([userId, status]) => ({ userId, status })),
+                  Object.entries(attendanceMarks).map(([userId, status]) => ({
+                    userId,
+                    status,
+                    paid: attendancePaid[userId] !== false,
+                  })),
                 )
               }
             >
@@ -832,6 +842,19 @@ export function PlayerGamePage() {
                   { value: 'Excused', label: ru.player.game.markExcused },
                 ]}
               />
+              <label className="attendance-paid">
+                <input
+                  type="checkbox"
+                  checked={attendancePaid[participant.userId] !== false}
+                  onChange={(event) =>
+                    setAttendancePaid((current) => ({
+                      ...current,
+                      [participant.userId]: event.target.checked,
+                    }))
+                  }
+                />
+                {ru.player.game.paid}
+              </label>
             </li>
           ))}
         </ul>

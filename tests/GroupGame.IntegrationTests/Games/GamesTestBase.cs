@@ -50,7 +50,7 @@ public abstract class GamesTestBase : ApiTestBase
     });
 
     protected async Task AddAttendanceDirectAsync(Guid gameId, Guid userId, Guid markedByUserId,
-        AttendanceStatus status = AttendanceStatus.Attended) => await Fixture.WithDbAsync(async db =>
+        AttendanceStatus status = AttendanceStatus.Attended, bool paid = true) => await Fixture.WithDbAsync(async db =>
     {
         db.GameAttendances.Add(new GameAttendance
         {
@@ -58,6 +58,7 @@ public abstract class GamesTestBase : ApiTestBase
             UserId = userId,
             MarkedByUserId = markedByUserId,
             Status = status,
+            IsPaid = paid,
             MarkedAt = DateTimeOffset.UtcNow
         });
         await db.SaveChangesAsync();

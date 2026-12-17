@@ -2,7 +2,7 @@ import type { AttendanceStatus, GameParticipantDto, SubmitAttendanceRequest } fr
 import type { Tone } from '@/design/tokens';
 import { strings } from '@/i18n';
 
-export type AttendanceMark = { userId: string; status: AttendanceStatus };
+export type AttendanceMark = { userId: string; status: AttendanceStatus; paid?: boolean };
 
 export type AttendanceOption = {
   value: AttendanceStatus;
@@ -44,7 +44,7 @@ export function isAttendanceStatus(value: string): value is AttendanceStatus {
 export function createDefaultMarks(participants: GameParticipantDto[]): AttendanceMark[] {
   return participants
     .filter((participant) => participant.status === 'Main' || participant.status === 'Waitlist')
-    .map((participant) => ({ userId: participant.userId, status: 'Attended' as AttendanceStatus }));
+    .map((participant) => ({ userId: participant.userId, status: 'Attended' as AttendanceStatus, paid: true }));
 }
 
 export function getMarkFor(marks: AttendanceMark[], userId: string): AttendanceStatus | null {
@@ -53,9 +53,17 @@ export function getMarkFor(marks: AttendanceMark[], userId: string): AttendanceS
 
 export function setMark(marks: AttendanceMark[], userId: string, status: AttendanceStatus): AttendanceMark[] {
   const existing = marks.findIndex((mark) => mark.userId === userId);
-  if (existing === -1) return [...marks, { userId, status }];
+  if (existing === -1) return [...marks, { userId, status, paid: true }];
   const next = [...marks];
-  next[existing] = { userId, status };
+  next[existing] = { ...next[existing]!, status };
+  return next;
+}
+
+export function setPaid(marks: AttendanceMark[], userId: string, paid: boolean): AttendanceMark[] {
+  const existing = marks.findIndex((mark) => mark.userId === userId);
+  if (existing === -1) return [...marks, { userId, status: 'Attended', paid }];
+  const next = [...marks];
+  next[existing] = { ...next[existing]!, paid };
   return next;
 }
 
@@ -74,9 +82,18 @@ export function setAllMarks(
   status: AttendanceStatus,
 ): AttendanceMark[] {
   const base = new Map(marks.map((mark) => [mark.userId, mark.status] as const));
+  const paidBase = new Map(marks.map((mark) => [mark.userId, mark.paid] as const));
   return participants
     .filter((participant) => participant.status === 'Main' || participant.status === 'Waitlist')
-    .map((participant) => ({ userId: participant.userId, status: base.get(participant.userId) ?? status }));
+    .map((participant) => {
+      const paid = paidBase.get(participant.userId);
+      const mark: AttendanceMark = {
+        userId: participant.userId,
+        status: base.get(participant.userId) ?? status,
+      };
+      if (paid !== undefined) mark.paid = paid;
+      return mark;
+    });
 }
 
 export type AttendanceSummary = {
@@ -104,7 +121,7 @@ export function summarizeMarks(marks: AttendanceMark[]): AttendanceSummary {
 
 export function toAttendanceRequest(marks: AttendanceMark[]): SubmitAttendanceRequest {
   return {
-    marks: marks.map((mark) => ({ userId: mark.userId, status: mark.status })),
+    marks: marks.map((mark) => ({ userId: mark.userId, status: mark.status, paid: mark.paid })),
   };
 }
 

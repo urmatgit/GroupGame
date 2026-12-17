@@ -1014,6 +1014,38 @@
                                                                                 }
                                                               }
                                                   },
+                  "/api/organizer/analytics":  {
+                                                   "get":  {
+                                                               "tags":  [
+                                                                            "Организатор: аналитика"
+                                                                        ],
+                                                               "summary":  "Аналитика заработка организатора за период (?from=YYYY-MM-DD\u0026to=YYYY-MM-DD)",
+                                                               "operationId":  "GetOrganizerAnalytics",
+                                                               "parameters":  [
+                                                                                  {
+                                                                                      "name":  "from",
+                                                                                      "in":  "query",
+                                                                                      "schema":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "date"
+                                                                                                 }
+                                                                                  },
+                                                                                  {
+                                                                                      "name":  "to",
+                                                                                      "in":  "query",
+                                                                                      "schema":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "date"
+                                                                                                 }
+                                                                                  }
+                                                                              ],
+                                                               "responses":  {
+                                                                                 "200":  {
+                                                                                             "description":  "OK"
+                                                                                         }
+                                                                             }
+                                                           }
+                                               },
                   "/api/auth/register":  {
                                              "post":  {
                                                           "tags":  [
@@ -4339,7 +4371,11 @@
                                                                                                                      "null",
                                                                                                                      "string"
                                                                                                                  ]
-                                                                                                    }
+                                                                                                    },
+                                                                                        "paid":  {
+                                                                                                     "type":  "boolean",
+                                                                                                     "default":  true
+                                                                                                 }
                                                                                     }
                                                                  },
                                        "AttendanceStatus":  {
@@ -5255,7 +5291,16 @@
                                                                                                                       "null",
                                                                                                                       "string"
                                                                                                                   ]
-                                                                                                     }
+                                                                                                     },
+                                                                                     "rentalCost":  {
+                                                                                                        "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                                                                                        "type":  [
+                                                                                                                     "null",
+                                                                                                                     "number",
+                                                                                                                     "string"
+                                                                                                                 ],
+                                                                                                        "format":  "double"
+                                                                                                    }
                                                                                  }
                                                               },
                                        "ForgotPasswordCommand":  {
@@ -6770,7 +6815,16 @@
                                                                                                                    "null",
                                                                                                                    "boolean"
                                                                                                                ]
-                                                                                                  }
+                                                                                                  },
+                                                                                     "rentalCost":  {
+                                                                                                        "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                                                                                        "type":  [
+                                                                                                                     "null",
+                                                                                                                     "number",
+                                                                                                                     "string"
+                                                                                                                 ],
+                                                                                                        "format":  "double"
+                                                                                                    }
                                                                                  }
                                                               }
                                    }
@@ -6808,6 +6862,9 @@
                  },
                  {
                      "name":  "Admin.Users"
+                 },
+                 {
+                     "name":  "Организатор: аналитика"
                  },
                  {
                      "name":  "Auth"

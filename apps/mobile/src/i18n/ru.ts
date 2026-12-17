@@ -547,6 +547,9 @@ export const ru = {
     you: 'Вы',
   },
   attendance: {
+    paid: 'Оплата',
+    paidYes: 'Оплатил',
+    paidNo: 'Не оплатил',
     title: 'Посещаемость',
     subtitle: 'Отметьте, кто пришёл на игру',
     attended: 'Пришёл',

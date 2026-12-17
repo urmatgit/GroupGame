@@ -16,7 +16,8 @@ public sealed record CreateVenueCommand(
     double? Latitude = null,
     double? Longitude = null,
     string? Description = null,
-    string? ContactInfo = null) : ICommand<VenueDto>;
+    string? ContactInfo = null,
+    decimal? RentalCost = null) : ICommand<VenueDto>;
 
 /// <summary>Изменение личного зала (владелец или администратор).</summary>
 public sealed record UpdateVenueCommand(
@@ -28,7 +29,8 @@ public sealed record UpdateVenueCommand(
     double? Longitude = null,
     string? Description = null,
     string? ContactInfo = null,
-    bool? IsActive = null) : ICommand<VenueDto>;
+    bool? IsActive = null,
+    decimal? RentalCost = null) : ICommand<VenueDto>;
 
 /// <summary>Мягкое удаление личного зала; зал с будущими играми не удаляется.</summary>
 public sealed record DeleteVenueCommand(Guid VenueId) : ICommand;
@@ -71,6 +73,7 @@ public sealed class CreateVenueHandler : ICommandHandler<CreateVenueCommand, Ven
             Longitude = command.Longitude,
             Description = VenueValidation.OptionalText(command.Description, 1000, "Описание"),
             ContactInfo = VenueValidation.OptionalText(command.ContactInfo, 300, "Контакты"),
+            RentalCost = VenueValidation.NormalizeRentalCost(command.RentalCost),
             IsActive = true,
             CreatedAt = _clock.UtcNow,
             UpdatedAt = _clock.UtcNow
@@ -124,6 +127,7 @@ public sealed class UpdateVenueHandler : ICommandHandler<UpdateVenueCommand, Ven
         }
 
         if (command.IsActive is { } isActive) venue.IsActive = isActive;
+        if (command.RentalCost is { } rentalCost) venue.RentalCost = VenueValidation.NormalizeRentalCost(rentalCost);
 
         venue.UpdatedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
@@ -197,5 +201,5 @@ internal static class VenueMappings
 {
     public static VenueDto ToDto(Venue venue, string cityName) =>
         new(venue.Id, venue.CityId, cityName, venue.Name, venue.Address, venue.Latitude, venue.Longitude,
-            venue.Description, venue.ContactInfo, venue.IsActive, venue.OwnerUserId);
+            venue.Description, venue.ContactInfo, venue.IsActive, venue.OwnerUserId, venue.RentalCost);
 }
