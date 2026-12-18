@@ -343,6 +343,20 @@ export type LeaveGameRequest = { reason?: string | null; force?: boolean };
 export type RemoveParticipantRequest = { reason?: string | null };
 export type CancelGameRequest = { reason: string };
 export type AttendanceMarkRequest = { userId: string; status: AttendanceStatus; paid?: boolean };
+
+export type GameAttendanceMarkDto = {
+  userId: string;
+  displayName: string;
+  status: AttendanceStatus;
+  comment?: string | null;
+  markedAt: IsoDateTime;
+  paid?: boolean;
+};
+
+export type GameAttendanceDto = {
+  gameId: string;
+  marks: GameAttendanceMarkDto[];
+};
 export type SubmitAttendanceRequest = { marks: AttendanceMarkRequest[] };
 
 export type GameHistoryEntryDto = {

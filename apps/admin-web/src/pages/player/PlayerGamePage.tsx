@@ -82,6 +82,13 @@ export function PlayerGamePage() {
 
   const isOrganizer = Boolean(game) && isOrganizerOf(game as GameDto, user?.id);
 
+  const attendanceQuery = useQuery({
+    queryKey: ['player', 'attendance', id],
+    queryFn: () => playerApi.attendance(id),
+    enabled: Boolean(user) && Boolean(game) && game?.status === 'Completed',
+    retry: false,
+  });
+
   const ratingsQuery = useQuery({
     queryKey: ['player', 'ratings', id],
     queryFn: () => playerApi.ratings(id),
@@ -141,6 +148,8 @@ export function PlayerGamePage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['player', 'game', id] }),
       queryClient.invalidateQueries({ queryKey: ['player', 'participants', id] }),
+      queryClient.invalidateQueries({ queryKey: ['player', 'attendance', id] }),
+      queryClient.invalidateQueries({ queryKey: ['player', 'analytics'] }),
       queryClient.invalidateQueries({ queryKey: ['player', 'catalog'] }),
       queryClient.invalidateQueries({ queryKey: ['player', 'my-games'] }),
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
@@ -233,12 +242,17 @@ export function PlayerGamePage() {
   const leavable = canLeaveGame(game);
   const participants = participantsQuery.data;
 
-  const openAttendance = () => {
+  const openAttendance = async () => {
+    // Загружаем уже сохранённые отметки (статус и признак оплаты), чтобы не перезаписать их значениями по умолчанию.
+    const result = await attendanceQuery.refetch();
+    const existing = result.data?.marks ?? attendanceQuery.data?.marks ?? [];
+    const byUser = new Map(existing.map((mark) => [mark.userId, mark]));
     const marks: Record<string, AttendanceMarkPayload['status']> = {};
     const paid: Record<string, boolean> = {};
     for (const participant of participants?.main ?? []) {
-      marks[participant.userId] = 'Attended';
-      paid[participant.userId] = true;
+      const mark = byUser.get(participant.userId);
+      marks[participant.userId] = mark?.status ?? 'Attended';
+      paid[participant.userId] = mark?.paid !== false;
     }
     setAttendanceMarks(marks);
     setAttendancePaid(paid);
@@ -630,7 +644,7 @@ export function PlayerGamePage() {
                 isOrganizer ? (
                   <div className="row-gap">
                     {game.status === 'Completed' || game.status === 'InProgress' ? (
-                      <Button size="sm" variant="secondary" onClick={openAttendance}>
+                      <Button size="sm" variant="secondary" onClick={() => void openAttendance()}>
                         {ru.player.game.attendance}
                       </Button>
                     ) : null}

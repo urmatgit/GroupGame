@@ -132,6 +132,9 @@ export function OrganizerAnalyticsPage() {
   const query = useQuery({
     queryKey: ['player', 'analytics', from, to],
     queryFn: () => playerApi.organizerAnalytics(from, to),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 
   const data = query.data;

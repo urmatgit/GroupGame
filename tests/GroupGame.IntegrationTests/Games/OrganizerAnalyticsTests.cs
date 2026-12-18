@@ -111,6 +111,90 @@ public sealed class OrganizerAnalyticsTests : GamesTestBase
     }
 
     [Fact]
+    public async Task UncheckingPaid_ChangesRevenueAndNetProfit()
+    {
+        var organizer = await OrganizerAsync();
+        var player2 = await PlayerAsync(2);
+        var player3 = await PlayerAsync(3);
+        var now = DateTimeOffset.UtcNow;
+
+        var venueId = await Fixture.WithDbAsync(async db =>
+        {
+            var cityId = await db.Cities.Select(city => city.Id).FirstAsync();
+            var venue = new Venue
+            {
+                CityId = cityId,
+                OwnerUserId = organizer.UserId,
+                Name = $"Зал 2000 {Guid.NewGuid():N}",
+                Address = "ул. Арендная, 2",
+                RentalCost = 2000m,
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            db.Venues.Add(venue);
+            await db.SaveChangesAsync();
+            return venue.Id;
+        });
+
+        var gameId = await CreateGameDirectAsync(status: GameStatus.Completed,
+            startUtc: now.AddMinutes(-30), durationMinutes: 60, maxPlayers: 6, price: 500m);
+        await MutateGameAsync(gameId, game => game.VenueId = venueId);
+        await AddParticipantDirectAsync(gameId, player2.UserId, ParticipantStatus.Main);
+        await AddParticipantDirectAsync(gameId, player3.UserId, ParticipantStatus.Main);
+
+        using var firstMark = await PostAsync($"/api/games/{gameId}/attendance", new
+        {
+            marks = new[]
+            {
+                new { userId = player2.UserId, status = "Attended", paid = true },
+                new { userId = player3.UserId, status = "Attended", paid = true }
+            }
+        }, organizer.AccessToken);
+        await AssertSuccessAsync(firstMark, HttpStatusCode.OK);
+
+        var from = DateOnly.FromDateTime(now.UtcDateTime);
+        var to = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var url = $"/api/organizer/analytics?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}";
+
+        using var before = await GetAsync(url, organizer.AccessToken);
+        await AssertSuccessAsync(before, HttpStatusCode.OK);
+        var beforeTotals = (await TestJson.ReadRootAsync(before)).Element("totals");
+        Assert.Equal(1000m, beforeTotals.DecimalOr("revenue", 0m));
+        Assert.Equal(2000m, beforeTotals.DecimalOr("rentalExpenses", 0m));
+        Assert.Equal(-1000m, beforeTotals.DecimalOr("netProfit", 0m));
+        Assert.Equal(2, beforeTotals.IntOr("paidPlayers", 0));
+
+        // Снимаем галочку «Оплатил» у одного из двух участников.
+        using var secondMark = await PostAsync($"/api/games/{gameId}/attendance", new
+        {
+            marks = new[]
+            {
+                new { userId = player2.UserId, status = "Attended", paid = true },
+                new { userId = player3.UserId, status = "Attended", paid = false }
+            }
+        }, organizer.AccessToken);
+        await AssertSuccessAsync(secondMark, HttpStatusCode.OK);
+
+        // GET /attendance обязан вернуть актуальный признак оплаты (иначе UI при повторном открытии сбрасывает его).
+        using var attendanceResponse = await GetAsync($"/api/games/{gameId}/attendance", organizer.AccessToken);
+        await AssertSuccessAsync(attendanceResponse, HttpStatusCode.OK);
+        var attendanceMarks = (await TestJson.ReadRootAsync(attendanceResponse)).Element("marks").EnumerateArray().ToList();
+        Assert.False(attendanceMarks.Single(mark => mark.GuidId("userId") == player3.UserId).BoolOr("paid", true));
+        Assert.True(attendanceMarks.Single(mark => mark.GuidId("userId") == player2.UserId).BoolOr("paid", false));
+
+        using var after = await GetAsync(url, organizer.AccessToken);
+        await AssertSuccessAsync(after, HttpStatusCode.OK);
+        var afterTotals = (await TestJson.ReadRootAsync(after)).Element("totals");
+        Assert.Equal(500m, afterTotals.DecimalOr("revenue", 0m));
+        Assert.Equal(2000m, afterTotals.DecimalOr("rentalExpenses", 0m));
+        Assert.Equal(-1500m, afterTotals.DecimalOr("netProfit", 0m));
+        Assert.Equal(1, afterTotals.IntOr("paidPlayers", 0));
+        Assert.Equal(1, afterTotals.IntOr("unpaidPlayers", 0));
+        Assert.Equal(2, afterTotals.IntOr("attendedPlayers", 0));
+    }
+
+    [Fact]
     public async Task Analytics_OnlyOrganizerOwnGames()
     {
         var organizer = await OrganizerAsync();

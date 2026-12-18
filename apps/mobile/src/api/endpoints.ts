@@ -2,6 +2,7 @@ import { apiRequest, apiUpload } from '@/api/client';
 import type {
   AppNotificationDto,
   AttendanceSummaryDto,
+  GameAttendanceDto,
   AuthResponse,
   BlacklistEntryDto,
   CancelGameRequest,
@@ -275,6 +276,9 @@ export const gamesApi = {
       `/api/games/${encodeURIComponent(id)}/participants/${encodeURIComponent(userId)}/promote`,
       { method: 'POST' },
     );
+  },
+  getAttendance(id: string): Promise<GameAttendanceDto> {
+    return apiRequest<GameAttendanceDto>(`/api/games/${encodeURIComponent(id)}/attendance`);
   },
   submitAttendance(id: string, payload: SubmitAttendanceRequest): Promise<void> {
     return apiRequest<void>(`/api/games/${encodeURIComponent(id)}/attendance`, {

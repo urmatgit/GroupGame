@@ -264,7 +264,8 @@ internal static class AttendanceMappings
             attendance.User?.DisplayName ?? string.Empty,
             attendance.Status,
             attendance.Comment,
-            attendance.MarkedAt)).ToList();
+            attendance.MarkedAt,
+            attendance.IsPaid)).ToList();
 
         return new AttendanceSummaryDto(gameId, items);
     }

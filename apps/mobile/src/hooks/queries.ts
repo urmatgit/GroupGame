@@ -26,6 +26,7 @@ import type {
   CityDto,
   ComplaintDto,
   GameDto,
+  GameAttendanceDto,
   GameHistoryEntryDto,
   GameParticipantsDto,
   GameTemplateDto,
@@ -72,6 +73,14 @@ export function useGame(id: string | undefined): UseQueryResult<GameDto, Error> 
     queryKey: queryKeys.games.detail(id ?? ''),
     queryFn: () => gamesApi.get(id ?? ''),
     enabled: Boolean(id),
+  });
+}
+
+export function useGameAttendance(gameId: string | undefined): UseQueryResult<GameAttendanceDto, Error> {
+  return useQuery({
+    queryKey: ['game', 'attendance', gameId],
+    queryFn: () => gamesApi.getAttendance(gameId!),
+    enabled: Boolean(gameId),
   });
 }
 

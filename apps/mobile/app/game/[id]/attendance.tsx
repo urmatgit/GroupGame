@@ -16,7 +16,7 @@ import { FormSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState, Notice } from '@/components/ui/States';
 import { colors, radius, spacing } from '@/design/tokens';
 import { useAuth } from '@/auth/AuthContext';
-import { useGame, useGameParticipants } from '@/hooks/queries';
+import { useGame, useGameAttendance, useGameParticipants } from '@/hooks/queries';
 import { useSubmitAttendance } from '@/hooks/mutations';
 import { strings } from '@/i18n';
 import {
@@ -48,6 +48,7 @@ export default function AttendanceScreen() {
 
   const gameQuery = useGame(gameId);
   const participantsQuery = useGameParticipants(gameId);
+  const attendanceQuery = useGameAttendance(gameId);
   const submitMutation = useSubmitAttendance(gameId);
 
   const [marks, setMarks] = useState<AttendanceMark[]>([]);
@@ -63,10 +64,25 @@ export default function AttendanceScreen() {
   );
 
   useEffect(() => {
-    if (initialized || allParticipants.length === 0) return;
-    setMarks(createDefaultMarks(allParticipants));
+    if (initialized || allParticipants.length === 0 || attendanceQuery.isLoading) return;
+    const existing = attendanceQuery.data?.marks ?? [];
+    if (existing.length === 0) {
+      setMarks(createDefaultMarks(allParticipants));
+    } else {
+      const byUser = new Map(existing.map((mark) => [mark.userId, mark]));
+      setMarks(
+        allParticipants.map((participant) => {
+          const mark = byUser.get(participant.userId);
+          return {
+            userId: participant.userId,
+            status: mark?.status ?? 'Attended',
+            paid: mark?.paid !== false,
+          };
+        }),
+      );
+    }
     setInitialized(true);
-  }, [allParticipants, initialized]);
+  }, [allParticipants, attendanceQuery.data, attendanceQuery.isLoading, initialized]);
 
   const canMark = game ? canMarkAttendance(game, user?.id) : false;
   const summary = summarizeMarks(marks);
@@ -78,6 +94,7 @@ export default function AttendanceScreen() {
         setSaved(true);
         void gameQuery.refetch();
         void participantsQuery.refetch();
+        void attendanceQuery.refetch();
       },
       onError: (error) => setActionError(describeError(error).message),
     });
@@ -192,7 +209,7 @@ export default function AttendanceScreen() {
                 </View>
               </View>
               <Pressable
-                onPress={() => canMark && setMarks(setPaid(marks, participant.userId, getMarkFor(marks, participant.userId) ? !(marks.find((m) => m.userId === participant.userId)?.paid ?? true) : true))}
+                onPress={() => canMark && setMarks(setPaid(marks, participant.userId, !(marks.find((m) => m.userId === participant.userId)?.paid ?? true)))}
                 disabled={!canMark}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: marks.find((m) => m.userId === participant.userId)?.paid ?? true }}

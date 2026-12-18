@@ -442,6 +442,11 @@ export interface AttendanceItemDto {
   paid?: boolean;
 }
 
+export interface GameAttendanceDto {
+  gameId: string;
+  marks: AttendanceItemDto[];
+}
+
 export interface OrganizerAnalyticsTotalsDto {
   gamesCompleted: number;
   attendedPlayers: number;

@@ -49,6 +49,7 @@ import type {
   UserDto,
   VenueDto,
   OrganizerAnalyticsDto,
+  GameAttendanceDto,
   AttendanceMarkPayload,
   AttendanceSummaryDto,
   CreateGamePayload,
@@ -1111,6 +1112,9 @@ export const playerApi = {
     }),
   promoteParticipant: (gameId: string, userId: string): Promise<unknown> =>
     request<unknown>(`/games/${gameId}/participants/${userId}/promote`, { method: 'POST' }),
+  attendance: (gameId: string): Promise<GameAttendanceDto> =>
+    request<GameAttendanceDto>(`/games/${gameId}/attendance`),
+
   markAttendance: (gameId: string, marks: AttendanceMarkPayload[]): Promise<unknown> =>
     request<unknown>(`/games/${gameId}/attendance`, { method: 'POST', body: { marks } }),
 
