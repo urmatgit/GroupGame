@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { BarChart3, CalendarRange, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react';
 import { playerApi } from '@/api/endpoints';
 import type { OrganizerAnalyticsPointDto } from '@/api/types';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { buttonClassName } from '@/components/ui/Button';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
@@ -129,9 +131,17 @@ export function OrganizerAnalyticsPage() {
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(isoDate(new Date()));
 
+  const subscriptionQuery = useQuery({
+    queryKey: ['player', 'subscription'],
+    queryFn: playerApi.subscriptions.me,
+    staleTime: 60_000,
+  });
+  const hasPremium = (subscriptionQuery.data?.entitlements ?? []).some((item) => item.code === 'CREATE_GAME');
+
   const query = useQuery({
     queryKey: ['player', 'analytics', from, to],
     queryFn: () => playerApi.organizerAnalytics(from, to),
+    enabled: hasPremium,
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -152,6 +162,28 @@ export function OrganizerAnalyticsPage() {
     setTo(isoDate(new Date()));
   };
 
+  if (subscriptionQuery.isLoading) return <PageSkeleton />;
+  if (!hasPremium) {
+    return (
+      <>
+        <PageHeader title={ru.player.analytics.title} subtitle={ru.player.analytics.subtitle} />
+        <Card>
+          <CardBody>
+            <EmptyState
+              icon={<BarChart3 size={24} />}
+              title={ru.player.analytics.premiumTitle}
+              text={ru.player.analytics.premiumText}
+              action={
+                <Link to="/play/subscription" className={buttonClassName({ variant: 'primary' })}>
+                  {ru.player.analytics.premiumCta}
+                </Link>
+              }
+            />
+          </CardBody>
+        </Card>
+      </>
+    );
+  }
   if (query.isLoading) return <PageSkeleton />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!data) return null;

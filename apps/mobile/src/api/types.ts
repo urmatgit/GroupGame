@@ -353,6 +353,57 @@ export type GameAttendanceMarkDto = {
   paid?: boolean;
 };
 
+export type OrganizerAnalyticsTotalsDto = {
+  gamesCompleted: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  excused: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+  averageRevenuePerGame: number;
+};
+
+export type OrganizerAnalyticsPointDto = {
+  date: string;
+  games: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+};
+
+export type OrganizerAnalyticsGameDto = {
+  gameId: string;
+  name: string;
+  startDateTimeUtc: IsoDateTime;
+  venueName?: string | null;
+  rentalCost: number;
+  priceAmount: number;
+  attendedPlayers: number;
+  paidPlayers: number;
+  unpaidPlayers: number;
+  noShow: number;
+  excused: number;
+  revenue: number;
+  rentalExpenses: number;
+  netProfit: number;
+};
+
+export type OrganizerAnalyticsDto = {
+  from: string;
+  to: string;
+  currency: string;
+  totals: OrganizerAnalyticsTotalsDto;
+  series: OrganizerAnalyticsPointDto[];
+  games: OrganizerAnalyticsGameDto[];
+};
+
 export type GameAttendanceDto = {
   gameId: string;
   marks: GameAttendanceMarkDto[];

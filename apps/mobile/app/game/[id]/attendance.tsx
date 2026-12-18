@@ -189,6 +189,7 @@ export default function AttendanceScreen() {
 
         {allParticipants.map((participant) => {
           const current = getMarkFor(marks, participant.userId);
+          const paid = marks.find((mark) => mark.userId === participant.userId)?.paid ?? true;
           return (
             <Card key={participant.userId} style={styles.participantCard}>
               <View style={styles.participantHeader}>
@@ -209,17 +210,18 @@ export default function AttendanceScreen() {
                 </View>
               </View>
               <Pressable
-                onPress={() => canMark && setMarks(setPaid(marks, participant.userId, !(marks.find((m) => m.userId === participant.userId)?.paid ?? true)))}
+                onPress={() => canMark && setMarks(setPaid(marks, participant.userId, !paid))}
                 disabled={!canMark}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: marks.find((m) => m.userId === participant.userId)?.paid ?? true }}
+                accessibilityLabel={strings.attendance.paid}
+                accessibilityState={{ checked: paid, disabled: !canMark }}
                 style={styles.paidRow}
               >
-                <AppText variant="bodySm" color={colors.muted}>
-                  {strings.attendance.paid}:
-                </AppText>
-                <AppText variant="bodyStrong" color={(marks.find((m) => m.userId === participant.userId)?.paid ?? true) ? colors.success : colors.danger}>
-                  {(marks.find((m) => m.userId === participant.userId)?.paid ?? true) ? strings.attendance.paidYes : strings.attendance.paidNo}
+                <View style={[styles.checkbox, paid ? styles.checkboxChecked : null, !canMark ? styles.optionDisabled : null]}>
+                  {paid ? <Check size={14} color={colors.white} strokeWidth={3} /> : null}
+                </View>
+                <AppText variant="bodySm" color={colors.ink}>
+                  {strings.attendance.paid}
                 </AppText>
               </Pressable>
               <View style={styles.optionsRow}>
@@ -321,8 +323,24 @@ const styles = StyleSheet.create({
   paidRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
   },
   optionsRow: {
     flexDirection: 'row',

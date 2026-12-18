@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { adminApi } from '@/api/endpoints';
+import { adminApi, playerApi } from '@/api/endpoints';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { canAccessAdminPanel } from '@/lib/access';
@@ -38,6 +38,7 @@ interface NavItem {
   end?: boolean;
   roles?: Role[];
   badge?: 'newComplaints';
+  premiumOnly?: boolean;
 }
 
 interface NavGroup {
@@ -57,7 +58,7 @@ const PLAYER_GROUPS: NavGroup[] = [
     items: [
       { to: '/play', label: ru.nav.catalog, icon: CalendarDays, end: true },
       { to: '/play/my-games', label: ru.nav.myGames, icon: Gamepad2 },
-      { to: '/play/analytics', label: ru.nav.analytics, icon: BarChart3 },
+      { to: '/play/analytics', label: ru.nav.analytics, icon: BarChart3, premiumOnly: true },
       { to: '/play/create', label: ru.nav.createGame, icon: PlusCircle },
       { to: '/play/venues', label: ru.nav.myVenues, icon: MapPin },
     ],
@@ -145,6 +146,15 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
   const [newComplaints, setNewComplaints] = useState(0);
   const canAdmin = canAccessAdminPanel(user);
 
+  const { data: subscription } = useQuery({
+    queryKey: ['player', 'subscription'],
+    queryFn: playerApi.subscriptions.me,
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const hasPremium = (subscription?.entitlements ?? []).some((item) => item.code === 'CREATE_GAME');
+
   const { data: complaints } = useQuery({
     queryKey: ['complaints', 'new-count'],
     queryFn: () => adminApi.complaints.list({ status: 'New', pageSize: 1 }),
@@ -163,11 +173,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, onNavigate }: SidebarPro
       .map((group) => ({
         ...group,
         items: group.items.filter(
-          (item) => !item.roles || !user || item.roles.some((role) => user.roles.includes(role)),
+          (item) =>
+            (!item.premiumOnly || hasPremium) &&
+            (!item.roles || !user || item.roles.some((role) => user.roles.includes(role))),
         ),
       }))
       .filter((group) => group.items.length > 0 && (!group.adminOnly || canAdmin));
-  }, [canAdmin, user]);
+  }, [canAdmin, user, hasPremium]);
 
   return (
     <aside className="sidebar" aria-label={ru.app.panel}>

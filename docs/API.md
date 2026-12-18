@@ -353,7 +353,8 @@ email **или** телефоном. Иначе — `403 CONTACT_NOT_CONFIRMED`.
   и возвращается в `VenueDto` (`rentalCost`). Личные площадки, как и раньше, видны только владельцу.
 - `POST /api/games/{id}/attendance`: элемент `marks` принимает `paid` (по умолчанию `true`).
   `GameAttendance.IsPaid` хранит признак оплаты; `GET /api/games/{id}/attendance` возвращает `paid`.
-- `GET /api/organizer/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` — аналитика только по своим играм:
+- `GET /api/organizer/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD` — аналитика только по своим играм;
+  endpoint требует Premium (entitlement `CREATE_GAME`): `403 ENTITLEMENT_REQUIRED` для остальных:
   `totals` (gamesCompleted, attendedPlayers, paidPlayers, unpaidPlayers, noShow, excused, revenue,
   rentalExpenses, netProfit, averageRevenuePerGame), `series` по дням и `games` по играм.
   Доход = `priceAmount × оплаченные места (Attended + IsPaid, с гостями)`; расход = `rentalCost`

@@ -207,8 +207,6 @@ public sealed class OrganizerAnalyticsTests : GamesTestBase
         var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
         using var response = await GetAsync(
             $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}", player2.AccessToken);
-        await AssertSuccessAsync(response, HttpStatusCode.OK);
-        var body = await TestJson.ReadRootAsync(response);
-        Assert.Equal(0, body.Element("totals").IntOr("gamesCompleted", -1));
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "ENTITLEMENT_REQUIRED");
     }
 }

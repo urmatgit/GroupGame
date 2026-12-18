@@ -66,18 +66,22 @@ public sealed class OrganizerAnalyticsQueryHandler
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
+    private readonly IEntitlementService _entitlements;
 
-    public OrganizerAnalyticsQueryHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock)
+    public OrganizerAnalyticsQueryHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock,
+        IEntitlementService entitlements)
     {
         _db = db;
         _currentUser = currentUser;
         _clock = clock;
+        _entitlements = entitlements;
     }
 
     public async Task<OrganizerAnalyticsDto> HandleAsync(OrganizerAnalyticsQuery query,
         CancellationToken cancellationToken)
     {
         var organizerId = _currentUser.RequireUserId();
+        await _entitlements.EnsureEntitlementAsync(organizerId, EntitlementCodes.CreateGame, cancellationToken);
         var today = DateOnly.FromDateTime(_clock.UtcNow.UtcDateTime);
         var toDate = query.To ?? today;
         var fromDate = query.From ?? toDate.AddDays(-29);

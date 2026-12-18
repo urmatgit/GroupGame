@@ -21,6 +21,7 @@ import type {
   LeaveGameRequest,
   LoginRequest,
   MySubscriptionDto,
+  OrganizerAnalyticsDto,
   NotificationPreferences,
   PagedResult,
   ParticipationDto,
@@ -340,6 +341,12 @@ export const templatesApi = {
       `/api/game-templates/${encodeURIComponent(id)}/games`,
     );
     return unwrapItems(response);
+  },
+};
+
+export const analyticsApi = {
+  organizer(from: string, to: string): Promise<OrganizerAnalyticsDto> {
+    return apiRequest<OrganizerAnalyticsDto>('/api/organizer/analytics', { query: { from, to } });
   },
 };
 

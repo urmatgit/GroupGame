@@ -12,6 +12,7 @@ import {
   Star,
   UserCog,
   Volleyball,
+  BarChart3,
   Bell,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -32,7 +33,7 @@ import { ErrorState, Notice } from '@/components/ui/States';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { colors, radius, spacing } from '@/design/tokens';
 import { useAuth } from '@/auth/AuthContext';
-import { useAttendanceSummary, useProfile } from '@/hooks/queries';
+import { useAttendanceSummary, useMySubscription, useProfile } from '@/hooks/queries';
 import { strings } from '@/i18n';
 import { formatDateFull, formatPercent, formatRating, toDate } from '@/lib/datetime';
 import { getAttendanceRateTone } from '@/lib/attendance';
@@ -42,6 +43,10 @@ export default function ProfileScreen() {
   const { user: authUser, logout, refreshUser } = useAuth();
   const profileQuery = useProfile();
   const attendanceQuery = useAttendanceSummary();
+  const subscriptionQuery = useMySubscription();
+  const hasPremium = (subscriptionQuery.data?.entitlements ?? []).some(
+    (item) => item.code === 'CREATE_GAME',
+  );
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -220,6 +225,16 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/reviews')}
           />
           <Divider style={styles.divider} />
+          {hasPremium ? (
+            <>
+              <ListRow
+                icon={BarChart3}
+                title={strings.profile.analytics}
+                onPress={() => router.push('/analytics')}
+              />
+              <Divider style={styles.divider} />
+            </>
+          ) : null}
           <ListRow
             icon={CreditCard}
             title={strings.profile.subscription}
