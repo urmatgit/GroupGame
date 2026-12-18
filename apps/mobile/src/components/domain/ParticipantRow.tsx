@@ -41,17 +41,19 @@ export function ParticipantRow({
     <View style={styles.row}>
       <Avatar name={participant.displayName} photoUrl={participant.photoUrl} size={40} />
       <View style={styles.text}>
-        <View style={styles.nameRow}>
-          <AppText variant="bodyStrong" numberOfLines={1} style={styles.name}>
-            {participant.displayName}
-            {participant.guestCount ? ` +${participant.guestCount}` : ''}
-          </AppText>
-          {isOrganizer ? (
-            <Badge label={strings.participants.organizerBadge} tone="primary" icon={Crown} />
-          ) : null}
-          {isMe ? <Badge label={strings.participants.you} tone="neutral" /> : null}
-        </View>
-        <View style={styles.subRow}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {participant.displayName}
+          {participant.guestCount ? ` +${participant.guestCount}` : ''}
+        </AppText>
+        {isOrganizer || isMe ? (
+          <View style={styles.badgesRow}>
+            {isOrganizer ? (
+              <Badge label={strings.participants.organizerBadge} tone="primary" icon={Crown} />
+            ) : null}
+            {isMe ? <Badge label={strings.participants.you} tone="neutral" /> : null}
+          </View>
+        ) : null}
+        <View style={styles.metaRow}>
           {typeof participant.rating === 'number' && participant.rating > 0 ? (
             <RatingStars value={participant.rating} size={11} showValue />
           ) : null}
@@ -60,43 +62,47 @@ export function ParticipantRow({
               {strings.participants.joinedAt(joinedLabel)}
             </AppText>
           ) : null}
+        </View>
+        <View style={styles.metaRow}>
           {participant.levelName ? (
-            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1}>
+            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1} style={styles.metaText}>
               {strings.participants.level}: {participant.levelName}
             </AppText>
           ) : null}
           {typeof participant.reliability === 'number' ? (
-            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1}>
+            <AppText variant="caption" color={colors.mutedLight} numberOfLines={1} style={styles.metaText}>
               {strings.participants.reliability}: {participant.reliability}
             </AppText>
           ) : null}
         </View>
       </View>
-      {typeof queuePosition === 'number' && queuePosition > 0 ? (
-        <Badge label={getQueueLabel(queuePosition)} tone="warning" />
-      ) : null}
-      {canManage && onPromote ? (
-        <IconButton
-          icon={Crown}
-          accessibilityLabel={strings.participants.promote}
-          onPress={onPromote}
-          size={36}
-          iconSize={18}
-          color={colors.primary}
-          background={colors.primary50}
-        />
-      ) : null}
-      {canManage && onRemove ? (
-        <IconButton
-          icon={UserMinus}
-          accessibilityLabel={strings.participants.remove}
-          onPress={onRemove}
-          size={36}
-          iconSize={18}
-          color={colors.danger}
-          background={colors.danger50}
-        />
-      ) : null}
+      <View style={styles.actions}>
+        {typeof queuePosition === 'number' && queuePosition > 0 ? (
+          <Badge label={getQueueLabel(queuePosition)} tone="warning" />
+        ) : null}
+        {canManage && onPromote ? (
+          <IconButton
+            icon={Crown}
+            accessibilityLabel={strings.participants.promote}
+            onPress={onPromote}
+            size={36}
+            iconSize={18}
+            color={colors.primary}
+            background={colors.primary50}
+          />
+        ) : null}
+        {canManage && onRemove ? (
+          <IconButton
+            icon={UserMinus}
+            accessibilityLabel={strings.participants.remove}
+            onPress={onRemove}
+            size={36}
+            iconSize={18}
+            color={colors.danger}
+            background={colors.danger50}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -111,19 +117,29 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
-  nameRow: {
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    rowGap: 1,
+  },
+  metaText: {
+    flexShrink: 1,
+  },
+  actions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-  },
-  name: {
-    flexShrink: 1,
-  },
-  subRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+    flexShrink: 0,
   },
 });
