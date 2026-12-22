@@ -63,7 +63,7 @@ public sealed class JwtTokenService : IJwtTokenService
     public TimeSpan AccessTokenLifetime => TimeSpan.FromMinutes(_options.AccessTokenMinutes);
     public TimeSpan RefreshTokenLifetime => TimeSpan.FromDays(_options.RefreshTokenDays);
 
-    public AccessTokenResult CreateAccessToken(User user, IReadOnlyCollection<string> roles)
+    public AccessTokenResult CreateAccessToken(User user, IReadOnlyCollection<string> roles, Guid sessionId)
     {
         var now = DateTimeOffset.UtcNow;
         var expires = now.Add(AccessTokenLifetime);
@@ -76,6 +76,7 @@ public sealed class JwtTokenService : IJwtTokenService
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(ClaimTypes.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, jti),
+            new("sid", sessionId.ToString("N")),
             new("name", user.DisplayName)
         };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));

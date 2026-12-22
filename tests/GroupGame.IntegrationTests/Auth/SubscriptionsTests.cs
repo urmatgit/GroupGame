@@ -297,6 +297,18 @@ public sealed class SubscriptionsTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Webhook_WithLegacyDefaultSecret_ReturnsUnauthorized()
+    {
+        // The former hardcoded default must never be accepted as a signing secret.
+        var rawBody = "{\"eventId\":\"evt-legacy\",\"type\":\"payment.succeeded\"}";
+        var signature = Sign("development-billing-webhook-secret-change-me", rawBody);
+
+        using var response = await PostWebhookAsync(rawBody, signature);
+
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized, "INVALID_SIGNATURE");
+    }
+
+    [Fact]
     public async Task Webhook_WithoutValidSignature_ReturnsUnauthorized()
     {
         var rawBody = "{\"eventId\":\"evt-x\",\"type\":\"payment.succeeded\"}";

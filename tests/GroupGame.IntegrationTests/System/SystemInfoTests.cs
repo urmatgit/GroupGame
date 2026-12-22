@@ -1,6 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using GroupGame.IntegrationTests.Harness;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace GroupGame.IntegrationTests.SystemApi;
@@ -34,6 +38,19 @@ public sealed class SystemInfoTests : ApiTestBase
     }
 
     [Fact]
+    public async Task ForwardedHeaders_TrustOnlyLoopbackProxy()
+    {
+        var options = await Fixture.WithScopeAsync(services =>
+            Task.FromResult(services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value));
+
+        Assert.True(options.ForwardedHeaders.HasFlag(ForwardedHeaders.XForwardedFor));
+        Assert.True(options.ForwardedHeaders.HasFlag(ForwardedHeaders.XForwardedProto));
+        Assert.Contains(IPAddress.Loopback, options.KnownProxies);
+        Assert.Contains(IPAddress.IPv6Loopback, options.KnownProxies);
+        Assert.Equal(1, options.ForwardLimit);
+    }
+
+    [Fact]
     public async Task AdminInfo_RequiresAdministrator()
     {
         var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
@@ -54,8 +71,17 @@ public sealed class SystemInfoTests : ApiTestBase
         var connectionString = info.Text("connectionString");
         Assert.Contains("Host=", connectionString);
         Assert.Contains("Database=", connectionString);
-        Assert.DoesNotContain("IamAdmin1", connectionString);
-        Assert.Contains("***", connectionString);
+        Assert.Contains("Password=***", connectionString);
+        var envPassword = TestDatabase.ConnectionString
+            .Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .Where(pair => pair.Length == 2 && string.Equals(pair[0].Trim(), "Password", StringComparison.OrdinalIgnoreCase))
+            .Select(pair => pair[1].Trim())
+            .FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(envPassword))
+        {
+            Assert.DoesNotContain(envPassword, connectionString);
+        }
         Assert.Equal(JsonValueKind.Array, info.Element("serverIps").ValueKind);
     }
 }

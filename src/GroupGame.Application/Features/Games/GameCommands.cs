@@ -760,7 +760,7 @@ public sealed class UpdateGamePhotoHandler : ICommandHandler<UpdateGamePhotoComm
             throw AppExceptions.Validation("Максимальный размер фото — 5 МБ.");
 
         var url = await _fileStorage.SaveImageAsync(command.Content, command.FileName, command.ContentType,
-            cancellationToken);
+            userId, cancellationToken);
         var sortOrder = await _db.GamePhotos.CountAsync(photo => photo.GameId == game.Id, cancellationToken);
         _db.GamePhotos.Add(new GamePhoto
         {
@@ -812,12 +812,15 @@ public sealed class DeleteGamePhotoHandler : ICommandHandler<DeleteGamePhotoComm
 {
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly IFileStorage _fileStorage;
     private readonly IClock _clock;
 
-    public DeleteGamePhotoHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock)
+    public DeleteGamePhotoHandler(IAppDbContext db, ICurrentUser currentUser, IFileStorage fileStorage,
+        IClock clock)
     {
         _db = db;
         _currentUser = currentUser;
+        _fileStorage = fileStorage;
         _clock = clock;
     }
 
@@ -842,6 +845,8 @@ public sealed class DeleteGamePhotoHandler : ICommandHandler<DeleteGamePhotoComm
         }
 
         game.UpdatedAt = _clock.UtcNow;
+        var urlToDelete = photo.Url;
         await _db.SaveChangesAsync(cancellationToken);
+        await _fileStorage.DeleteAsync(urlToDelete, cancellationToken);
     }
 }

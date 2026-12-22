@@ -172,14 +172,16 @@ public sealed class ChangeUserRolesCommandHandler : ICommandHandler<ChangeUserRo
 {
     private readonly IAppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly IClock _clock;
     private readonly IAuditLogger _audit;
     private readonly IValidator<ChangeUserRolesCommand> _validator;
 
-    public ChangeUserRolesCommandHandler(IAppDbContext db, ICurrentUser currentUser, IAuditLogger audit,
-        IValidator<ChangeUserRolesCommand> validator)
+    public ChangeUserRolesCommandHandler(IAppDbContext db, ICurrentUser currentUser, IClock clock,
+        IAuditLogger audit, IValidator<ChangeUserRolesCommand> validator)
     {
         _db = db;
         _currentUser = currentUser;
+        _clock = clock;
         _audit = audit;
         _validator = validator;
     }
@@ -226,6 +228,14 @@ public sealed class ChangeUserRolesCommandHandler : ICommandHandler<ChangeUserRo
         {
             _db.UserRoles.Add(new Domain.Entities.UserRole { UserId = command.UserId, RoleId = role.Id });
         }
+
+        var now = _clock.UtcNow;
+        await _db.UserSessions
+            .Where(session => session.UserId == command.UserId && session.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(session => session.RevokedAt, now)
+                .SetProperty(session => session.RevocationReason, "roles_changed"),
+                cancellationToken);
 
         await _db.SaveChangesAsync(cancellationToken);
 

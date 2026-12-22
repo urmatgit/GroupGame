@@ -4,9 +4,11 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using GroupGame.Application.Abstractions;
 using GroupGame.Infrastructure.Authentication;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -19,6 +21,7 @@ public static class ServiceRegistration
     public const string PolicyRequireAdministrator = "RequireAdministrator";
     public const string RateLimitAuth = "auth";
     public const string RateLimitApi = "api";
+    public const string RateLimitUpload = "upload";
     public const string CorsPolicy = "GroupGameClients";
 
     private static readonly Assembly[] ModuleAssemblies =
@@ -129,6 +132,38 @@ public static class ServiceRegistration
                     RoleClaimType = System.Security.Claims.ClaimTypes.Role,
                     NameClaimType = System.Security.Claims.ClaimTypes.Email
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var db = context.HttpContext.RequestServices
+                            .GetRequiredService<GroupGame.Application.Abstractions.IAppDbContext>();
+                        var userIdValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        var sessionValue = context.Principal?.FindFirstValue("sid");
+
+                        if (!Guid.TryParse(userIdValue, out var userId) ||
+                            !Guid.TryParse(sessionValue, out var sessionId))
+                        {
+                            context.Fail("Access token is not bound to a valid session.");
+                            return;
+                        }
+
+                        var now = DateTimeOffset.UtcNow;
+                        var sessionActive = await db.UserSessions.AsNoTracking().AnyAsync(
+                            session => session.Id == sessionId
+                                       && session.UserId == userId
+                                       && session.RevokedAt == null
+                                       && session.RefreshTokenExpiresAt > now,
+                            context.HttpContext.RequestAborted);
+
+                        // Account status is additionally enforced by handlers (403 ACCOUNT_NOT_ACTIVE);
+                        // admin blocking/deletion already revokes all sessions, so old access tokens die above.
+                        if (!sessionActive)
+                        {
+                            context.Fail("Session revoked.");
+                        }
+                    }
+                };
             });
 
         services.AddAuthorizationBuilder()
@@ -171,6 +206,17 @@ public static class ServiceRegistration
                         PermitLimit = apiPermit,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 6,
+                        QueueLimit = 0
+                    }));
+
+            var uploadPermit = enabled ? 30 : int.MaxValue;
+            options.AddPolicy(RateLimitUpload, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = uploadPermit,
+                        Window = TimeSpan.FromHours(1),
                         QueueLimit = 0
                     }));
         });

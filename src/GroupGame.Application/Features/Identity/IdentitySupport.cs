@@ -52,12 +52,12 @@ internal static class AuthSupport
         CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var access = tokens.CreateAccessToken(user, roles);
         var refreshToken = tokens.CreateRefreshToken();
         var attendance = await db.GetAttendanceSummaryAsync(user.Id, cancellationToken);
 
         var session = new UserSession
         {
+            Id = Guid.NewGuid(),
             UserId = user.Id,
             RefreshTokenHash = tokens.HashRefreshToken(refreshToken),
             RefreshTokenExpiresAt = now.Add(tokens.RefreshTokenLifetime),
@@ -67,6 +67,9 @@ internal static class AuthSupport
             IpAddress = Trim(context.IpAddress, 64),
             UserAgent = Trim(context.UserAgent, 512)
         };
+
+        // Access token is bound to the concrete session so logout/revoke/block can invalidate it.
+        var access = tokens.CreateAccessToken(user, roles, session.Id);
 
         var dto = new AuthUserDto(
             user.Id,

@@ -30,8 +30,20 @@ if (-not $env:NO_PROXY) { $env:NO_PROXY = 'localhost,127.0.0.1,::1,[::1]' }
 #   Production       -> база GroupeGameBase (демо-данных нет; оплата — внешний реальный провайдер,
 #                       пока не выбран -> Payments:Provider=Disabled и ручная активация админом).
 # Для интеграционных тестов — отдельная база GroupeGame_test (не пересекается с режимами запуска).
-$env:GROUPGAME_DEV_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGameBaseTest;Username=postgres;Password=IamAdmin1'
-$env:GROUPGAME_TEST_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGame_test;Username=postgres;Password=IamAdmin1'
+# Локальные пароли БД и прочие секреты — только в git-ignored .local/db.env.
+$dbEnvFile = Join-Path $script:RepoRoot '.local\db.env'
+if (Test-Path $dbEnvFile) {
+    Get-Content $dbEnvFile | Where-Object { $_ -match '=' -and $_ -notmatch '^\s*#' } | ForEach-Object {
+        $name, $value = $_ -split '=', 2
+        [Environment]::SetEnvironmentVariable($name.Trim(), $value.Trim())
+    }
+}
+if (-not $env:GROUPGAME_DEV_CONNECTION) {
+    $env:GROUPGAME_DEV_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGameBaseTest;Username=postgres'
+}
+if (-not $env:GROUPGAME_TEST_CONNECTION) {
+    $env:GROUPGAME_TEST_CONNECTION = 'Host=127.0.0.1;Port=5432;Database=GroupeGame_test;Username=postgres'
+}
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 
 # ---------- HTTPS-only dev environment ----------

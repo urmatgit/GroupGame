@@ -21,6 +21,7 @@ TEST="$ROOT/test"
 API="$TEST/api"
 WEB="$TEST/web"
 API_PORT=5444
+ENV_FILE=/etc/groupgame/test-api.env
 TOKEN_FILE=/etc/groupgame/github-release-token
 REPO=urmatgit/GroupGame
 TAG="${1:-}"
@@ -67,6 +68,29 @@ curl -fL --retry 2 --max-time 120 -H "Authorization: Bearer $TOKEN" \
 log "Проверяю SHA256"
 sed -i 's/\r$//' "$WORK/$SHA_NAME"
 ( cd "$WORK" && sha256sum -c "$SHA_NAME" )
+
+log "Проверяю secret/env Test"
+[ -s "$ENV_FILE" ] || die "нет $ENV_FILE"
+ensure_env_key() {
+  local key="$1" value="$2"
+  if ! grep -q "^${key}=" "$ENV_FILE"; then
+    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+    chown root:groupgame "$ENV_FILE" 2>/dev/null || true
+    chmod 640 "$ENV_FILE"
+  fi
+}
+ensure_env_key "Billing__WebhookSecret" "$(openssl rand -hex 32)"
+if ! grep -q '^Seed__AdminEmail=' "$ENV_FILE"; then
+  ensure_env_key "Seed__AdminEmail" "admin@groupgame.local"
+fi
+if ! grep -q '^Seed__AdminPassword=' "$ENV_FILE"; then
+  TEST_ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+= ')"
+  ensure_env_key "Seed__AdminPassword" "$TEST_ADMIN_PASSWORD"
+  TEST_ADMIN_EMAIL="$(grep '^Seed__AdminEmail=' "$ENV_FILE" | head -n1 | cut -d= -f2-)"
+  printf 'TEST_ADMIN_EMAIL=%s\nTEST_ADMIN_PASSWORD=%s\n' \
+    "$TEST_ADMIN_EMAIL" "$TEST_ADMIN_PASSWORD" > /root/groupgame-test-credentials.txt
+  chmod 600 /root/groupgame-test-credentials.txt
+fi
 
 log "Сохраняю uploads"
 UPLOADS="$WORK/uploads"
@@ -180,4 +204,4 @@ if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
 fi
 
 log "Готово: Test обновлён до $TAG"
-curl -fsS "http://127.0.0.1:${API_PORT}/api/system/info" | jq . || true
+echo "Тестовый администратор: /root/groupgame-test-credentials.txt"

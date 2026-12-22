@@ -259,6 +259,7 @@ public sealed class AdminUsersTests : ApiTestBase
     {
         var administrator = await IssueSessionAsync(TestDataSeeder.AdminEmail);
         var playerId = await GetUserIdAsync(TestDataSeeder.Player3Email);
+        var playerSession = await IssueSessionAsync(TestDataSeeder.Player3Email);
         using var client = CreateApiClient(administrator.AccessToken);
 
         using var response = await client.PutAsync($"/api/admin/users/{playerId}/roles",
@@ -266,6 +267,12 @@ public sealed class AdminUsersTests : ApiTestBase
         await AssertSuccessAsync(response, HttpStatusCode.OK);
         var roles = await TestJson.ReadRootAsync(response);
         Assert.Contains("Moderator", roles.StringArray("roles"));
+
+        // Role changes must immediately invalidate the target user's access token.
+        using (var oldAccess = await GetAsync("/api/users/me", playerSession.AccessToken))
+        {
+            await AssertProblemAsync(oldAccess, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+        }
 
         var stored = await Fixture.WithDbAsync(async db => await db.UserRoles
             .Where(link => link.UserId == playerId)

@@ -5,21 +5,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Attendance;
 
-/// <summary>Отметки посещаемости игры (доступно авторизованным участникам/организатору).</summary>
+/// <summary>Отметки посещаемости завершённой игры (только организатор или staff).</summary>
 public sealed record GetGameAttendanceQuery(Guid GameId) : IQuery<AttendanceSummaryDto>;
 
 public sealed class GetGameAttendanceQueryHandler : IQueryHandler<GetGameAttendanceQuery, AttendanceSummaryDto>
 {
     private readonly IAppDbContext _db;
+    private readonly ICurrentUser _currentUser;
 
-    public GetGameAttendanceQueryHandler(IAppDbContext db) => _db = db;
+    public GetGameAttendanceQueryHandler(IAppDbContext db, ICurrentUser currentUser)
+    {
+        _db = db;
+        _currentUser = currentUser;
+    }
 
     public async Task<AttendanceSummaryDto> HandleAsync(GetGameAttendanceQuery query,
         CancellationToken cancellationToken)
     {
-        var exists = await _db.Games.AsNoTracking()
-            .AnyAsync(game => game.Id == query.GameId, cancellationToken);
-        if (!exists) throw GroupGame.Application.Common.AppExceptions.NotFound("Игра не найдена.");
+        var game = await _db.Games.AsNoTracking()
+            .FirstOrDefaultAsync(entity => entity.Id == query.GameId, cancellationToken);
+        if (game is null)
+            throw GroupGame.Application.Common.AppExceptions.NotFound("Игра не найдена.");
+
+        // Содержит комментарии и признаки оплаты — доступ только организатору/администратору/модератору.
+        AttendanceAccess.EnsureOrganizerOrStaff(game, _currentUser);
 
         return await AttendanceMappings.LoadSummaryAsync(_db, query.GameId, cancellationToken);
     }

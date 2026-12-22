@@ -207,6 +207,9 @@ rm -f "$TMP_ZIP" "$TMP_SHA"
 # ------------------------------------------------------------------ JWT/env
 log "Генерирую JWT/env"
 JWT_KEY="$(openssl rand -base64 48 | tr -d '\n')"
+TEST_ADMIN_EMAIL="admin@groupgame.local"
+TEST_ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+= ')"
+BILLING_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 # TLS снаружи терминирует nginx; Kestrel слушает HTTP только на loopback.
 
 cat > "$ENV_FILE" <<EOF
@@ -217,6 +220,9 @@ ASPNETCORE_URLS=http://127.0.0.1:${API_PORT}
 Kestrel__Endpoints__Https__Url=http://127.0.0.1:${API_PORT}
 ConnectionStrings__Default=Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Test
 Jwt__SigningKey=${JWT_KEY}
+Billing__WebhookSecret=${BILLING_WEBHOOK_SECRET}
+Seed__AdminEmail=${TEST_ADMIN_EMAIL}
+Seed__AdminPassword=${TEST_ADMIN_PASSWORD}
 Cors__AllowedOrigins__0=https://${DOMAIN}
 Https__Port=${API_PORT}
 Https__Enforce=false
@@ -234,6 +240,9 @@ Email__Smtp__EnableSsl=${SMTP_ENABLE_SSL}
 EOF
 chown root:"$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
+printf 'TEST_ADMIN_EMAIL=%s\nTEST_ADMIN_PASSWORD=%s\n' \
+  "$TEST_ADMIN_EMAIL" "$TEST_ADMIN_PASSWORD" > /root/groupgame-test-credentials.txt
+chmod 600 /root/groupgame-test-credentials.txt
 
 # appsettings.json жёстко задаёт Kestrel HTTPS 5443 и Windows-store сертификат.
 # На Linux это падает ещё до старта. Для Test правим опубликованный appsettings:
@@ -399,8 +408,8 @@ curl -fsS "https://${DOMAIN}/" >/dev/null || die "web через nginx не от
 
 log "Test готов: https://${DOMAIN}"
 echo
-echo "Демо-доступы:"
-curl -fsS "https://${DOMAIN}/api/system/info" | jq . || true
+echo "Тестовый администратор: ${TEST_ADMIN_EMAIL}"
+echo "Пароль администратора: /root/groupgame-test-credentials.txt (chmod 600)"
 echo
 echo "Сервис: systemctl status groupgame-test-api"
 echo "Логи:   journalctl -u groupgame-test-api -n 100 --no-pager"

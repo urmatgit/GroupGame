@@ -109,6 +109,22 @@ public sealed class AttendanceRatingsTests : GamesTestBase
     }
 
     [Fact]
+    public async Task Attendance_Read_OnlyOrganizerOrStaffCanViewPaidAndComments()
+    {
+        var (gameId, _, player2, _, player4) = await CreateCompletedGameWithAttendanceAsync();
+
+        using (var participant = await GetAsync($"/api/games/{gameId}/attendance", player2.AccessToken))
+        {
+            await AssertProblemAsync(participant, HttpStatusCode.Forbidden, "FORBIDDEN");
+        }
+
+        using (var stranger = await GetAsync($"/api/games/{gameId}/attendance", player4.AccessToken))
+        {
+            await AssertProblemAsync(stranger, HttpStatusCode.Forbidden, "FORBIDDEN");
+        }
+    }
+
+    [Fact]
     public async Task Ratings_AreHiddenUntilWindow_ThenVisibleWithNotification()
     {
         var (gameId, organizerUserId, player2, player3, _) = await CreateCompletedGameWithAttendanceAsync();

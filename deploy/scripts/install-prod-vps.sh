@@ -146,6 +146,7 @@ install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$API/wwwroot" "$API/.local"
 
 # ---------------------------------------------------------------- env
 JWT_KEY="$(openssl rand -base64 48 | tr -d '\n')"
+BILLING_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 if [ -z "$PROD_ADMIN_PASSWORD" ]; then
   PROD_ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+= ')"
 fi
@@ -155,6 +156,7 @@ ASPNETCORE_URLS=http://127.0.0.1:${API_PORT}
 Kestrel__Endpoints__Https__Url=http://127.0.0.1:${API_PORT}
 ConnectionStrings__Default='Host=127.0.0.1;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS};Application Name=GroupGame.Production'
 Jwt__SigningKey=${JWT_KEY}
+Billing__WebhookSecret=${BILLING_WEBHOOK_SECRET}
 Seed__AdminEmail=${PROD_ADMIN_EMAIL}
 Seed__AdminPassword=${PROD_ADMIN_PASSWORD}
 Cors__AllowedOrigins__0=https://${DOMAIN}

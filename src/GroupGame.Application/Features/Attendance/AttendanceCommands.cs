@@ -243,7 +243,7 @@ internal static class AttendanceAccess
                       currentUser.IsInRole(SystemRoles.Moderator);
         if (!isOrganizer && !isStaff)
         {
-            throw AppExceptions.Forbidden("Отмечать посещаемость может только организатор игры.");
+            throw AppExceptions.Forbidden("Действие с посещаемостью доступно только организатору игры.");
         }
     }
 }

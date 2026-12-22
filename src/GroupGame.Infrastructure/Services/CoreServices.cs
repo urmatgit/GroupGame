@@ -139,15 +139,19 @@ public sealed class SystemSettings : ISystemSettings
     }
 }
 
-/// <summary>Stores uploaded images under wwwroot/uploads and returns a relative public URL.</summary>
+/// <summary>Stores validated images under wwwroot/uploads/&lt;owner&gt; and returns a relative public URL.</summary>
 public sealed class LocalFileStorage : IFileStorage
 {
-    private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "image/jpeg", "image/png", "image/webp", "image/gif"
+        ["image/jpeg"] = ".jpg",
+        ["image/png"] = ".png",
+        ["image/webp"] = ".webp",
+        ["image/gif"] = ".gif"
     };
 
     private const long MaxFileSizeBytes = 5 * 1024 * 1024;
+    private const long MaxBytesPerUser = 50 * 1024 * 1024;
     private readonly string _webRoot;
 
     public LocalFileStorage(IHttpContextAccessor accessor)
@@ -156,43 +160,140 @@ public sealed class LocalFileStorage : IFileStorage
     }
 
     public async Task<string> SaveImageAsync(Stream content, string fileName, string contentType,
-        CancellationToken cancellationToken = default)
+        Guid ownerUserId, CancellationToken cancellationToken = default)
     {
-        if (!AllowedContentTypes.Contains(contentType))
+        if (ownerUserId == Guid.Empty)
+            throw GroupGame.Application.Common.AppExceptions.Validation("Не передан владелец загружаемого файла.");
+
+        if (!AllowedContentTypes.TryGetValue(contentType, out var expectedExtension))
         {
             throw GroupGame.Application.Common.AppExceptions.Validation(
                 "Допустимы только изображения JPEG, PNG, WEBP или GIF.");
         }
 
-        if (content.CanSeek && content.Length > MaxFileSizeBytes)
+        // Never trust Content-Type, file name, CanSeek or Length from the client.
+        var bytes = await ReadBoundedAsync(content, MaxFileSizeBytes, cancellationToken);
+        if (!TryDetectImage(bytes.AsSpan(), out var detectedExtension))
         {
-            throw GroupGame.Application.Common.AppExceptions.Validation("Размер файла не должен превышать 5 МБ.");
+            throw GroupGame.Application.Common.AppExceptions.Validation(
+                "Содержимое файла не является изображением JPEG, PNG, WEBP или GIF.");
         }
 
-        // Расширение берём из проверенного Content-Type, а не из клиентского имени файла:
-        // так `.html`/`.svg`, загруженные под видом изображения, всё равно сохраняются как картинка
-        // и раздаются с nosniff (защита от stored-XSS/фишинга с домена API).
-        var extension = contentType.ToLowerInvariant() switch
+        if (!string.Equals(expectedExtension, detectedExtension, StringComparison.OrdinalIgnoreCase))
         {
-            "image/jpeg" => ".jpg",
-            "image/png" => ".png",
-            "image/webp" => ".webp",
-            "image/gif" => ".gif",
-            _ => ".jpg"
-        };
+            throw GroupGame.Application.Common.AppExceptions.Validation(
+                "Content-Type не соответствует содержимому файла.");
+        }
 
-        var relativeDir = Path.Combine("uploads", DateTime.UtcNow.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture),
+        var ownerDirRelative = Path.Combine("uploads", ownerUserId.ToString("N"));
+        var ownerDirAbsolute = Path.Combine(_webRoot, ownerDirRelative);
+        Directory.CreateDirectory(ownerDirAbsolute);
+
+        var usedBytes = await CalculateDirectorySizeAsync(ownerDirAbsolute, cancellationToken);
+        if (usedBytes + bytes.Length > MaxBytesPerUser)
+        {
+            throw GroupGame.Application.Common.AppExceptions.Validation(
+                "Превышен лимит загруженных изображений для аккаунта (50 МБ). Удалите старые изображения.");
+        }
+
+        var relativeDir = Path.Combine(
+            ownerDirRelative,
+            DateTime.UtcNow.ToString("yyyy", System.Globalization.CultureInfo.InvariantCulture),
             DateTime.UtcNow.ToString("MM", System.Globalization.CultureInfo.InvariantCulture));
         var absoluteDir = Path.Combine(_webRoot, relativeDir);
         Directory.CreateDirectory(absoluteDir);
 
-        var name = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var name = $"{Guid.NewGuid():N}{detectedExtension}";
         var absolutePath = Path.Combine(absoluteDir, name);
-        await using (var target = File.Create(absolutePath))
+
+        await File.WriteAllBytesAsync(absolutePath, bytes, cancellationToken);
+        return "/" + Path.Combine(relativeDir, name).Replace('\\', '/');
+    }
+
+    public Task DeleteAsync(string? publicUrl, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(publicUrl) || !publicUrl.StartsWith("/uploads/", StringComparison.Ordinal))
+            return Task.CompletedTask;
+
+        var uploadsRoot = Path.GetFullPath(Path.Combine(_webRoot, "uploads"));
+        var relative = publicUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(_webRoot, relative));
+        var rootWithSeparator = uploadsRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+        // Path traversal guard: only delete files strictly inside wwwroot/uploads.
+        if (!fullPath.StartsWith(rootWithSeparator, StringComparison.Ordinal)) return Task.CompletedTask;
+
+        try
         {
-            await content.CopyToAsync(target, cancellationToken);
+            if (File.Exists(fullPath)) File.Delete(fullPath);
+        }
+        catch (IOException)
+        {
+            // Cleanup failure must not fail the business operation.
         }
 
-        return "/" + Path.Combine(relativeDir, name).Replace('\\', '/');
+        return Task.CompletedTask;
+    }
+
+    private static async Task<byte[]> ReadBoundedAsync(Stream source, long limit,
+        CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            if (buffer.Length + read > limit)
+            {
+                throw GroupGame.Application.Common.AppExceptions.Validation(
+                    "Размер файла не должен превышать 5 МБ.");
+            }
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+        return buffer.ToArray();
+    }
+
+    private static async Task<long> CalculateDirectorySizeAsync(string directory,
+        CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(directory)) return 0;
+        long total = 0;
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try { total += new FileInfo(file).Length; }
+            catch (IOException) { /* file removed concurrently */ }
+        }
+        await Task.CompletedTask;
+        return total;
+    }
+
+    private static bool TryDetectImage(ReadOnlySpan<byte> data, out string extension)
+    {
+        if (data.Length >= 3 && data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF)
+        {
+            extension = ".jpg";
+            return true;
+        }
+        if (data.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+        {
+            extension = ".png";
+            return true;
+        }
+        if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8))
+        {
+            extension = ".gif";
+            return true;
+        }
+        if (data.Length >= 12
+            && data[..4].SequenceEqual("RIFF"u8)
+            && data[8..12].SequenceEqual("WEBP"u8))
+        {
+            extension = ".webp";
+            return true;
+        }
+        extension = string.Empty;
+        return false;
     }
 }

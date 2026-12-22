@@ -107,6 +107,7 @@ public sealed class GamesEndpoints : IEndpointGroup
                 })
             .DisableAntiforgery()
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .RequireRateLimiting(ServiceRegistration.RateLimitUpload)
             .WithName("UploadGamePhoto")
             .WithSummary("Загрузить фото площадки/обложку игры");
 

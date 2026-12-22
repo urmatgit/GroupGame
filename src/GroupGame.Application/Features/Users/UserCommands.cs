@@ -194,12 +194,16 @@ public sealed class UpdatePhotoCommandHandler : ICommandHandler<UpdatePhotoComma
             ?? throw AppExceptions.Unauthorized();
         UserReader.EnsureAccountUsable(user);
 
+        var previousUrl = user.PhotoUrl;
         var url = await _fileStorage.SaveImageAsync(command.Content, command.FileName, command.ContentType,
-            cancellationToken);
+            userId, cancellationToken);
 
         user.PhotoUrl = url;
         user.UpdatedAt = _clock.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
+
+        // Remove the replaced avatar after a successful DB update.
+        await _fileStorage.DeleteAsync(previousUrl, cancellationToken);
 
         return new UpdatePhotoResponse(url);
     }

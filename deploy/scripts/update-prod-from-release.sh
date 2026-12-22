@@ -166,6 +166,13 @@ install -d -o "$APP_USER" -g "$APP_USER" -m 775 "$API/wwwroot/uploads"
 chown -R "$APP_USER:$APP_USER" "$API/wwwroot"
 chmod -R u+rwX,g+rwX "$API/wwwroot"
 
+log "Проверяю Billing secret в env"
+if [ -s "$ENV_FILE" ] && ! grep -q '^Billing__WebhookSecret=' "$ENV_FILE"; then
+  printf 'Billing__WebhookSecret=%s\n' "$(openssl rand -hex 32)" >> "$ENV_FILE"
+  chown root:groupgame "$ENV_FILE" 2>/dev/null || true
+  chmod 640 "$ENV_FILE"
+fi
+
 log "Применяю миграции efbundle"
 (
   # Безопасно читаем env-файл, не выполняя его как shell-скрипт.

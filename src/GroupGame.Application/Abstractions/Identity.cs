@@ -15,7 +15,7 @@ public interface IPasswordHasherService
 /// <summary>Issues short-lived JWT access tokens and opaque, hashed refresh tokens.</summary>
 public interface IJwtTokenService
 {
-    AccessTokenResult CreateAccessToken(User user, IReadOnlyCollection<string> roles);
+    AccessTokenResult CreateAccessToken(User user, IReadOnlyCollection<string> roles, Guid sessionId);
 
     /// <summary>Cryptographically strong opaque refresh token (returned to the client, never stored).</summary>
     string CreateRefreshToken();

@@ -58,8 +58,11 @@ public sealed class BillingOptions
 {
     public const string SectionName = "Billing";
 
-    /// <summary>Общий секрет подписи callback-а провайдера (HMAC-SHA256 по сырому телу).</summary>
-    public string WebhookSecret { get; set; } = "development-billing-webhook-secret-change-me";
+    /// <summary>
+    /// Общий секрет подписи callback-а провайдера (HMAC-SHA256 по сырому телу).
+    /// Не имеет значения по умолчанию: задаётся только через окружение (Billing__WebhookSecret).
+    /// </summary>
+    public string WebhookSecret { get; set; } = string.Empty;
 }
 
 /// <summary>Чистая арифметика прав, общая для API подписок и IEntitlementService.</summary>

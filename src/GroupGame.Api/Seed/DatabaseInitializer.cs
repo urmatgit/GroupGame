@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using GroupGame.Application.Abstractions;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
@@ -49,7 +50,13 @@ public static class DatabaseInitializer
             return;
         }
 
-        if (await db.Users.AnyAsync()) return;
+        var isTest = environment.IsEnvironment("Test");
+
+        if (await db.Users.AnyAsync())
+        {
+            if (isTest) await RotateLegacyDemoCredentialsAsync(db, hasher, configuration, logger);
+            return;
+        }
 
         var now = DateTimeOffset.UtcNow;
         var roles = new Dictionary<string, Role>
@@ -347,7 +354,78 @@ public static class DatabaseInitializer
         });
 
         await db.SaveChangesAsync();
+
+        // A Test database created by the old demo seed must not keep the published demo passwords.
+        // Fresh Test seeds also go through this step: the admin password comes from Seed:AdminPassword,
+        // while all other legacy demo accounts get a random password and their sessions are revoked.
+        if (isTest) await RotateLegacyDemoCredentialsAsync(db, hasher, configuration, logger);
+
         logger.LogInformation("Демо-данные Group Game созданы: {Users} пользователей, {Games} игр", users.Count, games.Count);
+    }
+
+    /// <summary>
+    /// Test-only migration: rotate every account that still uses a password from the public demo seed.
+    /// The administrator receives Seed:AdminPassword (must be set in Test), other demo accounts receive
+    /// an unguessable random password and all their sessions are revoked.
+    /// </summary>
+    private static async Task RotateLegacyDemoCredentialsAsync(GroupGameDbContext db,
+        IPasswordHasherService hasher, IConfiguration configuration, ILogger logger)
+    {
+        var legacyByEmail = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [AdminEmail] = AdminPassword,
+            [ModeratorEmail] = ModeratorPassword,
+            [PlayerEmail] = PlayerPassword,
+            ["player2@groupgame.local"] = PlayerPassword,
+            ["player3@groupgame.local"] = PlayerPassword,
+            ["player4@groupgame.local"] = PlayerPassword,
+            ["player5@groupgame.local"] = PlayerPassword,
+            ["player6@groupgame.local"] = PlayerPassword
+        };
+
+        var configuredAdminEmail = configuration["Seed:AdminEmail"]?.Trim();
+        var configuredAdminPassword = configuration["Seed:AdminPassword"];
+        var now = DateTimeOffset.UtcNow;
+        var rotated = 0;
+
+        var users = await db.Users
+            .Where(user => user.Status != AccountStatus.Deleted)
+            .ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (!legacyByEmail.TryGetValue(user.Email, out var legacyPassword)) continue;
+            if (!hasher.Verify(user.PasswordHash, legacyPassword)) continue;
+
+            var isConfiguredAdmin = !string.IsNullOrWhiteSpace(configuredAdminEmail)
+                                    && string.Equals(user.Email, configuredAdminEmail, StringComparison.OrdinalIgnoreCase);
+            var newPassword = isConfiguredAdmin
+                              && !string.IsNullOrWhiteSpace(configuredAdminPassword)
+                              && !string.Equals(configuredAdminPassword, legacyPassword, StringComparison.Ordinal)
+                ? configuredAdminPassword
+                : Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) + "a1";
+
+            user.PasswordHash = hasher.Hash(newPassword);
+            user.UpdatedAt = now;
+            rotated++;
+
+            var sessions = await db.UserSessions
+                .Where(session => session.UserId == user.Id && session.RevokedAt == null)
+                .ToListAsync();
+            foreach (var session in sessions)
+            {
+                session.RevokedAt = now;
+                session.RevocationReason = "legacy_demo_credentials_rotated";
+            }
+
+            logger.LogWarning("Test: ротирован известный демо-пароль для {Email}", user.Email);
+        }
+
+        if (rotated > 0)
+        {
+            await db.SaveChangesAsync();
+            logger.LogWarning("Test: ротировано демо-учётных записей: {Count}", rotated);
+        }
     }
 
     /// <summary>

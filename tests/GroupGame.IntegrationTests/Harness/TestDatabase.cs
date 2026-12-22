@@ -1,4 +1,4 @@
-using Xunit;
+﻿using Xunit;
 
 namespace GroupGame.IntegrationTests.Harness;
 
@@ -12,15 +12,16 @@ public static class TestDatabase
     /// <summary>Name of the shared xUnit collection: one API host + sequential tests per database.</summary>
     public const string Collection = "groupgame-api-database";
 
-    public const string FallbackConnectionString =
-        "Host=127.0.0.1;Port=5432;Database=GroupeGame_test;Username=postgres;Password=IamAdmin1";
-
     public static string ConnectionString
     {
         get
         {
             var fromEnvironment = Environment.GetEnvironmentVariable("GROUPGAME_TEST_CONNECTION");
-            return string.IsNullOrWhiteSpace(fromEnvironment) ? FallbackConnectionString : fromEnvironment;
+            return !string.IsNullOrWhiteSpace(fromEnvironment)
+                ? fromEnvironment
+                : throw new InvalidOperationException(
+                    "GROUPGAME_TEST_CONNECTION не задана. Запускайте тесты через scripts\\test.ps1 " +
+                    "или создайте .local/db.env с локальной строкой подключения.");
         }
     }
 }

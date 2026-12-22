@@ -52,7 +52,8 @@ apps/mobile/       Expo React Native приложение
   (git-ignored) и подхватываются `scripts/_env.ps1`.
 * Рабочая PostgreSQL — локальная служба PostgreSQL 14 на `localhost:5432`
   (пользователь `postgres`, базы `GroupeGameBase` — приложение, `GroupeGame_test` — интеграционные тесты;
-  строка подключения задана в `appsettings*.json` и `scripts/_env.ps1`). Проверить:
+  строка подключения и пароль задаются через переменные окружения / git-ignored `.local/db.env`;
+  `scripts/_env.ps1` подхватывает его, а `appsettings*.json` не содержит секретов). Проверить:
   `Test-NetConnection 127.0.0.1 -Port 5432`. Альтернатива без службы — `scripts\db.ps1` (свой кластер
   на порту 55432) или `docker-compose.yml` для других окружений.
 * **HTTPS-only.** Все сервисы работают только по TLS: API — `https://127.0.0.1:5443`,

@@ -80,6 +80,9 @@ public interface IEmailSender
 public interface IFileStorage
 {
     /// <summary>Stores an uploaded image and returns its public URL.</summary>
-    Task<string> SaveImageAsync(Stream content, string fileName, string contentType,
+    Task<string> SaveImageAsync(Stream content, string fileName, string contentType, Guid ownerUserId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes a previously stored upload if it belongs to our uploads directory.</summary>
+    Task DeleteAsync(string? publicUrl, CancellationToken cancellationToken = default);
 }

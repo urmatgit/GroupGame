@@ -121,6 +121,14 @@ if ($Mode -eq 'Production') {
     }
 }
 
+if ($Mode -ne 'Production' -and $env:GROUPGAME_DEV_CONNECTION) {
+    # appsettings*.json больше не содержит пароль БД: берём локальную строку из .local/db.env
+    # (её подхватывает scripts/_env.ps1) или из переменной окружения.
+    $connectionString = $env:GROUPGAME_DEV_CONNECTION
+    $settings.ConnectionStrings.Default = $connectionString
+    $dbName = (Get-ConnectionParts $connectionString)['Database']
+}
+
 if ($Migrate) {
     $env:Database__AutoMigrate = 'true'
     $settings.Database.AutoMigrate = $true

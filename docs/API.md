@@ -35,7 +35,7 @@
 | POST | `/api/auth/login` | `{email,password}` (+ устройство) → `AuthResponse` |
 | POST | `/api/auth/refresh` | `{refreshToken}` → `AuthResponse` (ротация токена) |
 | POST | `/api/auth/logout` | `{refreshToken}` — отзыв текущей сессии |
-| GET | `/api/system/info` | анонимный: режим API `{environment, demoAccessEnabled, demoAccounts[]}`; в Production демо-учётки не отдаются (`demoAccessEnabled=false`, пустой список) |
+| GET | `/api/system/info` | анонимный: режим API `{environment, demoAccessEnabled, demoAccounts[]}`; демо-учётки отдаются только в Development при `Demo__ExposeCredentials=true`; в Test и Production `demoAccessEnabled=false`, список пуст |
 | POST | `/api/auth/logout-all` | отзыв всех сессий |
 | POST | `/api/auth/forgot-password` | `{email}` → всегда 202 |
 | POST | `/api/auth/reset-password` | `{email,token,newPassword}` |
@@ -311,9 +311,13 @@ ParticipantJoined|ParticipantLeft`.
 
 ## Демо-данные (создаются сидером в Development)
 
-* Администратор: `admin@groupgame.local` / `Admin123!` (роли User, Administrator).
+* Администратор: `admin@groupgame.local` / `Admin123!` (роли User, Administrator). Пароль доступен
+  через `/api/system/info` только в Development при явном `Demo__ExposeCredentials=true`.
 * Модератор: `moderator@groupgame.local` / `Moderator123!`.
 * Игроки: `player1@groupgame.local` … `player6@groupgame.local` / `Player123!` (Premium у `player1`).
+* В Test демо-каталог создаётся, но перечисленные выше известные пароли ротируются при старте:
+  администратор получает `Seed__AdminPassword`, остальные демо-учётки — случайные пароли.
+  В Production демо-данные не создаются.
 * Справочники: Волейбол / Футбол / Баскетбол, уровни Beginner..Advanced, города Москва и
   Санкт-Петербург, по 2 площадки в каждом, тарифы Free/Premium с правами.
 * 6 игр на ближайшие 10 дней (Open/Full/Completed), у одной игры непустой резерв.

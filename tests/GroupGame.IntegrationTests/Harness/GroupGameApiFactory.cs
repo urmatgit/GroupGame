@@ -1,4 +1,5 @@
 using GroupGame.Application.Abstractions;
+using GroupGame.Domain.Entities;
 using GroupGame.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -54,6 +55,8 @@ public sealed class GroupGameApiFactory : WebApplicationFactory<Program>
                 ["Database:AutoMigrate"] = "false",
                 ["BackgroundJobs:Enabled"] = "false",
                 ["RateLimiting:Enabled"] = "false",
+                ["Billing:WebhookSecret"] = "integration-test-billing-webhook-secret-32chars",
+                ["Demo:ExposeCredentials"] = "true",
                 // Keep test output readable; failures surface through assertions, not logs.
                 ["Serilog:MinimumLevel:Default"] = "Warning",
                 ["Serilog:MinimumLevel:Override:Microsoft.AspNetCore"] = "Error",
@@ -189,7 +192,22 @@ public sealed class GroupGameApiFactory : WebApplicationFactory<Program>
             if (!roles.Contains(SystemRoles.User)) roles.Add(SystemRoles.User);
 
             var jwt = services.GetRequiredService<IJwtTokenService>();
-            var token = jwt.CreateAccessToken(user, roles);
+            var clock = services.GetRequiredService<IClock>();
+            var session = new UserSession
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                RefreshTokenHash = jwt.HashRefreshToken(jwt.CreateRefreshToken()),
+                RefreshTokenExpiresAt = clock.UtcNow.Add(jwt.RefreshTokenLifetime),
+                CreatedAt = clock.UtcNow,
+                LastUsedAt = clock.UtcNow,
+                DeviceName = "integration-test",
+                IpAddress = "127.0.0.1",
+                UserAgent = "GroupGame.IntegrationTests"
+            };
+            db.UserSessions.Add(session);
+            await db.SaveChangesAsync();
+            var token = jwt.CreateAccessToken(user, roles, session.Id);
             return new IssuedToken(token.Token, token.ExpiresAt, user.Id, user.Email, roles.ToArray());
         });
     }

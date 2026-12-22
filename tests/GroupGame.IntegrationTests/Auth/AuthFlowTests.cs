@@ -234,9 +234,9 @@ public sealed class AuthFlowTests : ApiTestBase
         using var revoke = await client.DeleteAsync($"/api/auth/sessions/{sessionId}");
         await AssertSuccessAsync(revoke, HttpStatusCode.NoContent);
 
-        using var emptyResponse = await client.GetAsync("/api/auth/sessions");
-        var empty = await TestJson.ReadRootAsync(emptyResponse);
-        Assert.Equal(0, empty.GetArrayLength());
+        // Access token is bound to the revoked session and must stop working immediately.
+        using var afterRevoke = await client.GetAsync("/api/auth/sessions");
+        await AssertProblemAsync(afterRevoke, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
 
         using var refresh = await PostAsync("/api/auth/refresh", new { refreshToken = session.RefreshToken });
         await AssertProblemAsync(refresh, HttpStatusCode.Unauthorized, "UNAUTHORIZED");

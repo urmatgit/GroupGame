@@ -1,7 +1,9 @@
+using System.Net;
 using GroupGame.Api.Endpoints;
 using GroupGame.Api.Infrastructure;
 using GroupGame.Api.Seed;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Hosting;
 using Scalar.AspNetCore;
 using Serilog;
@@ -16,7 +18,20 @@ builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
 
 builder.Services.AddGroupGameApi(builder.Configuration, builder.Environment);
 
+// Behind nginx all requests arrive from loopback. Trust only the local reverse proxy so that
+// rate limiting, session auditing and admin diagnostics see the real client IP and scheme.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+});
+
 var app = builder.Build();
+
+// Must run before HTTPS redirection, CORS, rate limiting and authentication.
+app.UseForwardedHeaders();
 
 // Serilog снаружи ExceptionHandler: в лог попадает итоговый статус ответа (например, 404 из ProblemDetails),
 // а не 500 от исключения, которое затем преобразовал обработчик ошибок.

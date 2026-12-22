@@ -540,7 +540,8 @@ sudo systemctl reload nginx
 
 ### 7.2. Ограничить доступ к Test (рекомендуется)
 
-Test использует демо-аккаунты и симулятор оплаты. Если тестовый контур не должен быть публичным,
+Test использует демо-каталог и симулятор оплаты; известные демо-пароли не отдаются и ротируются
+при старте. Если тестовый контур не должен быть публичным,
 добавьте в `server`-блоки test-конфига ограничение по IP/VPN или basic auth. Например:
 
 ```nginx
@@ -572,7 +573,7 @@ sudo certbot renew --dry-run
 Test-сервис уже запущен в разделе 6.5. Он:
 
 - применил миграции к `GroupeGameBaseTest`;
-- создал демо-данные и демо-аккаунты (режим Test);
+- создал демо-каталог Test; известные демо-пароли ротируются при старте, администратор — из `Seed__*`;
 - использует `Simulated`-оплату.
 
 Проверка:
@@ -583,7 +584,8 @@ curl -k https://127.0.0.1:5444/api/system/info
 ```
 
 В ответе `/api/system/info` для Test должно быть `"environment":"Test"` и
-`"demoAccessEnabled": true`.
+`"demoAccessEnabled": false`, `demoAccounts: []` — пароли через API не отдаются. Пароль тестового
+администратора хранится на сервере в `/root/groupgame-test-credentials.txt` (chmod 600).
 
 ### 8.2. Production — миграции
 
@@ -663,7 +665,7 @@ curl -I https://test.example.com/
 # Production: environment=Production, demoAccessEnabled=false
 curl -s https://api.example.com/api/system/info
 
-# Test: environment=Test, demoAccessEnabled=true
+# Test: environment=Test, demoAccessEnabled=false, demoAccounts=[]
 curl -s https://test-api.example.com/api/system/info
 ```
 
@@ -779,7 +781,7 @@ curl -k https://127.0.0.1:5443/health/ready
 - [ ] Test: `ASPNETCORE_ENVIRONMENT=Test`, БД `GroupeGameBaseTest`, `Database__AutoMigrate=true`,
       `Payments__Provider=Simulated`.
 - [ ] Production миграции применены efbundle; выполнен однократный bootstrap с `AutoMigrate=true`, затем возвращён `false`; админ создан, пароль сменён.
-- [ ] Test `/api/system/info` показывает `environment=Test` и `demoAccessEnabled=true`.
+- [ ] Test `/api/system/info` показывает `environment=Test`, `demoAccessEnabled=false` и пустой `demoAccounts`.
 - [ ] Production `/api/system/info` показывает `environment=Production` и `demoAccessEnabled=false`.
 - [ ] Web: обе SPA открываются по HTTPS, каталог/вход/фото/галерея работают.
 - [ ] CORS настроен на web-домены.

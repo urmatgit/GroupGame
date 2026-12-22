@@ -532,7 +532,8 @@ sudo bash /tmp/install-test-vps.sh test.mygroupgame.ru v2026.11.30 2026.11.30
 
 Скрипт скачивает только ~65 МБ ZIP и распаковывает `api/`, `web/`, `deploy/`; .NET SDK, Node.js
 и компиляция не нужны. После запуска Test будет доступен по `https://test.mygroupgame.ru`,
-демо-доступы — в `/api/system/info`.
+пароль тестового администратора — в `/root/groupgame-test-credentials.txt` (chmod 600);
+`/api/system/info` пароли больше не отдаёт.
 
 ## 9.6. Обновление Test из GitHub Release без SSH
 
@@ -574,7 +575,7 @@ curl -s https://api.example.com/api/system/info
 # Production: environment=Production, demoAccessEnabled=false
 
 curl -s https://test-api.example.com/api/system/info
-# Test: environment=Test, demoAccessEnabled=true
+# Test: environment=Test, demoAccessEnabled=false
 
 curl -I https://app.example.com/
 curl -I https://test.example.com/
@@ -619,7 +620,8 @@ Runner подключается **исходящим HTTPS** к GitHub; вход
 - Release assets не содержат env/PFX/секретов; секреты вводятся в консоли в `/etc/groupgame/*.env`.
 - Проверяйте `sha256sum -c` **до** распаковки/запуска.
 - Делайте снапшот Aeza и бэкап БД перед обновлением.
-- Test-контур с демо-аккаунтами и `Simulated` оплатой ограничьте по IP/VPN, если он публичный.
+- Test-контур с демо-каталогом и `Simulated` оплатой ограничьте по IP/VPN, если он публичный;
+  известные демо-пароли при старте ротируются, администратор — из `Seed__*`.
 
 ---
 

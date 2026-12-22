@@ -171,6 +171,35 @@ public sealed class UserProfileTests : ApiTestBase
     }
 
     [Fact]
+    public async Task UploadPhoto_RejectsHtmlSpoofedAsImage()
+    {
+        var session = await IssueSessionAsync(TestDataSeeder.PlayerEmail);
+        var html = Encoding.UTF8.GetBytes("<html><body><script>alert(1)</script></body></html>");
+
+        using var response = await UploadPhotoAsync(session.AccessToken, html, "image/png", "avatar.png");
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task UploadPhoto_ReplacesOldFileOnDisk()
+    {
+        var session = await IssueSessionAsync(TestDataSeeder.PlayerEmail);
+
+        using var first = await UploadPhotoAsync(session.AccessToken, TinyPng, "image/png", "first.png");
+        await AssertSuccessAsync(first, HttpStatusCode.OK);
+        var firstUrl = (await TestJson.ReadRootAsync(first)).Text("photoUrl");
+        var firstPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", firstUrl.TrimStart('/'));
+        Assert.True(File.Exists(firstPath), $"Uploaded file was not stored at {firstPath}");
+
+        using var second = await UploadPhotoAsync(session.AccessToken, TinyPng, "image/png", "second.png");
+        await AssertSuccessAsync(second, HttpStatusCode.OK);
+        var secondUrl = (await TestJson.ReadRootAsync(second)).Text("photoUrl");
+        Assert.NotEqual(firstUrl, secondUrl);
+        Assert.False(File.Exists(firstPath));
+    }
+
+    [Fact]
     public async Task PublicProfile_ExposesRatingAndAttendanceButNoPrivateData()
     {
         var playerId = await GetUserIdAsync(TestDataSeeder.PlayerEmail);

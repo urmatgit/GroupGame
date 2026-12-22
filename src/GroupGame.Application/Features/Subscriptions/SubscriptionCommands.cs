@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentValidation;
 using GroupGame.Application.Abstractions;
+using GroupGame.Application.Features.Payments;
 using GroupGame.Application.Common;
 using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Identity;
@@ -177,21 +178,40 @@ public sealed class HandleBillingWebhookCommandHandler : ICommandHandler<HandleB
     private readonly IUnitOfWork _unitOfWork;
     private readonly IClock _clock;
     private readonly BillingOptions _billing;
+    private readonly IPaymentGateway _paymentGateway;
     private readonly ILogger<HandleBillingWebhookCommandHandler> _logger;
 
     public HandleBillingWebhookCommandHandler(IAppDbContext db, IUnitOfWork unitOfWork, IClock clock,
-        IOptions<BillingOptions> billing, ILogger<HandleBillingWebhookCommandHandler> logger)
+        IOptions<BillingOptions> billing, IPaymentGateway paymentGateway,
+        ILogger<HandleBillingWebhookCommandHandler> logger)
     {
         _db = db;
         _unitOfWork = unitOfWork;
         _clock = clock;
         _billing = billing.Value;
+        _paymentGateway = paymentGateway;
         _logger = logger;
     }
 
     public async Task<WebhookResultDto> HandleAsync(HandleBillingWebhookCommand command,
         CancellationToken cancellationToken)
     {
+        // Webhook is not a payment channel while the provider is disabled (Production default).
+        if (string.Equals(_paymentGateway.ProviderName, DisabledPaymentGateway.ProviderCode,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new AppException("BILLING_UNAVAILABLE",
+                "Платёжный вебхук отключён: платёжный провайдер не настроен.",
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (string.IsNullOrWhiteSpace(_billing.WebhookSecret))
+        {
+            throw new AppException("BILLING_UNAVAILABLE",
+                "Платёжный вебхук не настроен: не задан Billing:WebhookSecret.",
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
         if (!SubscriptionSupport.VerifySignature(_billing, command.RawBody, command.Signature))
             throw new AppException("INVALID_SIGNATURE", "Неверная подпись платёжного вебхука.",
                 StatusCodes.Status401Unauthorized);

@@ -61,6 +61,7 @@ public sealed class UserEndpoints : IEndpointGroup
                 })
             .DisableAntiforgery()
             .RequireAuthorization(ServiceRegistration.PolicyRequireUser)
+            .RequireRateLimiting(ServiceRegistration.RateLimitUpload)
             .WithName("UsersUploadPhoto")
             .WithSummary("Загрузка фотографии профиля (multipart, ≤5 МБ)");
 

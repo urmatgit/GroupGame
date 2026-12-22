@@ -15,9 +15,13 @@ public sealed class SystemEndpoints : IEndpointGroup
     {
         var group = app.MapApiGroup("system", "Система");
 
-        group.MapGet("/info", (IHostEnvironment environment, HttpContext httpContext) =>
+        group.MapGet("/info", (IHostEnvironment environment, IConfiguration configuration,
+                HttpContext httpContext) =>
             {
-                var demoAccessEnabled = !environment.IsProduction();
+                // Demo passwords are only ever exposed by an explicit local-development opt-in.
+                // Test and Production never return credentials through this anonymous endpoint.
+                var demoAccessEnabled = environment.IsDevelopment()
+                    && configuration.GetValue("Demo:ExposeCredentials", false);
                 var demoAccounts = demoAccessEnabled
                     ? new DemoAccountDto[]
                     {
