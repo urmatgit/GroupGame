@@ -123,6 +123,17 @@ if (-not $releaseId) { throw 'Не удалось получить id Release' }
 
 function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
     Write-Host "    upload $Name" -ForegroundColor DarkGray
+    # GitHub assets must be LF even if a Windows checkout produced CRLF; otherwise
+    # bash on the VPS fails with "#!/usr/bin/env: No such file or directory".
+    $uploadPath = $Path
+    $temporaryPath = $null
+    if ($Name.EndsWith('.sh', [System.StringComparison]::OrdinalIgnoreCase)) {
+        $normalizedText = [System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)
+        $normalizedText = $normalizedText.Replace("`r`n", "`n").Replace("`r", "`n")
+        $temporaryPath = [System.IO.Path]::GetTempFileName()
+        [System.IO.File]::WriteAllText($temporaryPath, $normalizedText, (New-Object System.Text.UTF8Encoding($false)))
+        $uploadPath = $temporaryPath
+    }
     $existing = @($release.assets) | Where-Object { $_.name -eq $Name } | Select-Object -First 1
     if ($existing) {
         $deleteCode = & curl.exe -sS -X DELETE -o NUL -w '%{http_code}' --max-time 60 `
@@ -135,8 +146,10 @@ function Send-Asset([string]$Path, [string]$Name, [string]$ContentType) {
     $uri = "https://uploads.github.com/repos/$Repo/releases/$releaseId/assets?name=$([Uri]::EscapeDataString($Name))"
     $uploadCode = & curl.exe -sS -X POST --max-time 300 -o NUL -w '%{http_code}' `
         -H "Authorization: Bearer $Token" `
-        -H "Content-Type: $ContentType" --data-binary "@$Path" $uri
-    if ($LASTEXITCODE -ne 0 -or $uploadCode -notin @('201', '200')) {
+        -H "Content-Type: $ContentType" --data-binary "@$uploadPath" $uri
+    $uploadExit = $LASTEXITCODE
+    if ($temporaryPath) { Remove-Item $temporaryPath -Force -ErrorAction SilentlyContinue }
+    if ($uploadExit -ne 0 -or $uploadCode -notin @('201', '200')) {
         throw "Не удалось загрузить $Name`: HTTP $uploadCode"
     }
 }
