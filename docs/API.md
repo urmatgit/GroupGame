@@ -316,7 +316,7 @@ ParticipantJoined|ParticipantLeft`.
 * Модератор: `moderator@groupgame.local` / `Moderator123!`.
 * Игроки: `player1@groupgame.local` … `player6@groupgame.local` / `Player123!` (Premium у `player1`).
 * В Test демо-каталог создаётся, но перечисленные выше известные пароли ротируются при старте:
-  администратор получает `Seed__AdminPassword`, остальные демо-учётки — случайные пароли.
+  администратор получает `Seed__AdminPassword` (и синхронизируется с ним при каждом старте), остальные демо-учётки — случайные пароли.
   В Production демо-данные не создаются.
 * Справочники: Волейбол / Футбол / Баскетбол, уровни Beginner..Advanced, города Москва и
   Санкт-Петербург, по 2 площадки в каждом, тарифы Free/Premium с правами.

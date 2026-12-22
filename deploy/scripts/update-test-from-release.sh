@@ -71,6 +71,8 @@ sed -i 's/\r$//' "$WORK/$SHA_NAME"
 
 log "Проверяю secret/env Test"
 [ -s "$ENV_FILE" ] || die "нет $ENV_FILE"
+# A CRLF updater could leave trailing \r in values; clean lines before reading secrets.
+sed -i 's/\r$//' "$ENV_FILE"
 ensure_env_key() {
   local key="$1" value="$2"
   if ! grep -q "^${key}=" "$ENV_FILE"; then
@@ -86,7 +88,11 @@ fi
 if ! grep -q '^Seed__AdminPassword=' "$ENV_FILE"; then
   TEST_ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n/+= ')"
   ensure_env_key "Seed__AdminPassword" "$TEST_ADMIN_PASSWORD"
-  TEST_ADMIN_EMAIL="$(grep '^Seed__AdminEmail=' "$ENV_FILE" | head -n1 | cut -d= -f2-)"
+fi
+# Always keep the server-side credentials file in sync with the env values actually used by the API.
+TEST_ADMIN_EMAIL="$(grep '^Seed__AdminEmail=' "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '\r')"
+TEST_ADMIN_PASSWORD="$(grep '^Seed__AdminPassword=' "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '\r')"
+if [ -n "$TEST_ADMIN_EMAIL" ] && [ -n "$TEST_ADMIN_PASSWORD" ]; then
   printf 'TEST_ADMIN_EMAIL=%s\nTEST_ADMIN_PASSWORD=%s\n' \
     "$TEST_ADMIN_EMAIL" "$TEST_ADMIN_PASSWORD" > /root/groupgame-test-credentials.txt
   chmod 600 /root/groupgame-test-credentials.txt

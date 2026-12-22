@@ -384,7 +384,7 @@ public static class DatabaseInitializer
         };
 
         var configuredAdminEmail = configuration["Seed:AdminEmail"]?.Trim();
-        var configuredAdminPassword = configuration["Seed:AdminPassword"];
+        var configuredAdminPassword = configuration["Seed:AdminPassword"]?.TrimEnd('\r', '\n');
         var now = DateTimeOffset.UtcNow;
         var rotated = 0;
 
@@ -426,6 +426,75 @@ public static class DatabaseInitializer
             await db.SaveChangesAsync();
             logger.LogWarning("Test: ротировано демо-учётных записей: {Count}", rotated);
         }
+
+        // Test-only recovery guarantee: the administrator identified by Seed__AdminEmail is
+        // always in sync with Seed__AdminPassword (and active). This makes the credentials file
+        // written by update-test-from-release.sh authoritative even if an earlier CRLF updater
+        // stored a value with a trailing carriage return or the admin password was rotated before.
+        await EnsureConfiguredTestAdminAsync(db, hasher, configuredAdminEmail, configuredAdminPassword,
+            now, logger);
+    }
+
+    private static async Task EnsureConfiguredTestAdminAsync(GroupGameDbContext db,
+        IPasswordHasherService hasher, string? configuredEmail, string? configuredPassword,
+        DateTimeOffset now, ILogger logger)
+    {
+        if (string.IsNullOrWhiteSpace(configuredEmail) || string.IsNullOrWhiteSpace(configuredPassword))
+            return;
+
+        var normalizedEmail = configuredEmail.Trim().ToLowerInvariant();
+        var normalizedUpper = normalizedEmail.ToUpperInvariant();
+        var admin = await db.Users.FirstOrDefaultAsync(user => user.NormalizedEmail == normalizedUpper);
+        var changed = false;
+
+        if (admin is null)
+        {
+            var adminRole = await db.Roles.FirstOrDefaultAsync(role => role.Name == SystemRoles.Administrator);
+            if (adminRole is null)
+            {
+                logger.LogWarning("Test: не найдена роль Administrator — Seed-администратор не создан");
+                return;
+            }
+
+            var userRole = await db.Roles.FirstOrDefaultAsync(role => role.Name == SystemRoles.User);
+            admin = CreateUser(normalizedEmail, "Администратор", "Платформы", configuredPassword,
+                hasher, SystemRoles.Administrator, null);
+            db.Users.Add(admin);
+            db.UserRoles.Add(new UserRole { UserId = admin.Id, RoleId = adminRole.Id });
+            if (userRole is not null)
+                db.UserRoles.Add(new UserRole { UserId = admin.Id, RoleId = userRole.Id });
+            changed = true;
+        }
+        else
+        {
+            if (!hasher.Verify(admin.PasswordHash, configuredPassword))
+            {
+                admin.PasswordHash = hasher.Hash(configuredPassword);
+                admin.UpdatedAt = now;
+                changed = true;
+            }
+
+            if (admin.Status != AccountStatus.Active)
+            {
+                admin.Status = AccountStatus.Active;
+                admin.UpdatedAt = now;
+                changed = true;
+            }
+        }
+
+        if (!changed) return;
+
+        var sessions = await db.UserSessions
+            .Where(session => session.UserId == admin.Id && session.RevokedAt == null)
+            .ToListAsync();
+        foreach (var session in sessions)
+        {
+            session.RevokedAt = now;
+            session.RevocationReason = "test_admin_password_synced";
+        }
+
+        await db.SaveChangesAsync();
+        logger.LogWarning("Test: администратор {Email} синхронизирован с Seed:AdminPassword", admin.Email);
     }
 
     /// <summary>
