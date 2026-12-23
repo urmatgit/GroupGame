@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { notificationsApi } from '@/api/endpoints';
-import { usePageTitle } from '@/hooks/useUi';
+import { usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { ru } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -23,8 +23,8 @@ export function PlayerNotificationsPage() {
   usePageTitle(ru.nav.notifications);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const [unreadOnly, setUnreadOnly] = usePersistentState('player.notifications.unreadOnly', false);
+  const [page, setPage] = usePersistentState('player.notifications.page', 1);
 
   const query = useQuery({
     queryKey: ['player', 'notifications', unreadOnly, page],

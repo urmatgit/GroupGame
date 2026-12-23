@@ -12,7 +12,7 @@ import { PageSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { ru } from '@/i18n';
-import { usePageTitle } from '@/hooks/useUi';
+import { usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDate, formatMoney } from '@/lib/format';
 
 function isoDate(date: Date): string {
@@ -129,8 +129,9 @@ function PlayersChart({ points }: { points: ChartPoint[] }) {
 export function OrganizerAnalyticsPage({ adminMode = false }: { adminMode?: boolean }) {
   usePageTitle(ru.player.analytics.title);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [from, setFrom] = useState(daysAgo(29));
-  const [to, setTo] = useState(isoDate(new Date()));
+  const analyticsKey = adminMode ? 'admin.analytics' : 'player.analytics';
+  const [from, setFrom] = usePersistentState(`${analyticsKey}.from`, daysAgo(29));
+  const [to, setTo] = usePersistentState(`${analyticsKey}.to`, isoDate(new Date()));
   const [selectedUserId, setSelectedUserId] = useState(adminMode ? searchParams.get('userId') ?? '' : '');
   const [userSearch, setUserSearch] = useState('');
 

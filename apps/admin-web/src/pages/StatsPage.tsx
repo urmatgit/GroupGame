@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart3, Flag, Gamepad2, RefreshCw, TrendingUp, Users, Wallet } from 'lucide-react';
 import {
@@ -21,7 +20,7 @@ import { PageSkeleton } from '@/components/ui/Skeleton';
 import { StatCard } from '@/components/ui/StatCard';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ru } from '@/i18n';
-import { usePageTitle } from '@/hooks/useUi';
+import { usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDateShort, formatDayLabel, formatMoney, formatNumber, isoDateOffset, toDateInputValue } from '@/lib/format';
 
 const TOOLTIP_STYLE = {
@@ -35,9 +34,9 @@ const TOOLTIP_STYLE = {
 export function StatsPage() {
   usePageTitle(ru.pages.stats.title);
 
-  const [from, setFrom] = useState(isoDateOffset(-29));
-  const [to, setTo] = useState(isoDateOffset(0));
-  const [groupBy, setGroupBy] = useState<'day' | 'week'>('day');
+  const [from, setFrom] = usePersistentState('admin.stats.from', isoDateOffset(-29));
+  const [to, setTo] = usePersistentState('admin.stats.to', isoDateOffset(0));
+  const [groupBy, setGroupBy] = usePersistentState<'day' | 'week'>('admin.stats.groupBy', 'day');
 
   const query = useQuery({
     queryKey: ['admin', 'stats', { from, to, groupBy }],

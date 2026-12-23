@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search, Users } from 'lucide-react';
@@ -16,7 +16,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDate, formatPercent } from '@/lib/format';
 import { roleTone, accountStatusTone } from '@/lib/status';
 import type { SortState } from '@/lib/table';
@@ -36,13 +36,19 @@ const STATUS_OPTIONS = [
 export function UsersPage() {
   usePageTitle(ru.pages.users.title);
   const [searchParams] = useSearchParams();
-  const [searchInput, setSearchInput] = useState(searchParams.get('search') ?? '');
+  const initialSearch = searchParams.get('search') ?? '';
+  const [searchInput, setSearchInput] = usePersistentState('admin.users.search', initialSearch, {
+    preferInitial: Boolean(initialSearch),
+  });
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [role, setRole] = useState<Role | ''>('');
-  const [status, setStatus] = useState<AccountStatus | ''>('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [sort, setSort] = useState<SortState | null>({ key: 'createdAt', direction: 'desc' });
+  const [role, setRole] = usePersistentState<Role | ''>('admin.users.role', '');
+  const [status, setStatus] = usePersistentState<AccountStatus | ''>('admin.users.status', '');
+  const [page, setPage] = usePersistentState('admin.users.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.users.pageSize', 20);
+  const [sort, setSort] = usePersistentState<SortState | null>('admin.users.sort', {
+    key: 'createdAt',
+    direction: 'desc',
+  });
 
   // Поиск из topbar приходит как ?search=… — синхронизируем поле, если параметр изменился.
   const searchParam = searchParams.get('search') ?? '';

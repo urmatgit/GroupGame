@@ -15,6 +15,10 @@ public sealed record AdminUserListItemDto(
     bool PhoneConfirmed,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastLoginAt,
+    string? CityName,
+    int GamesPlayed,
+    double AttendanceRate,
+    int NoShowCount,
     string? PlanCode,
     AdminSubscriptionInfoDto? Subscription);
 

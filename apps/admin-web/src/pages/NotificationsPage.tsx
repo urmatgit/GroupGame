@@ -18,7 +18,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Tabs } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDateTime } from '@/lib/format';
 
 type TabId = 'journal' | 'broadcast';
@@ -52,11 +52,11 @@ export function NotificationsPage() {
   const initialTab: TabId = searchParams.get('tab') === 'broadcast' ? 'broadcast' : 'journal';
   const [tab, setTab] = useState<TabId>(initialTab);
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.notifications.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [typeFilter, setTypeFilter] = useState<NotificationType | ''>('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [typeFilter, setTypeFilter] = usePersistentState<NotificationType | ''>('admin.notifications.type', '');
+  const [page, setPage] = usePersistentState('admin.notifications.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.notifications.pageSize', 20);
 
   const [audience, setAudience] = useState<'all' | 'role'>('all');
   const [audienceRole, setAudienceRole] = useState<Role>('User');

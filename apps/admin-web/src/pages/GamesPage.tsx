@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Gamepad2, RefreshCw, Search } from 'lucide-react';
@@ -14,7 +13,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDateTime, formatDuration, formatMoney, formatNumber } from '@/lib/format';
 import { gameStatusTone } from '@/lib/status';
 import type { SortState } from '@/lib/table';
@@ -24,14 +23,17 @@ const GAME_STATUSES: GameStatus[] = ['Draft', 'Open', 'Full', 'InProgress', 'Com
 export function GamesPage() {
   usePageTitle(ru.pages.games.title);
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.games.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [status, setStatus] = useState<GameStatus | ''>('');
-  const [sportId, setSportId] = useState('');
-  const [cityId, setCityId] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [sort, setSort] = useState<SortState | null>({ key: 'dateTime', direction: 'desc' });
+  const [status, setStatus] = usePersistentState<GameStatus | ''>('admin.games.status', '');
+  const [sportId, setSportId] = usePersistentState('admin.games.sportId', '');
+  const [cityId, setCityId] = usePersistentState('admin.games.cityId', '');
+  const [page, setPage] = usePersistentState('admin.games.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.games.pageSize', 20);
+  const [sort, setSort] = usePersistentState<SortState | null>('admin.games.sort', {
+    key: 'dateTime',
+    direction: 'desc',
+  });
 
   const sportsQuery = useQuery({ queryKey: ['reference', 'sports'], queryFn: referenceApi.sports });
   const citiesQuery = useQuery({ queryKey: ['reference', 'cities'], queryFn: referenceApi.cities });

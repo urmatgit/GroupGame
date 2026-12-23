@@ -18,7 +18,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { complaintStatusTone } from '@/lib/status';
 
@@ -46,12 +46,12 @@ export function ComplaintsPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.complaints.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [status, setStatus] = useState<ComplaintStatus | ''>('New');
-  const [category, setCategory] = useState<ComplaintCategory | ''>('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [status, setStatus] = usePersistentState<ComplaintStatus | ''>('admin.complaints.status', 'New');
+  const [category, setCategory] = usePersistentState<ComplaintCategory | ''>('admin.complaints.category', '');
+  const [page, setPage] = usePersistentState('admin.complaints.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.complaints.pageSize', 20);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [decisionStatus, setDecisionStatus] = useState<Exclude<ComplaintStatus, 'New'>>('Resolved');

@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { CalendarDays, MapPin, Users } from 'lucide-react';
 import { playerApi } from '@/api/endpoints';
 import type { MyGameDto } from '@/api/types';
-import { usePageTitle } from '@/hooks/useUi';
+import { usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { ru } from '@/i18n';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
@@ -21,9 +20,9 @@ const PAGE_SIZE = 10;
 
 export function MyGamesPage() {
   usePageTitle(ru.player.myGames.title);
-  const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
-  const [role, setRole] = useState<'' | 'organizer' | 'player'>('');
-  const [page, setPage] = useState(1);
+  const [scope, setScope] = usePersistentState<'upcoming' | 'past'>('player.myGames.scope', 'upcoming');
+  const [role, setRole] = usePersistentState<'' | 'organizer' | 'player'>('player.myGames.role', '');
+  const [page, setPage] = usePersistentState('player.myGames.page', 1);
 
   const query = useQuery({
     queryKey: ['player', 'my-games', scope, role, page],

@@ -16,7 +16,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDateTime } from '@/lib/format';
 import { templateStatusTone } from '@/lib/status';
 import type { SortState } from '@/lib/table';
@@ -39,13 +39,16 @@ export function TemplatesPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.templates.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [status, setStatus] = useState<TemplateStatus | ''>('');
-  const [sportId, setSportId] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [sort, setSort] = useState<SortState | null>({ key: 'next', direction: 'asc' });
+  const [status, setStatus] = usePersistentState<TemplateStatus | ''>('admin.templates.status', '');
+  const [sportId, setSportId] = usePersistentState('admin.templates.sportId', '');
+  const [page, setPage] = usePersistentState('admin.templates.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.templates.pageSize', 20);
+  const [sort, setSort] = usePersistentState<SortState | null>('admin.templates.sort', {
+    key: 'next',
+    direction: 'asc',
+  });
 
   const [pauseTarget, setPauseTarget] = useState<GameTemplateDto | null>(null);
   const [removeTarget, setRemoveTarget] = useState<GameTemplateDto | null>(null);

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, ScrollText, Search } from 'lucide-react';
 import { adminApi } from '@/api/endpoints';
@@ -13,7 +12,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDateTime } from '@/lib/format';
 
 const ACTIONS = [
@@ -78,12 +77,12 @@ const ENTITY_LABELS: Record<string, string> = {
 export function AuditPage() {
   usePageTitle(ru.pages.audit.title);
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.audit.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [action, setAction] = useState('');
-  const [entityType, setEntityType] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [action, setAction] = usePersistentState('admin.audit.action', '');
+  const [entityType, setEntityType] = usePersistentState('admin.audit.entityType', '');
+  const [page, setPage] = usePersistentState('admin.audit.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.audit.pageSize', 20);
 
   const query = useQuery({
     queryKey: ['admin', 'audit', { search: debouncedSearch, action, entityType, page, pageSize }],

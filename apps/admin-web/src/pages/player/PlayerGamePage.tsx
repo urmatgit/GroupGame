@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CalendarClock, MapPin, PencilLine, Share2, Star, Users } from 'lucide-react';
 import type { ApiError } from '@/api/errors';
@@ -46,6 +46,7 @@ const FORMAT_LABEL: Record<string, string> = {
 
 export function PlayerGamePage() {
   const { id = '' } = useParams<{ id: string }>();
+  const location = useLocation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
@@ -295,7 +296,7 @@ export function PlayerGamePage() {
 
   return (
     <>
-      <BackLink to={guest ? '/' : '/play'}>{ru.player.game.back}</BackLink>
+      <BackLink to={`${guest ? '/' : '/play'}${location.search}`}>{ru.player.game.back}</BackLink>
       <PageHeader
         title={game.name}
         eyebrow={

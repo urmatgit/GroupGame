@@ -29,7 +29,7 @@ import { useToast } from '@/components/ui/Toast';
 import { AdminSubscriptionActions } from '@/components/subscriptions/AdminSubscriptionActions';
 import { ActivateSubscriptionModal } from '@/components/subscriptions/ActivateSubscriptionModal';
 import { ru } from '@/i18n';
-import { usePageTitle } from '@/hooks/useUi';
+import { usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDate, formatMoney } from '@/lib/format';
 import { subscriptionStatusTone } from '@/lib/status';
 
@@ -75,10 +75,10 @@ export function SubscriptionsPage() {
   const initialTab: TabId = searchParams.get('tab') === 'subscriptions' ? 'subscriptions' : 'plans';
   const [tab, setTab] = useState<TabId>(initialTab);
 
-  const [status, setStatus] = useState<SubscriptionStatus | ''>('');
-  const [planId, setPlanId] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [status, setStatus] = usePersistentState<SubscriptionStatus | ''>('admin.subscriptions.status', '');
+  const [planId, setPlanId] = usePersistentState('admin.subscriptions.planId', '');
+  const [page, setPage] = usePersistentState('admin.subscriptions.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.subscriptions.pageSize', 20);
   const [activateOpen, setActivateOpen] = useState(false);
 
   const [planModalOpen, setPlanModalOpen] = useState(false);

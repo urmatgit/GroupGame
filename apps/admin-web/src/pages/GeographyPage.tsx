@@ -25,7 +25,7 @@ import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Tabs } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 
 type TabId = 'cities' | 'venues';
 
@@ -70,10 +70,10 @@ export function GeographyPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<TabId>('cities');
-  const [searchInput, setSearchInput] = useState('');
+  const [tab, setTab] = usePersistentState<TabId>('admin.geography.tab', 'cities');
+  const [searchInput, setSearchInput] = usePersistentState('admin.geography.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [cityFilter, setCityFilter] = useState('');
+  const [cityFilter, setCityFilter] = usePersistentState('admin.geography.cityId', '');
 
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const [cityForm, setCityForm] = useState<CityFormState>(EMPTY_CITY);

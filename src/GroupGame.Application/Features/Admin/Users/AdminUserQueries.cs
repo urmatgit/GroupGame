@@ -75,7 +75,8 @@ public sealed class GetAdminUsersQueryHandler :
                 user.EmailConfirmedAt,
                 user.PhoneConfirmedAt,
                 user.CreatedAt,
-                user.LastLoginAt
+                user.LastLoginAt,
+                CityName = user.City != null ? user.City.Name : null
             })
             .ToListAsync(cancellationToken);
 
@@ -84,6 +85,18 @@ public sealed class GetAdminUsersQueryHandler :
             .Where(link => ids.Contains(link.UserId))
             .Select(link => new { link.UserId, Name = link.Role.Name })
             .ToListAsync(cancellationToken);
+
+        // Same attendance KPIs as the user detail card: gamesPlayed = attended/no-show/excused marks,
+        // attendanceRate = attended / played. Batch by all listed users to avoid N+1.
+        var attendanceRows = await _db.GameAttendances.AsNoTracking()
+            .Where(mark => ids.Contains(mark.UserId))
+            .GroupBy(mark => new { mark.UserId, mark.Status })
+            .Select(group => new { group.Key.UserId, group.Key.Status, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        var attendanceByUser = attendanceRows
+            .GroupBy(row => row.UserId)
+            .ToDictionary(group => group.Key,
+                group => group.ToDictionary(row => row.Status, row => row.Count));
 
         // Тариф и срок подписки для колонок «Подписка» / «Действует до».
         var subscriptionRows = await _db.Subscriptions.AsNoTracking()
@@ -118,6 +131,16 @@ public sealed class GetAdminUsersQueryHandler :
                         selected.Status, selected.CurrentPeriodStart, selected.CurrentPeriodEnd,
                         selected.AutoRenew, selected.Provider);
 
+                var byStatus = attendanceByUser.GetValueOrDefault(row.Id)
+                               ?? new Dictionary<AttendanceStatus, int>();
+                var attended = byStatus.GetValueOrDefault(AttendanceStatus.Attended);
+                var noShow = byStatus.GetValueOrDefault(AttendanceStatus.NoShow);
+                var excused = byStatus.GetValueOrDefault(AttendanceStatus.Excused);
+                var gamesPlayed = attended + noShow + excused;
+                var attendanceRate = gamesPlayed == 0
+                    ? 1.0
+                    : Math.Round(attended / (double)gamesPlayed, 3);
+
                 return new AdminUserListItemDto(
                     row.Id,
                     row.Email,
@@ -131,6 +154,10 @@ public sealed class GetAdminUsersQueryHandler :
                     row.PhoneConfirmedAt is not null,
                     row.CreatedAt,
                     row.LastLoginAt,
+                    row.CityName,
+                    gamesPlayed,
+                    attendanceRate,
+                    noShow,
                     subscription?.PlanCode,
                     subscription);
             })

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { CalendarDays, MapPin, Users } from 'lucide-react';
 import type { GameDto } from '@/api/types';
 import { ru } from '@/i18n';
@@ -24,12 +24,13 @@ interface GameTileProps {
 
 /** Карточка игры в каталоге игрока. */
 export function GameTile({ game, currentUserId, className }: GameTileProps) {
+  const location = useLocation();
   const joined = game.myParticipation?.status;
   const organizer = isOrganizerOf(game, currentUserId);
   const fillPercent = game.maxPlayers > 0 ? Math.min(100, Math.round((game.occupiedPlaces / game.maxPlayers) * 100)) : 0;
 
   return (
-    <Link to={`/play/games/${game.id}`} className={cx('game-tile', className)}>
+    <Link to={`/play/games/${game.id}${location.search}`} className={cx('game-tile', className)}>
       {game.coverImageUrl ? (
         <img className="game-tile__cover" src={resolveMediaUrl(game.coverImageUrl) ?? undefined} alt={game.venueName ?? game.name} loading="lazy" />
       ) : null}

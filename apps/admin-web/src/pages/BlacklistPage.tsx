@@ -17,7 +17,7 @@ import { TableSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useToast } from '@/components/ui/Toast';
 import { ru } from '@/i18n';
-import { useDebouncedValue, usePageTitle } from '@/hooks/useUi';
+import { useDebouncedValue, usePageTitle, usePersistentState } from '@/hooks/useUi';
 import { formatDate } from '@/lib/format';
 
 type StateFilter = '' | 'active' | 'expired';
@@ -27,11 +27,11 @@ export function BlacklistPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = usePersistentState('admin.blacklist.search', '');
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [stateFilter, setStateFilter] = useState<StateFilter>('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [stateFilter, setStateFilter] = usePersistentState<StateFilter>('admin.blacklist.state', '');
+  const [page, setPage] = usePersistentState('admin.blacklist.page', 1);
+  const [pageSize, setPageSize] = usePersistentState('admin.blacklist.pageSize', 20);
   const [removeTarget, setRemoveTarget] = useState<BlacklistEntryDto | null>(null);
 
   const query = useQuery({

@@ -40,6 +40,23 @@ public sealed class AdminUsersTests : ApiTestBase
     }
 
     [Fact]
+    public async Task List_IncludesCityGamesAndAttendanceFromUserCard()
+    {
+        var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
+        using var client = CreateApiClient(moderator.AccessToken);
+
+        using var response = await client.GetAsync("/api/admin/users?search=player2&page=1&pageSize=20");
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var page = await TestJson.ReadRootAsync(response);
+        var player = page.Element("items").EnumerateArray()
+            .Single(item => item.Text("email") == TestDataSeeder.Player2Email);
+        Assert.Equal(TestDataSeeder.MoscowCityName, player.Text("cityName"));
+        Assert.Equal(1, player.IntOr("gamesPlayed", 0));
+        Assert.Equal(1.0, player.GetProperty("attendanceRate").GetDouble());
+        Assert.Equal(0, player.IntOr("noShowCount", -1));
+    }
+
+    [Fact]
     public async Task List_IncludesActiveSubscriptionPlanAndTerm()
     {
         var moderator = await IssueSessionAsync(TestDataSeeder.ModeratorEmail);
