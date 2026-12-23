@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarRange, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react';
-import { playerApi } from '@/api/endpoints';
+import { adminApi, playerApi } from '@/api/endpoints';
 import type { OrganizerAnalyticsPointDto } from '@/api/types';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -10,7 +10,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/Field';
+import { SelectField, TextField } from '@/components/ui/Field';
 import { ru } from '@/i18n';
 import { usePageTitle } from '@/hooks/useUi';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -126,22 +126,54 @@ function PlayersChart({ points }: { points: ChartPoint[] }) {
 }
 
 /** Аналитика заработка организатора: доход, аренда, чистая прибыль и игроки за период. */
-export function OrganizerAnalyticsPage() {
+export function OrganizerAnalyticsPage({ adminMode = false }: { adminMode?: boolean }) {
   usePageTitle(ru.player.analytics.title);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(isoDate(new Date()));
+  const [selectedUserId, setSelectedUserId] = useState(adminMode ? searchParams.get('userId') ?? '' : '');
+  const [userSearch, setUserSearch] = useState('');
+
+  useEffect(() => {
+    if (!adminMode) return;
+    const fromUrl = searchParams.get('userId') ?? '';
+    if (fromUrl !== selectedUserId) setSelectedUserId(fromUrl);
+  }, [adminMode, searchParams, selectedUserId]);
 
   const subscriptionQuery = useQuery({
     queryKey: ['player', 'subscription'],
     queryFn: playerApi.subscriptions.me,
+    enabled: !adminMode,
     staleTime: 60_000,
   });
   const hasPremium = (subscriptionQuery.data?.entitlements ?? []).some((item) => item.code === 'CREATE_GAME');
 
+  const usersQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'users', userSearch],
+    queryFn: () => adminApi.users.list({
+      search: userSearch.trim() || undefined,
+      page: 1,
+      pageSize: 20,
+    }),
+    enabled: adminMode,
+    staleTime: 30_000,
+  });
+  const selectedUserQuery = useQuery({
+    queryKey: ['admin', 'analytics', 'selected-user', selectedUserId],
+    queryFn: () => adminApi.users.get(selectedUserId),
+    enabled: adminMode && Boolean(selectedUserId),
+    staleTime: 60_000,
+  });
+  const selectedUser = selectedUserQuery.data?.user;
+
   const query = useQuery({
-    queryKey: ['player', 'analytics', from, to],
-    queryFn: () => playerApi.organizerAnalytics(from, to),
-    enabled: hasPremium,
+    queryKey: adminMode
+      ? ['admin', 'analytics', selectedUserId, from, to]
+      : ['player', 'analytics', from, to],
+    queryFn: () => adminMode
+      ? adminApi.analytics.forUser(selectedUserId, from, to)
+      : playerApi.organizerAnalytics(from, to),
+    enabled: adminMode ? Boolean(selectedUserId) : hasPremium,
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -162,49 +194,130 @@ export function OrganizerAnalyticsPage() {
     setTo(isoDate(new Date()));
   };
 
-  if (subscriptionQuery.isLoading) return <PageSkeleton />;
-  if (!hasPremium) {
+  const chooseUser = (userId: string) => {
+    setSelectedUserId(userId);
+    const next = new URLSearchParams(searchParams);
+    if (userId) next.set('userId', userId);
+    else next.delete('userId');
+    setSearchParams(next, { replace: true });
+  };
+
+  const adminUserOptions = useMemo(() => {
+    const items = usersQuery.data?.items ?? [];
+    const options = items.map((item) => ({
+      value: item.id,
+      label: `${item.firstName} ${item.lastName}`.trim() || item.email,
+    }));
+    if (selectedUser && !options.some((option) => option.value === selectedUser.id)) {
+      options.unshift({
+        value: selectedUser.id,
+        label: `${selectedUser.firstName} ${selectedUser.lastName}`.trim() || selectedUser.email,
+      });
+    }
+    return [{ value: '', label: ru.player.analytics.adminUserLabel }, ...options];
+  }, [selectedUser, usersQuery.data]);
+
+  const adminUserPicker = adminMode ? (
+    <Card>
+      <CardBody>
+        <div className="analytics-filters">
+          <TextField
+            label={ru.player.analytics.adminUserSearch}
+            value={userSearch}
+            onChange={(e) => setUserSearch(e.target.value)}
+          />
+          <SelectField
+            label={ru.player.analytics.adminUserLabel}
+            value={selectedUserId}
+            options={adminUserOptions}
+            onChange={(e) => chooseUser(e.target.value)}
+          />
+        </div>
+        {selectedUser ? (
+          <div className="text-sm muted" style={{ marginTop: 8 }}>
+            {selectedUser.email}
+          </div>
+        ) : null}
+      </CardBody>
+    </Card>
+  ) : null;
+
+  const header = (
+    <PageHeader
+      title={ru.player.analytics.title}
+      subtitle={ru.player.analytics.subtitle}
+      actions={
+        <div className="row-gap">
+          {presets.map((preset) => (
+            <Button key={preset.days} variant="ghost" size="sm" onClick={() => applyPreset(preset.days)}>
+              {preset.label}
+            </Button>
+          ))}
+        </div>
+      }
+    />
+  );
+
+  if (adminMode) {
+    if (!selectedUserId) {
+      return (
+        <>
+          {header}
+          {adminUserPicker}
+          <Card>
+            <CardBody>
+              <EmptyState
+                icon={<BarChart3 size={24} />}
+                title={ru.player.analytics.adminSelectTitle}
+                text={ru.player.analytics.adminSelectText}
+              />
+            </CardBody>
+          </Card>
+        </>
+      );
+    }
+  } else {
+    if (subscriptionQuery.isLoading) return <PageSkeleton />;
+    if (!hasPremium) {
+      return (
+        <>
+          <PageHeader title={ru.player.analytics.title} subtitle={ru.player.analytics.subtitle} />
+          <Card>
+            <CardBody>
+              <EmptyState
+                icon={<BarChart3 size={24} />}
+                title={ru.player.analytics.premiumTitle}
+                text={ru.player.analytics.premiumText}
+                action={
+                  <Link to="/play/subscription" className={buttonClassName({ variant: 'primary' })}>
+                    {ru.player.analytics.premiumCta}
+                  </Link>
+                }
+              />
+            </CardBody>
+          </Card>
+        </>
+      );
+    }
+  }
+  if (query.isLoading) return <PageSkeleton />;
+  if (query.isError) {
     return (
       <>
-        <PageHeader title={ru.player.analytics.title} subtitle={ru.player.analytics.subtitle} />
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<BarChart3 size={24} />}
-              title={ru.player.analytics.premiumTitle}
-              text={ru.player.analytics.premiumText}
-              action={
-                <Link to="/play/subscription" className={buttonClassName({ variant: 'primary' })}>
-                  {ru.player.analytics.premiumCta}
-                </Link>
-              }
-            />
-          </CardBody>
-        </Card>
+        {header}
+        {adminUserPicker}
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       </>
     );
   }
-  if (query.isLoading) return <PageSkeleton />;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!data) return null;
   const { totals } = data;
   const currency = data.currency || 'RUB';
 
   return (
     <>
-      <PageHeader
-        title={ru.player.analytics.title}
-        subtitle={ru.player.analytics.subtitle}
-        actions={
-          <div className="row-gap">
-            {presets.map((preset) => (
-              <Button key={preset.days} variant="ghost" size="sm" onClick={() => applyPreset(preset.days)}>
-                {preset.label}
-              </Button>
-            ))}
-          </div>
-        }
-      />
+      {header}
+      {adminUserPicker}
 
       <Card>
         <CardBody>

@@ -754,6 +754,11 @@ export const adminApi = {
   stats: async (query: StatsQuery): Promise<StatsDto> =>
     normalizeStats(await request<unknown>('/admin/stats', { query })),
 
+  analytics: {
+    forUser: (userId: string, from: string, to: string): Promise<OrganizerAnalyticsDto> =>
+      request<OrganizerAnalyticsDto>('/organizer/analytics', { query: { userId, from, to } }),
+  },
+
   users: {
     list: async (query: AdminUsersQuery): Promise<PagedResult<UserDto>> =>
       normalizeUsersPage(await request<unknown>('/admin/users', { query })),

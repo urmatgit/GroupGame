@@ -1019,7 +1019,7 @@
                                                                "tags":  [
                                                                             "Организатор: аналитика"
                                                                         ],
-                                                               "summary":  "Аналитика заработка организатора за период (?from=YYYY-MM-DD\u0026to=YYYY-MM-DD)",
+                                                               "summary":  "Аналитика заработка за период (?from=YYYY-MM-DD\u0026to=YYYY-MM-DD\u0026userId=...); userId доступен администратору",
                                                                "operationId":  "GetOrganizerAnalytics",
                                                                "parameters":  [
                                                                                   {
@@ -1036,6 +1036,14 @@
                                                                                       "schema":  {
                                                                                                      "type":  "string",
                                                                                                      "format":  "date"
+                                                                                                 }
+                                                                                  },
+                                                                                  {
+                                                                                      "name":  "userId",
+                                                                                      "in":  "query",
+                                                                                      "schema":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "uuid"
                                                                                                  }
                                                                                   }
                                                                               ],

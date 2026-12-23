@@ -209,4 +209,74 @@ public sealed class OrganizerAnalyticsTests : GamesTestBase
             $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}", player2.AccessToken);
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "ENTITLEMENT_REQUIRED");
     }
+
+    [Fact]
+    public async Task Analytics_AdminCanViewAnyOrganizer()
+    {
+        var organizer = await OrganizerAsync();
+        var player2 = await PlayerAsync(2);
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+        var gameId = await CreateGameDirectAsync(status: GameStatus.Completed,
+            startUtc: DateTimeOffset.UtcNow.AddMinutes(-30), durationMinutes: 60, maxPlayers: 6, price: 700m);
+        await AddParticipantDirectAsync(gameId, player2.UserId, ParticipantStatus.Main);
+        await AddAttendanceDirectAsync(gameId, player2.UserId, organizer.UserId, AttendanceStatus.Attended, paid: true);
+
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        using var response = await GetAsync(
+            $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&userId={organizer.UserId}",
+            admin.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var body = await TestJson.ReadRootAsync(response);
+        var totals = body.Element("totals");
+        Assert.Equal(1, totals.IntOr("gamesCompleted", 0));
+        Assert.Equal(1, totals.IntOr("paidPlayers", 0));
+        Assert.Equal(700m, totals.DecimalOr("revenue", 0m));
+        Assert.Single(body.Element("games").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Analytics_NonAdminCannotViewAnotherUser()
+    {
+        var organizer = await OrganizerAsync();
+        var adminId = await GetUserIdAsync(TestDataSeeder.AdminEmail);
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+
+        using var response = await GetAsync(
+            $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&userId={adminId}",
+            organizer.AccessToken);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Fact]
+    public async Task Analytics_AdminCanViewNonPremiumOrganizer()
+    {
+        // A user may have completed games even after their Premium subscription expired;
+        // an administrator must still be able to inspect the earnings history.
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+        var freeOrganizerId = await GetUserIdAsync(TestDataSeeder.Player2Email);
+        var gameId = await CreateGameDirectAsync(status: GameStatus.Completed,
+            organizerEmail: TestDataSeeder.Player2Email,
+            startUtc: DateTimeOffset.UtcNow.AddMinutes(-30), durationMinutes: 60, maxPlayers: 6, price: 900m);
+        _ = gameId;
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+
+        using var response = await GetAsync(
+            $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&userId={freeOrganizerId}",
+            admin.AccessToken);
+        await AssertSuccessAsync(response, HttpStatusCode.OK);
+        var body = await TestJson.ReadRootAsync(response);
+        Assert.Equal(1, body.Element("totals").IntOr("gamesCompleted", 0));
+    }
+
+    [Fact]
+    public async Task Analytics_AdminUnknownUser_ReturnsNotFound()
+    {
+        var admin = await IssueSessionAsync(TestDataSeeder.AdminEmail);
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+
+        using var response = await GetAsync(
+            $"/api/organizer/analytics?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&userId={Guid.NewGuid()}",
+            admin.AccessToken);
+        await AssertProblemAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
+    }
 }

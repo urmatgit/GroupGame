@@ -104,6 +104,7 @@ const ADMIN_GROUPS: NavGroup[] = [
       { to: '/admin/users', label: ru.nav.users, icon: Users },
       { to: '/admin/games', label: ru.nav.games, icon: Gamepad2 },
       { to: '/admin/templates', label: ru.nav.templates, icon: CalendarClock },
+      { to: '/admin/analytics', label: ru.nav.analytics, icon: BarChart3, roles: ['Administrator'] },
     ],
   },
   {

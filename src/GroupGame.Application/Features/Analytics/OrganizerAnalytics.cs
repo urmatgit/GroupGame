@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GroupGame.Application.Features.Analytics;
 
-public sealed record OrganizerAnalyticsQuery(DateOnly? From, DateOnly? To) : IQuery<OrganizerAnalyticsDto>;
+public sealed record OrganizerAnalyticsQuery(DateOnly? From, DateOnly? To, Guid? UserId = null)
+    : IQuery<OrganizerAnalyticsDto>;
 
 public sealed record OrganizerAnalyticsTotalsDto(
     int GamesCompleted,
@@ -80,8 +81,29 @@ public sealed class OrganizerAnalyticsQueryHandler
     public async Task<OrganizerAnalyticsDto> HandleAsync(OrganizerAnalyticsQuery query,
         CancellationToken cancellationToken)
     {
-        var organizerId = _currentUser.RequireUserId();
-        await _entitlements.EnsureEntitlementAsync(organizerId, EntitlementCodes.CreateGame, cancellationToken);
+        var requesterId = _currentUser.RequireUserId();
+        var organizerId = query.UserId ?? requesterId;
+
+        if (organizerId != requesterId)
+        {
+            // Viewing someone else's earnings is an administrator-only support/moderator tool.
+            // The target does not have to be Premium: the administrator may inspect any user's games.
+            if (!_currentUser.IsInRole(SystemRoles.Administrator))
+                throw AppExceptions.Forbidden("Аналитика другого пользователя доступна только администратору.");
+
+            var targetExists = await _db.Users.AsNoTracking()
+                .AnyAsync(user => user.Id == organizerId && user.Status != AccountStatus.Deleted,
+                    cancellationToken);
+            if (!targetExists)
+                throw AppExceptions.NotFound("Пользователь не найден.");
+        }
+        else
+        {
+            // Own analytics still follows the Premium rule (administrators bypass plan limits).
+            await _entitlements.EnsureEntitlementAsync(requesterId, EntitlementCodes.CreateGame,
+                cancellationToken);
+        }
+
         var today = DateOnly.FromDateTime(_clock.UtcNow.UtcDateTime);
         var toDate = query.To ?? today;
         var fromDate = query.From ?? toDate.AddDays(-29);

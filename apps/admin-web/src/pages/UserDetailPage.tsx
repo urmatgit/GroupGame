@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, CreditCard, Flag, MailCheck, Plus, ShieldCheck, UserCog } from 'lucide-react';
+import { BarChart3, CalendarClock, CreditCard, Flag, MailCheck, Plus, ShieldCheck, UserCog } from 'lucide-react';
 import { getErrorMessage } from '@/api/errors';
 import { adminApi } from '@/api/endpoints';
 import type { AccountStatus, Role, UpdateUserRolesRequest, UpdateUserStatusRequest } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { CheckboxField, SelectField, TextAreaField } from '@/components/ui/Field';
@@ -228,6 +228,15 @@ export function UserDetailPage() {
         subtitle={user.email}
         actions={
           <>
+            {isAdministrator ? (
+              <Link
+                to={`/admin/analytics?userId=${id}`}
+                className={buttonClassName({ variant: 'secondary' })}
+              >
+                <BarChart3 size={16} />
+                {ru.player.analytics.title}
+              </Link>
+            ) : null}
             <Button variant="secondary" icon={<UserCog size={16} />} onClick={openStatusModal}>
               {ru.pages.users.changeStatus}
             </Button>

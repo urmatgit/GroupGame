@@ -202,6 +202,12 @@ export const ky: Record<string, string> = {
   'player.analytics.unpaidPlayers': 'Төлөгөн жок',
   'player.analytics.emptyTitle': 'Мезгилде аякталган оюндар жок',
   'player.analytics.premiumTitle': 'Аналитика Premium тарифинде жеткиликтүү',
+
+  'player.analytics.adminSelectTitle': 'Колдонуучуну тандаңыз',
+  'player.analytics.adminSelectText': 'Администратор каалаган колдонуучунун киреше аналитикасын көрө алат.',
+  'player.analytics.adminUserLabel': 'Колдонуучу',
+  'player.analytics.adminUserSearch': 'Email же аты боюнча издөө',
+  'player.analytics.adminUserNone': 'Колдонуучу табылган жок',
   'player.analytics.premiumText': 'Киреше, аренда чыгымы жана оюнчулар аналитикасын көрүү үчүн Premium жазылууну алыңыз.',
   'player.analytics.premiumCta': 'Жазылууга өтүү',
   'player.analytics.emptyText': 'Башка мезгилди тандаңыз же оюнду аяктаңыз.',

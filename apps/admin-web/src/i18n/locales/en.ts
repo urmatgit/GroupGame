@@ -202,6 +202,12 @@ export const en: Record<string, string> = {
   'player.analytics.unpaidPlayers': 'Not paid',
   'player.analytics.emptyTitle': 'No completed games in this period',
   'player.analytics.premiumTitle': 'Analytics is available on Premium',
+
+  'player.analytics.adminSelectTitle': 'Select a user',
+  'player.analytics.adminSelectText': 'Administrator can open earnings analytics for any user.',
+  'player.analytics.adminUserLabel': 'User',
+  'player.analytics.adminUserSearch': 'Search by email or name',
+  'player.analytics.adminUserNone': 'User not found',
   'player.analytics.premiumText': 'Subscribe to Premium to see revenue, rental expenses and player analytics.',
   'player.analytics.premiumCta': 'View subscription',
   'player.analytics.emptyText': 'Choose another period or complete a game to see analytics.',

@@ -124,6 +124,7 @@ export function App() {
             <Route path="admin/audit" element={<AuditPage />} />
 
             <Route element={<RequireRole roles={['Administrator']} />}>
+              <Route path="admin/analytics" element={<OrganizerAnalyticsPage adminMode />} />
               <Route path="admin/subscriptions" element={<SubscriptionsPage />} />
               <Route path="admin/sports" element={<SportsPage />} />
               <Route path="admin/geography" element={<GeographyPage />} />
