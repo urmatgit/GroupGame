@@ -2598,7 +2598,16 @@ svg {
 
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 476px;
+  padding: 28px;
+  border-radius: 16px;
+}
+
+@media (max-width: 560px) {
+  .auth-card {
+    max-width: 420px;
+    padding: 20px 16px;
+  }
 }
 
 .auth-card__title {

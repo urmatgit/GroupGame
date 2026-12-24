@@ -216,7 +216,7 @@ export function SubscriptionPage() {
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn--ghost btn--sm"
-              style={{ marginTop: 8 }}
+              style={{ marginTop: 8, alignSelf: 'flex-start' }}
             >
               {ru.player.subscription.showOrganizerAgreement}
             </Link>
