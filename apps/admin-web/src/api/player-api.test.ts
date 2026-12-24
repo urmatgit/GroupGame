@@ -214,7 +214,7 @@ describe('player API', () => {
   });
 
   it('creates a Pending subscription on checkout and passes the plan code', async () => {
-    const subscription = await playerApi.subscriptions.checkout('premium');
+    const subscription = await playerApi.subscriptions.checkout('premium', true);
 
     expect(subscription.id).toBe('sub-pending');
     expect(subscription.status).toBe('Pending');
@@ -223,7 +223,10 @@ describe('player API', () => {
     const [url, init] = fetchMock.mock.calls[0] as [RequestInfo | URL, RequestInit];
     expect(String(url)).toBe('/api/subscriptions/checkout');
     expect(init.method).toBe('POST');
-    expect(JSON.parse(String(init.body))).toEqual({ planCode: 'premium' });
+    expect(JSON.parse(String(init.body))).toEqual({
+      planCode: 'premium',
+      acceptOrganizerAgreement: true,
+    });
   });
 
   it('simulates payment and returns PendingApproval with paid state', async () => {

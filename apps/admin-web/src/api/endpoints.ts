@@ -48,6 +48,7 @@ import type {
   UpsertVenueRequest,
   UserDto,
   VenueDto,
+  LegalDocumentDto,
   OrganizerAnalyticsDto,
   GameAttendanceDto,
   AttendanceMarkPayload,
@@ -928,6 +929,10 @@ export interface SystemInfoDto {
   demoAccounts: DemoAccountDto[];
 }
 
+export const legalApi = {
+  get: (code: string) => request<LegalDocumentDto>(`/legal/documents/${encodeURIComponent(code)}`, { auth: false }),
+};
+
 export const systemApi = {
   info: () => request<SystemInfoDto>('/system/info'),
 };
@@ -1202,11 +1207,11 @@ export const playerApi = {
       asArray(await request<unknown>('/subscriptions/plans')).map(normalizePlan),
     me: async (): Promise<MySubscriptionDto> =>
       normalizeMySubscription(await request<unknown>('/subscriptions/me')),
-    checkout: async (planCode: string): Promise<PlayerSubscriptionDto> =>
+    checkout: async (planCode: string, acceptOrganizerAgreement: boolean): Promise<PlayerSubscriptionDto> =>
       normalizePlayerSubscription(
         await request<unknown>('/subscriptions/checkout', {
           method: 'POST',
-          body: { planCode },
+          body: { planCode, acceptOrganizerAgreement },
         }),
       ),
     simulatePayment: async (subscriptionId: string): Promise<PlayerSubscriptionDto> =>

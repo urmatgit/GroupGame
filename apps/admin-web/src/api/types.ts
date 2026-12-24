@@ -74,6 +74,16 @@ export interface RegisterRequest {
   lastName: string;
   cityId?: string | null;
   preferredLanguage?: string | null;
+  /** Confirmation that the user accepted the User Agreement. */
+  acceptTerms: boolean;
+}
+
+export interface LegalDocumentDto {
+  code: string;
+  title: string;
+  version: string;
+  effectiveDate: string;
+  content: string;
 }
 
 export interface UserSessionDto {

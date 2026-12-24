@@ -243,7 +243,8 @@ export function useDeleteTemplate(templateId: string | undefined) {
 export function useCheckout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (planCode: string) => subscriptionsApi.checkout(planCode),
+    mutationFn: (variables: { planCode: string; acceptOrganizerAgreement: boolean }) =>
+      subscriptionsApi.checkout(variables.planCode, variables.acceptOrganizerAgreement),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.me });
       void queryClient.invalidateQueries({ queryKey: queryKeys.subscription.plans });

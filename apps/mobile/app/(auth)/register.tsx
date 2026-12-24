@@ -58,6 +58,7 @@ export default function RegisterScreen() {
         lastName: lastName.trim(),
         cityId,
         preferredLanguage: 'ru',
+        acceptTerms,
       });
       router.replace('/(tabs)');
     } catch (error) {
@@ -172,6 +173,18 @@ export default function RegisterScreen() {
         </AppText>
       ) : null}
 
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: '/legal/[code]', params: { code: 'user-agreement' } })
+        }
+        accessibilityRole="link"
+        style={styles.showTerms}
+      >
+        <AppText variant="bodySm" color={colors.primary}>
+          {strings.auth.showTerms}
+        </AppText>
+      </Pressable>
+
       <Button
         label={submitting ? strings.auth.registering : strings.auth.register}
         onPress={() => void submit()}
@@ -249,6 +262,10 @@ const styles = StyleSheet.create({
   },
   termsText: {
     flex: 1,
+  },
+  showTerms: {
+    alignSelf: 'flex-start',
+    paddingVertical: spacing.xs,
   },
   submit: {
     marginTop: spacing.sm,

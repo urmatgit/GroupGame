@@ -1198,4 +1198,13 @@ export const en: Record<string, string> = {
   'map.marker': 'Map marker',
   'map.searchingAddress': 'Looking up the address on the map…',
   'map.addressNotFound': 'Address not found on the map — pick the point manually',
+  'auth.agreeTerms': 'I accept the User Agreement',
+  'auth.showTerms': 'Show the User Agreement',
+  'auth.termsRequired': 'Please accept the User Agreement',
+  'player.subscription.organizerAgreement': 'I accept the Organizer Agreement and confirm that all responsibility for organizing and running games lies with me',
+  'player.subscription.showOrganizerAgreement': 'Show the Organizer Agreement',
+  'player.subscription.organizerAgreementRequired': 'Please accept the Organizer Agreement',
+  'legal.title': 'Legal document',
+  'legal.version': 'Version {version} dated {date}',
+  'legal.notFound': 'Document not found',
 };

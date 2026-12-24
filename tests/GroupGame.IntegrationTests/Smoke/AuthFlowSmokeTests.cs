@@ -80,7 +80,8 @@ public sealed class AuthFlowSmokeTests : ApiTestBase
             password = TestJson.DefaultPassword,
             firstName = "QA",
             lastName = "Дубль",
-            preferredLanguage = "ru"
+            preferredLanguage = "ru",
+            acceptTerms = true
         });
 
         Assert.True(response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.BadRequest,

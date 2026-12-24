@@ -87,7 +87,7 @@ public sealed class SubscriptionsTests : ApiTestBase
         using var client = CreateApiClient(session.AccessToken);
 
         using var checkout = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         await AssertSuccessAsync(checkout, HttpStatusCode.OK);
 
         var subscription = await TestJson.ReadRootAsync(checkout);
@@ -137,15 +137,44 @@ public sealed class SubscriptionsTests : ApiTestBase
         using var client = CreateApiClient(session.AccessToken);
 
         using var first = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         var firstDto = await TestJson.ReadRootAsync(first);
 
         using var second = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         var secondDto = await TestJson.ReadRootAsync(second);
 
         Assert.Equal(firstDto.GuidId("id"), secondDto.GuidId("id"));
         Assert.Equal("Pending", secondDto.Text("status"));
+    }
+
+    [Fact]
+    public async Task Checkout_WithoutOrganizerAgreement_ReturnsValidationError()
+    {
+        var session = await CreateUserDirectAsync();
+        using var client = CreateApiClient(session.AccessToken);
+
+        using var response = await client.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+
+        var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+        Assert.True(problem.TryGetProperty("errors", out _));
+    }
+
+    [Fact]
+    public async Task Checkout_WithAcceptedOrganizerAgreement_WritesAuditRecord()
+    {
+        var session = await CreateUserDirectAsync();
+        using var client = CreateApiClient(session.AccessToken);
+
+        using var checkout = await client.PostAsync("/api/subscriptions/checkout",
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
+        await AssertSuccessAsync(checkout, HttpStatusCode.OK);
+
+        var audited = await Fixture.WithDbAsync(async db => await db.AuditLogs
+            .AnyAsync(log => log.Action == "legal.organizer_agreement.accepted"
+                             && log.EntityId == session.UserId));
+        Assert.True(audited);
     }
 
     [Fact]
@@ -154,7 +183,7 @@ public sealed class SubscriptionsTests : ApiTestBase
         var owner = await CreateUserDirectAsync();
         using var ownerClient = CreateApiClient(owner.AccessToken);
         using var checkout = await ownerClient.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
 
         var stranger = await CreateUserDirectAsync();
@@ -176,7 +205,7 @@ public sealed class SubscriptionsTests : ApiTestBase
         var subscriptionId = before.Element("subscription").GuidId("id");
 
         using var checkout = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, provider = "manual" }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, provider = "manual", acceptOrganizerAgreement = true }));
         await AssertSuccessAsync(checkout, HttpStatusCode.OK);
         var after = await TestJson.ReadRootAsync(checkout);
 
@@ -190,7 +219,7 @@ public sealed class SubscriptionsTests : ApiTestBase
         using var client = CreateApiClient(session.AccessToken);
 
         using var response = await client.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = "does-not-exist", provider = "manual" }));
+            TestJson.Body(new { planCode = "does-not-exist", provider = "manual", acceptOrganizerAgreement = true }));
 
         await AssertProblemAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
     }

@@ -33,7 +33,8 @@ public sealed class AuthFlowTests : ApiTestBase
             password = TestJson.DefaultPassword,
             firstName = "Иван",
             lastName = "Тестов",
-            preferredLanguage = "ru"
+            preferredLanguage = "ru",
+            acceptTerms = true
         });
 
         await AssertSuccessAsync(response, HttpStatusCode.Created);
@@ -60,6 +61,33 @@ public sealed class AuthFlowTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Register_WithoutAcceptTerms_ReturnsValidationError()
+    {
+        using var response = await PostAsync("/api/auth/register", new
+        {
+            email = NewEmail(),
+            password = TestJson.DefaultPassword,
+            firstName = "Без",
+            lastName = "Согласия",
+            acceptTerms = false
+        });
+
+        var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+        Assert.True(problem.TryGetProperty("errors", out _));
+    }
+
+    [Fact]
+    public async Task Register_WithAcceptedTerms_WritesAuditRecord()
+    {
+        var email = NewEmail();
+        var session = await RegisterAsync(email);
+        var audited = await Fixture.WithDbAsync(async db => await db.AuditLogs
+            .AnyAsync(log => log.Action == "legal.user_agreement.accepted"
+                             && log.EntityId == session.UserId));
+        Assert.True(audited);
+    }
+
+    [Fact]
     public async Task Register_DuplicateNormalizedEmail_ReturnsConflict()
     {
         var email = NewEmail();
@@ -70,7 +98,8 @@ public sealed class AuthFlowTests : ApiTestBase
             email = email.ToUpperInvariant(),
             password = TestJson.DefaultPassword,
             firstName = "Дубль",
-            lastName = "Тестов"
+            lastName = "Тестов",
+            acceptTerms = true
         });
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "CONFLICT");
@@ -84,7 +113,8 @@ public sealed class AuthFlowTests : ApiTestBase
             email = NewEmail(),
             password = "weak",
             firstName = "Слабый",
-            lastName = "Пароль"
+            lastName = "Пароль",
+            acceptTerms = true
         });
 
         var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");

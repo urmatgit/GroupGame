@@ -1198,4 +1198,13 @@ export const ky: Record<string, string> = {
   'map.marker': 'Картадагы белги',
   'map.searchingAddress': 'Дарек картадан изделип жатат…',
   'map.addressNotFound': 'Дарек картадан табылган жок — чекитти өзүңүз белгилеңиз',
+  'auth.agreeTerms': 'Мен Пайдалануучу келишимин кабыл алам',
+  'auth.showTerms': 'Пайдалануучу келишимин көрсөтүү',
+  'auth.termsRequired': 'Пайдалануучу келишимин кабыл алыңыз',
+  'player.subscription.organizerAgreement': 'Мен Уюштуруучу келишимин кабыл алам жана оюндарды уюштуруу жана өткөрүү үчүн бардык жоопкерчилик мага жүктөлөрүн ырастайм',
+  'player.subscription.showOrganizerAgreement': 'Уюштуруучу келишимин көрсөтүү',
+  'player.subscription.organizerAgreementRequired': 'Уюштуруучу келишимин кабыл алыңыз',
+  'legal.title': 'Укуктук документ',
+  'legal.version': '{date} күнүндөгү {version} редакциясы',
+  'legal.notFound': 'Документ табылган жок',
 };

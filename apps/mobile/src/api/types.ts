@@ -127,6 +127,15 @@ export type RegisterRequest = {
   lastName: string;
   cityId?: string | null;
   preferredLanguage?: string;
+  acceptTerms: boolean;
+};
+
+export type LegalDocumentDto = {
+  code: string;
+  title: string;
+  version: string;
+  effectiveDate: string;
+  content: string;
 };
 
 export type LoginRequest = {
@@ -577,7 +586,7 @@ export type SubscriptionDto = {
   entitlements?: EntitlementUsageDto[];
 };
 
-export type CheckoutRequest = { planCode: string };
+export type CheckoutRequest = { planCode: string; acceptOrganizerAgreement: boolean };
 
 // --- Уведомления ------------------------------------------------------------------
 

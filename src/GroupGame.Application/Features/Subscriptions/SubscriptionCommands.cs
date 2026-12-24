@@ -5,6 +5,7 @@ using GroupGame.Application.Features.Payments;
 using GroupGame.Application.Common;
 using GroupGame.Application.Cqrs;
 using GroupGame.Application.Features.Identity;
+using GroupGame.Application.Features.Legal;
 using GroupGame.Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +15,8 @@ using Microsoft.Extensions.Options;
 namespace GroupGame.Application.Features.Subscriptions;
 
 /// <summary>MVP-активация тарифа без реального платежа (повторная активация текущего плана идемпотентна).</summary>
-public sealed record CheckoutCommand(string PlanCode, PaymentProvider Provider = PaymentProvider.Manual)
-    : ICommand<SubscriptionDto>;
+public sealed record CheckoutCommand(string PlanCode, PaymentProvider Provider = PaymentProvider.Manual,
+    bool AcceptOrganizerAgreement = false) : ICommand<SubscriptionDto>;
 
 /// <summary>Отмена автопродления; доступ к правам сохраняется до конца текущего периода.</summary>
 public sealed record CancelSubscriptionCommand(string? Reason) : ICommand<SubscriptionDto>;
@@ -33,11 +34,12 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
     private readonly IValidator<CheckoutCommand> _validator;
+    private readonly IAuditLogger _audit;
     private readonly IPaymentGateway _paymentGateway;
     private readonly ILogger<CheckoutCommandHandler> _logger;
 
     public CheckoutCommandHandler(IAppDbContext db, IUnitOfWork unitOfWork, ICurrentUser currentUser,
-        IClock clock, IValidator<CheckoutCommand> validator, IPaymentGateway paymentGateway,
+        IClock clock, IValidator<CheckoutCommand> validator, IAuditLogger audit, IPaymentGateway paymentGateway,
         ILogger<CheckoutCommandHandler> logger)
     {
         _db = db;
@@ -45,6 +47,7 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
         _currentUser = currentUser;
         _clock = clock;
         _validator = validator;
+        _audit = audit;
         _paymentGateway = paymentGateway;
         _logger = logger;
     }
@@ -60,6 +63,13 @@ public sealed class CheckoutCommandHandler : ICommandHandler<CheckoutCommand, Su
             ?? throw AppExceptions.NotFound("Тариф не найден или недоступен.");
 
         var userId = _currentUser.RequireUserId();
+
+        await _audit.LogAsync("legal.organizer_agreement.accepted", "User", userId,
+            JsonSerializer.Serialize(new
+            {
+                document = LegalDocumentCatalog.OrganizerAgreementCode,
+                version = LegalDocumentCatalog.Version
+            }), cancellationToken);
 
         var current = await SubscriptionSupport.FindActiveSubscriptionAsync(_db, userId, now,
             cancellationToken);

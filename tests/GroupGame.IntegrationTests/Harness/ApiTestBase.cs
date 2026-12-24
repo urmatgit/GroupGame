@@ -143,7 +143,8 @@ public abstract class ApiTestBase : IAsyncLifetime
             password,
             firstName,
             lastName,
-            preferredLanguage = "ru"
+            preferredLanguage = "ru",
+            acceptTerms = true
         });
 
         await AssertSuccessAsync(response, HttpStatusCode.OK, HttpStatusCode.Created);

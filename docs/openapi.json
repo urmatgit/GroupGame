@@ -3313,6 +3313,30 @@
                                                                                                    }
                                                                                  }
                                                                     },
+                  "/api/legal/documents/{code}":  {
+                                                      "get":  {
+                                                                  "tags":  [
+                                                                               "Legal"
+                                                                           ],
+                                                                  "summary":  "Текст правового документа (?code=user-agreement|organizer-agreement)",
+                                                                  "operationId":  "GetLegalDocument",
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "code",
+                                                                                         "in":  "path",
+                                                                                         "required":  true,
+                                                                                         "schema":  {
+                                                                                                        "type":  "string"
+                                                                                                    }
+                                                                                     }
+                                                                                 ],
+                                                                  "responses":  {
+                                                                                    "200":  {
+                                                                                                "description":  "OK"
+                                                                                            }
+                                                                                }
+                                                              }
+                                                  },
                   "/api/map/tiles/{z}/{x}/{y}":  {
                                                      "get":  {
                                                                  "tags":  [
@@ -4547,7 +4571,11 @@
                                                                                                },
                                                                                   "provider":  {
                                                                                                    "$ref":  "#/components/schemas/PaymentProvider"
-                                                                                               }
+                                                                                               },
+                                                                                  "acceptOrganizerAgreement":  {
+                                                                                                                   "type":  "boolean",
+                                                                                                                   "default":  false
+                                                                                                               }
                                                                               }
                                                            },
                                        "ComplaintCategory":  {
@@ -5724,7 +5752,11 @@
                                                                                                                          "null",
                                                                                                                          "string"
                                                                                                                      ]
-                                                                                                        }
+                                                                                                        },
+                                                                                  "acceptTerms":  {
+                                                                                                      "type":  "boolean",
+                                                                                                      "default":  false
+                                                                                                  }
                                                                               }
                                                            },
                                        "RegisterPushDeviceCommand":  {
@@ -6903,6 +6935,9 @@
                  },
                  {
                      "name":  "Participation"
+                 },
+                 {
+                     "name":  "Legal"
                  },
                  {
                      "name":  "Карта"

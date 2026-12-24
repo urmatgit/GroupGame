@@ -14,6 +14,7 @@ import { ForbiddenPage } from '@/pages/ForbiddenPage';
 import { GameDetailPage } from '@/pages/GameDetailPage';
 import { GamesPage } from '@/pages/GamesPage';
 import { GeographyPage } from '@/pages/GeographyPage';
+import { LegalDocumentRoute } from '@/pages/LegalDocumentPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -91,6 +92,7 @@ export function App() {
       <Route path="/" element={<PublicHomeRoute />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/legal/:code" element={<LegalDocumentRoute />} />
       <Route path="/play/games/:id" element={<PublicGameRoute />} />
 
       <Route element={<RequireAuth />}>

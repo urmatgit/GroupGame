@@ -10,6 +10,9 @@ public sealed class CheckoutCommandValidator : AbstractValidator<CheckoutCommand
             .NotEmpty().WithMessage("Код тарифа обязателен.")
             .MaximumLength(64).WithMessage("Код тарифа не должен превышать 64 символа.")
             .Matches("^[a-z0-9][a-z0-9_-]*$").WithMessage("Код тарифа содержит недопустимые символы.");
+        RuleFor(command => command.AcceptOrganizerAgreement)
+            .Equal(true)
+            .WithMessage("Необходимо принять Соглашение организатора.");
     }
 }
 

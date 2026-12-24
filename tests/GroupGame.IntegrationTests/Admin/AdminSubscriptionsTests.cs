@@ -152,7 +152,7 @@ public sealed class AdminSubscriptionsTests : ApiTestBase
 
         // 1. Пользователь нажимает «Подключить»: создаётся неподтверждённый платёж.
         using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         await AssertSuccessAsync(checkout, HttpStatusCode.OK);
         var pending = await TestJson.ReadRootAsync(checkout);
         Assert.Equal("Pending", pending.Text("status"));
@@ -197,7 +197,7 @@ public sealed class AdminSubscriptionsTests : ApiTestBase
         using var userClient = CreateApiClient(user.AccessToken);
 
         using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
         using var simulated = await userClient.PostAsync(
             $"/api/subscriptions/{subscriptionId}/simulate-payment", null);
@@ -225,7 +225,7 @@ public sealed class AdminSubscriptionsTests : ApiTestBase
         using var userClient = CreateApiClient(user.AccessToken);
 
         using var checkout = await userClient.PostAsync("/api/subscriptions/checkout",
-            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode }));
+            TestJson.Body(new { planCode = TestDataSeeder.PremiumPlanCode, acceptOrganizerAgreement = true }));
         var subscriptionId = (await TestJson.ReadRootAsync(checkout)).GuidId("id");
         using var simulated = await userClient.PostAsync(
             $"/api/subscriptions/{subscriptionId}/simulate-payment", null);

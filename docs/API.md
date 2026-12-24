@@ -31,10 +31,11 @@
 
 | Метод | Путь | Описание |
 |---|---|---|
-| POST | `/api/auth/register` | регистрация `{email,password,firstName,lastName,cityId?,preferredLanguage?}` → `AuthResponse` |
+| POST | `/api/auth/register` | регистрация `{email,password,firstName,lastName,cityId?,preferredLanguage?,acceptTerms:true}` → `AuthResponse`; без `acceptTerms=true` → `400 VALIDATION_ERROR`; принятие фиксируется в AuditLog `legal.user_agreement.accepted` |
 | POST | `/api/auth/login` | `{email,password}` (+ устройство) → `AuthResponse` |
 | POST | `/api/auth/refresh` | `{refreshToken}` → `AuthResponse` (ротация токена) |
 | POST | `/api/auth/logout` | `{refreshToken}` — отзыв текущей сессии |
+| GET | `/api/legal/documents/{code}` | анонимный: правовой документ `{code,title,version,effectiveDate,content}`; `code` = `user-agreement` или `organizer-agreement` |
 | GET | `/api/system/info` | анонимный: режим API `{environment, demoAccessEnabled, demoAccounts[]}`; демо-учётки отдаются только в Development при `Demo__ExposeCredentials=true`; в Test и Production `demoAccessEnabled=false`, список пуст |
 | POST | `/api/auth/logout-all` | отзыв всех сессий |
 | POST | `/api/auth/forgot-password` | `{email}` → всегда 202 |
@@ -194,7 +195,7 @@ maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",gener
 |---|---|---|
 | GET | `/api/subscriptions/plans` | тарифы с правами |
 | GET | `/api/subscriptions/me` | текущая подписка, права, использование |
-| POST | `/api/subscriptions/checkout` | создаёт подписку в статусе `Pending` и платёж во внешнем сервисе `{planCode}` (Development/Test — симулятор `Simulated`; Production — внешний реальный провайдер, пока не выбран → `Disabled`: `503 PAYMENT_UNAVAILABLE`, активация администратором) |
+| POST | `/api/subscriptions/checkout` | создаёт подписку в статусе `Pending` и платёж во внешнем сервисе `{planCode, acceptOrganizerAgreement:true}`; без согласия организатора → `400 VALIDATION_ERROR`; принятие фиксируется в AuditLog `legal.organizer_agreement.accepted` (Development/Test — симулятор `Simulated`; Production — внешний реальный провайдер, пока не выбран → `Disabled`: `503 PAYMENT_UNAVAILABLE`, активация администратором) |
 | POST | `/api/subscriptions/{id}/simulate-payment` | «оплата» на странице-симуляторе внешнего сервиса: подписка → `PendingApproval` (ждёт подтверждения администратора) |
 | POST | `/api/subscriptions/cancel` | отмена автопродления |
 | POST | `/api/billing/webhook` | заглушка платёжного callback (идемпотентно, требует подписи); ответ `{status: "Activated"|"Cancelled"|"Duplicate"|"Ignored", duplicate, subscriptionId}` |
@@ -203,7 +204,7 @@ maxPlayers,priceAmount,currency,timeZoneId,status:"Active|Paused|Archived",gener
 `appsettings.json` по ключу `Payments:Provider` (по умолчанию `Simulated` — встроенный симулятор
 внешнего сервиса). Полный демо-флоу Premium:
 
-1. `POST /api/subscriptions/checkout {planCode}` → подписка `Pending`, платёж создан;
+1. `POST /api/subscriptions/checkout {planCode, acceptOrganizerAgreement:true}` → подписка `Pending`, платёж создан;
 2. клиент открывает страницу-симулятор оплаты и вызывает `POST /api/subscriptions/{id}/simulate-payment`;
    подписка переходит в `PendingApproval` (деньги не списываются);
 3. администратор подтверждает оплату `POST /api/admin/subscriptions/{id}/confirm-payment` —

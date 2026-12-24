@@ -19,6 +19,7 @@ import type {
   GameTemplateDto,
   IsoDateTime,
   LeaveGameRequest,
+  LegalDocumentDto,
   LoginRequest,
   MySubscriptionDto,
   OrganizerAnalyticsDto,
@@ -350,6 +351,12 @@ export const analyticsApi = {
   },
 };
 
+export const legalApi = {
+  get(code: string): Promise<LegalDocumentDto> {
+    return apiRequest<LegalDocumentDto>(`/api/legal/documents/${encodeURIComponent(code)}`, { auth: false });
+  },
+};
+
 export const subscriptionsApi = {
   async plans(): Promise<SubscriptionPlanDto[]> {
     const response = await apiRequest<SubscriptionPlanDto[] | PagedResult<SubscriptionPlanDto>>(
@@ -361,10 +368,10 @@ export const subscriptionsApi = {
     return apiRequest<MySubscriptionDto>('/api/subscriptions/me');
   },
   /** Создаёт подписку в статусе Pending: оплата ещё не проведена, права не выданы. */
-  checkout(planCode: string): Promise<SubscriptionDto> {
+  checkout(planCode: string, acceptOrganizerAgreement: boolean): Promise<SubscriptionDto> {
     return apiRequest<SubscriptionDto>('/api/subscriptions/checkout', {
       method: 'POST',
-      body: { planCode } satisfies CheckoutRequest,
+      body: { planCode, acceptOrganizerAgreement } satisfies CheckoutRequest,
     });
   },
   /** Симулятор внешнего платёжного сервиса: Pending -> PendingApproval. */

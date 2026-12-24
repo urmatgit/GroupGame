@@ -125,7 +125,7 @@ export const en: Record<string, any> = {
   'auth.demoTitle': 'Demo access',
   'auth.demoHint': 'player1@groupgame.local · Player123!',
   'auth.fillDemo': 'Fill in demo data',
-  'auth.agreeTerms': 'I accept the rules and privacy policy',
+  'auth.agreeTerms': 'I accept the User Agreement',
   'auth.acceptTermsRequired': 'Please accept the rules',
   'auth.emailConfirmed': 'Email confirmed',
   'auth.cityNotSelected': 'City not selected',
@@ -914,6 +914,12 @@ export const en: Record<string, any> = {
   'validation.termsRequired': 'Please accept the rules',
   'validation.fullName': 'Enter first and last name',
   'validation.cityRequired': 'Choose a city',
+  'auth.showTerms': 'Show the User Agreement',
+  'subscription.organizerAgreement': 'I accept the Organizer Agreement and confirm that all responsibility for organizing and running games lies with me',
+  'subscription.showOrganizerAgreement': 'Show the Organizer Agreement',
+  'subscription.organizerAgreementRequired': 'Please accept the Organizer Agreement',
+  'legal.title': 'Legal document',
+  'legal.notFound': 'Document not found',
 };
 
 /** English versions of parameterized strings (mirror ru.ts functions). */

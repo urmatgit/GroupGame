@@ -135,6 +135,9 @@ export const ru = {
     registerLastNameRequired: 'Укажите фамилию',
     registerCity: 'Город',
     registerCityOptional: 'Не указывать',
+    agreeTerms: 'Я принимаю Пользовательское соглашение',
+    showTerms: 'Показать Пользовательское соглашение',
+    termsRequired: 'Необходимо принять Пользовательское соглашение',
     registerPasswordConfirm: 'Повторите пароль',
     registerPasswordHint: 'Не менее 8 символов, хотя бы одна буква и цифра',
     registerPasswordMismatch: 'Пароли не совпадают',
@@ -914,6 +917,11 @@ export const ru = {
       entityNotification: 'Уведомление',
     },
   },
+  legal: {
+    title: 'Правовой документ',
+    version: 'Редакция {version} от {date}',
+    notFound: 'Документ не найден',
+  },
   player: {
     catalog: {
       title: 'Каталог',
@@ -1226,6 +1234,10 @@ export const ru = {
       cancelSubscription: 'Отменить автопродление',
       cancelled: 'Автопродление отключено',
       activate: 'Подключить',
+      organizerAgreement: 'Я принимаю Соглашение организатора и подтверждаю, что вся ответственность за организацию и проведение игр лежит на мне',
+      showOrganizerAgreement: 'Показать Соглашение организатора',
+      organizerAgreementRequired: 'Необходимо принять Соглашение организатора',
+
       activated: 'Тариф активирован',
       currentPlan: 'Текущий тариф',
       includes: 'Включает',

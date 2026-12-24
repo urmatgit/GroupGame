@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CreditCard, RefreshCw } from 'lucide-react';
 import type { ApiError } from '@/api/errors';
@@ -17,6 +18,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { PageSkeleton } from '@/components/ui/Skeleton';
+import { CheckboxField } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { PaymentSimulatorModal } from '@/components/subscriptions/PaymentSimulatorModal';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -31,6 +33,8 @@ export function SubscriptionPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
+  const [organizerAccepted, setOrganizerAccepted] = useState(false);
+  const [organizerError, setOrganizerError] = useState<string | null>(null);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [simulatorSubscription, setSimulatorSubscription] = useState<PlayerSubscriptionDto | null>(null);
   const [simulatorPlan, setSimulatorPlan] = useState<SubscriptionPlanDto | null>(null);
@@ -53,7 +57,7 @@ export function SubscriptionPage() {
   };
 
   const checkout = useMutation({
-    mutationFn: (planCode: string) => playerApi.subscriptions.checkout(planCode),
+    mutationFn: (planCode: string) => playerApi.subscriptions.checkout(planCode, true),
     onSuccess: async (subscription, planCode) => {
       await invalidate();
       if (subscription.status === 'Pending' || subscription.status === 'PendingApproval') {
@@ -71,6 +75,15 @@ export function SubscriptionPage() {
     },
     onError: (error) => toast.error(ru.toast.error, (error as ApiError).message),
   });
+
+  const startCheckout = (planCode: string): void => {
+    if (!organizerAccepted) {
+      setOrganizerError(ru.player.subscription.organizerAgreementRequired);
+      return;
+    }
+    setOrganizerError(null);
+    checkout.mutate(planCode);
+  };
 
   const cancel = useMutation({
     mutationFn: () => playerApi.subscriptions.cancel(),
@@ -186,6 +199,36 @@ export function SubscriptionPage() {
         </CardBody>
       </Card>
 
+      <Card>
+        <CardBody>
+          <div className="field">
+            <CheckboxField
+              id="subscription-accept-organizer-agreement"
+              label={ru.player.subscription.organizerAgreement}
+              checked={organizerAccepted}
+              onChange={(event) => {
+                setOrganizerAccepted(event.target.checked);
+                if (event.target.checked) setOrganizerError(null);
+              }}
+            />
+            <Link
+              to="/legal/organizer-agreement"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn--ghost btn--sm"
+              style={{ marginTop: 8 }}
+            >
+              {ru.player.subscription.showOrganizerAgreement}
+            </Link>
+            {organizerError ? (
+              <span className="field__error" role="alert">
+                {organizerError}
+              </span>
+            ) : null}
+          </div>
+        </CardBody>
+      </Card>
+
       {plans.length === 0 ? (
         <Card>
           <CardBody>
@@ -239,7 +282,7 @@ export function SubscriptionPage() {
                       variant="primary"
                       block
                       loading={checkout.isPending}
-                      onClick={() => checkout.mutate(plan.code)}
+                      onClick={() => startCheckout(plan.code)}
                     >
                       {ru.player.subscription.activate}
                     </Button>

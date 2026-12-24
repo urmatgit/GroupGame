@@ -8,7 +8,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { BootScreen } from '@/components/layout/BootScreen';
 import { Button } from '@/components/ui/Button';
-import { Input, SelectField } from '@/components/ui/Field';
+import { CheckboxField, Input, SelectField } from '@/components/ui/Field';
 import { ErrorBanner } from '@/components/ui/States';
 import { ru } from '@/i18n';
 import { usePageTitle } from '@/hooks/useUi';
@@ -28,6 +28,7 @@ export function RegisterPage() {
   const [cityId, setCityId] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(null);
@@ -49,6 +50,7 @@ export function RegisterPage() {
       next.password = ru.auth.registerPasswordHint;
     }
     if (password !== passwordConfirm) next.passwordConfirm = ru.auth.registerPasswordMismatch;
+    if (!acceptTerms) next.acceptTerms = ru.auth.termsRequired;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -61,6 +63,7 @@ export function RegisterPage() {
         lastName: lastName.trim(),
         cityId: cityId || null,
         preferredLanguage: 'ru',
+        acceptTerms,
       });
       navigate('/play', { replace: true });
     } catch (registerError) {
@@ -170,6 +173,29 @@ export function RegisterPage() {
                 value={passwordConfirm} invalid={Boolean(errors.passwordConfirm)}
                 onChange={(event) => setPasswordConfirm(event.target.value)} />
               {errors.passwordConfirm ? <span className="field__error" role="alert">{errors.passwordConfirm}</span> : null}
+            </div>
+
+            <div className="field">
+              <CheckboxField
+                id="register-accept-terms"
+                label={ru.auth.agreeTerms}
+                checked={acceptTerms}
+                onChange={(event) => setAcceptTerms(event.target.checked)}
+              />
+              <Link
+                to="/legal/user-agreement"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--ghost btn--sm"
+                style={{ marginTop: 8 }}
+              >
+                {ru.auth.showTerms}
+              </Link>
+              {errors.acceptTerms ? (
+                <span className="field__error" role="alert">
+                  {errors.acceptTerms}
+                </span>
+              ) : null}
             </div>
 
             <Button type="submit" variant="primary" size="lg" block loading={submitting}>

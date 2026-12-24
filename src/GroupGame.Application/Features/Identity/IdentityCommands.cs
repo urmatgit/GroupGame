@@ -1,7 +1,9 @@
+using System.Text.Json;
 using FluentValidation;
 using GroupGame.Application.Abstractions;
 using GroupGame.Application.Common;
 using GroupGame.Application.Cqrs;
+using GroupGame.Application.Features.Legal;
 using GroupGame.Domain.Entities;
 using GroupGame.Domain.Enums;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +19,8 @@ public sealed record RegisterCommand(
     string FirstName,
     string LastName,
     Guid? CityId = null,
-    string? PreferredLanguage = null) : ICommand<AuthResponse>;
+    string? PreferredLanguage = null,
+    bool AcceptTerms = false) : ICommand<AuthResponse>;
 
 /// <summary>Вход: короткоживущий JWT + refresh-токен с ротацией.</summary>
 public sealed record LoginCommand(string Email, string Password, string? DeviceName = null) : ICommand<AuthResponse>;
@@ -56,12 +59,13 @@ public sealed class RegisterCommandHandler : ICommandHandler<RegisterCommand, Au
     private readonly IClock _clock;
     private readonly IEmailSender _emailSender;
     private readonly IRequestMetadataAccessor _metadata;
+    private readonly IAuditLogger _audit;
     private readonly IValidator<RegisterCommand> _validator;
     private readonly ILogger<RegisterCommandHandler> _logger;
 
     public RegisterCommandHandler(IAppDbContext db, IPasswordHasherService passwordHasher,
         IJwtTokenService tokens, IClock clock, IEmailSender emailSender, IRequestMetadataAccessor metadata,
-        IValidator<RegisterCommand> validator, ILogger<RegisterCommandHandler> logger)
+        IAuditLogger audit, IValidator<RegisterCommand> validator, ILogger<RegisterCommandHandler> logger)
     {
         _db = db;
         _passwordHasher = passwordHasher;
@@ -69,6 +73,7 @@ public sealed class RegisterCommandHandler : ICommandHandler<RegisterCommand, Au
         _clock = clock;
         _emailSender = emailSender;
         _metadata = metadata;
+        _audit = audit;
         _validator = validator;
         _logger = logger;
     }
@@ -128,6 +133,13 @@ public sealed class RegisterCommandHandler : ICommandHandler<RegisterCommand, Au
             // Уникальный индекс по нормализованному email выиграл конкурентную гонку.
             throw AppExceptions.Conflict("Пользователь с таким email уже зарегистрирован.");
         }
+
+        await _audit.LogAsync("legal.user_agreement.accepted", "User", user.Id,
+            JsonSerializer.Serialize(new
+            {
+                document = LegalDocumentCatalog.UserAgreementCode,
+                version = LegalDocumentCatalog.Version
+            }), cancellationToken);
 
         await AuthSupport.SafeSendConfirmationAsync(_db, _tokens, _clock, _emailSender, _logger, user,
             cancellationToken);

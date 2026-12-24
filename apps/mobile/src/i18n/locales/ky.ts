@@ -125,7 +125,7 @@ export const ky: Record<string, any> = {
   'auth.demoTitle': 'Демо-кирүү',
   'auth.demoHint': 'player1@groupgame.local · Player123!',
   'auth.fillDemo': 'Демо-маалыматты толтуруу',
-  'auth.agreeTerms': 'Эрежелерди жана купуялык саясатын кабыл алам',
+  'auth.agreeTerms': 'Мен Пайдалануучу келишимин кабыл алам',
   'auth.acceptTermsRequired': 'Эрежелер менен макулдугуңузду ырастаңыз',
   'auth.emailConfirmed': 'Email ырасталды',
   'auth.cityNotSelected': 'Шаар тандалган эмес',
@@ -914,6 +914,12 @@ export const ky: Record<string, any> = {
   'validation.termsRequired': 'Эрежелер менен макулдугуңузду ырастаңыз',
   'validation.fullName': 'Атыңызды жана фамилияңызды жазыңыз',
   'validation.cityRequired': 'Шаарды тандаңыз',
+  'auth.showTerms': 'Пайдалануучу келишимин көрсөтүү',
+  'subscription.organizerAgreement': 'Мен Уюштуруучу келишимин кабыл алам жана оюндарды уюштуруу жана өткөрүү үчүн бардык жоопкерчилик мага жүктөлөрүн ырастайм',
+  'subscription.showOrganizerAgreement': 'Уюштуруучу келишимин көрсөтүү',
+  'subscription.organizerAgreementRequired': 'Уюштуруучу келишимин кабыл алыңыз',
+  'legal.title': 'Укуктук документ',
+  'legal.notFound': 'Документ табылган жок',
 };
 
 /** Kyrgyz versions of parameterized strings (mirror ru.ts functions). */

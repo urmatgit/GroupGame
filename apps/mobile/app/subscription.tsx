@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { CreditCard, Crown, Info, Lock, RefreshCw, Wallet } from 'lucide-react-native';
+import { Check, CreditCard, Crown, Info, Lock, RefreshCw, Wallet } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { SubscriptionDto, SubscriptionPlanDto } from '@/api/types';
@@ -57,6 +57,8 @@ export default function SubscriptionScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activePlanCode, setActivePlanCode] = useState<string | null>(null);
+  const [organizerAccepted, setOrganizerAccepted] = useState(false);
+  const [organizerError, setOrganizerError] = useState<string | null>(null);
 
   const subscription = subscriptionQuery.data;
   const plans = plansQuery.data ?? [];
@@ -84,10 +86,15 @@ export default function SubscriptionScreen() {
   };
 
   const startCheckout = (plan: SubscriptionPlanDto): void => {
+    if (!organizerAccepted) {
+      setOrganizerError(strings.subscription.organizerAgreementRequired);
+      return;
+    }
+    setOrganizerError(null);
     setError(null);
     setNotice(null);
     setActivePlanCode(plan.code);
-    checkoutMutation.mutate(plan.code, {
+    checkoutMutation.mutate({ planCode: plan.code, acceptOrganizerAgreement: true }, {
       onSuccess: (created) => {
         void subscriptionQuery.refetch();
         if (created.status === 'PendingApproval') {
@@ -287,7 +294,39 @@ export default function SubscriptionScreen() {
             message={strings.subscription.noPlansText}
           />
         ) : (
-          plans.map((plan) => (
+          <>
+            <Card>
+              <Pressable
+                onPress={() => {
+                  setOrganizerAccepted((value) => !value);
+                  if (organizerError) setOrganizerError(null);
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: organizerAccepted }}
+                accessibilityLabel={strings.subscription.organizerAgreement}
+                style={styles.agreementRow}
+              >
+                <View style={[styles.agreementCheckbox, organizerAccepted ? styles.agreementCheckboxChecked : null]}>
+                  {organizerAccepted ? <Check size={14} color={colors.white} strokeWidth={3} /> : null}
+                </View>
+                <AppText variant="bodySm" color={colors.ink} style={styles.agreementText}>
+                  {strings.subscription.organizerAgreement}
+                </AppText>
+              </Pressable>
+              {organizerError ? (
+                <AppText variant="caption" color={colors.danger}>
+                  {organizerError}
+                </AppText>
+              ) : null}
+              <Button
+                label={strings.subscription.showOrganizerAgreement}
+                variant="ghost"
+                onPress={() =>
+                  router.push({ pathname: '/legal/[code]', params: { code: 'organizer-agreement' } })
+                }
+              />
+            </Card>
+            {plans.map((plan) => (
             <PlanCard
               key={plan.id}
               plan={plan}
@@ -295,7 +334,8 @@ export default function SubscriptionScreen() {
               busy={activePlanCode === plan.code}
               onSelect={() => startCheckout(plan)}
             />
-          ))
+            ))}
+          </>
         )}
 
         <Notice tone="neutral" icon={Info} message={strings.subscription.paymentNote} />
@@ -508,5 +548,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+
+  agreementRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  agreementCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.sm - 2,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  agreementCheckboxChecked: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  agreementText: {
+    flex: 1,
   },
 });

@@ -118,6 +118,9 @@ public sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand
         RuleFor(command => command.PreferredLanguage)
             .Must(value => string.IsNullOrEmpty(value) || LanguagePattern.IsMatch(value))
             .WithMessage("Язык задаётся в формате ru или en-US.");
+        RuleFor(command => command.AcceptTerms)
+            .Equal(true)
+            .WithMessage("Необходимо принять Пользовательское соглашение.");
     }
 }
 

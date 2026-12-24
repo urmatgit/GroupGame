@@ -30,7 +30,7 @@ public sealed class IdentityValidatorsTests
     private readonly ResetPasswordCommandValidator _reset = new();
 
     private static RegisterCommand ValidRegister() =>
-        new("player@groupgame.local", "Player123!", "Павел", "Игроков");
+        new("player@groupgame.local", "Player123!", "Павел", "Игроков", AcceptTerms: true);
 
     [Fact]
     public void Register_ValidRequest_Passes()
@@ -40,6 +40,16 @@ public sealed class IdentityValidatorsTests
         Assert.True(result.IsValid);
     }
 
+    [Fact]
+    public void Register_WithoutTerms_Fails()
+    {
+        var result = _register.Validate(
+            new RegisterCommand("player@groupgame.local", "Player123!", "Павел", "Игроков"));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(RegisterCommand.AcceptTerms));
+    }
+
     [Theory]
     [InlineData("not-an-email", "Player123!")]
     [InlineData("player@groupgame.local", "short")]
@@ -47,7 +57,7 @@ public sealed class IdentityValidatorsTests
     [InlineData("", "Player123!")]
     public void Register_InvalidFields_Fail(string email, string password)
     {
-        var request = new RegisterCommand(email, password, "Павел", "Игроков");
+        var request = new RegisterCommand(email, password, "Павел", "Игроков", AcceptTerms: true);
 
         var result = _register.Validate(request);
 
@@ -57,7 +67,7 @@ public sealed class IdentityValidatorsTests
     [Fact]
     public void Register_TooLongName_Fails()
     {
-        var request = new RegisterCommand("player@groupgame.local", "Player123!", new string('a', 101), "Игроков");
+        var request = new RegisterCommand("player@groupgame.local", "Player123!", new string('a', 101), "Игроков", AcceptTerms: true);
 
         Assert.False(_register.Validate(request).IsValid);
     }
